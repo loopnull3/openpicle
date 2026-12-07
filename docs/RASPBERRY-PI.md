@@ -113,7 +113,8 @@ PC는 집 안에서 파이하고만 통신하니 PC에는 Tailscale이 없어도
 
 | 증상 | 확인할 것 |
 | --- | --- |
-| 대화를 보내면 "모델에 연결하지 못했어요" 같은 오류 | PC가 켜져 있고 llama-server가 실행 중인지. 3번의 `curl` 확인 |
+| "AI 모델이 연결되지 않았어요" (예전 앱: `Runtime info request failed with status 503`) | `.env`에 `MODEL`과 `OPENAI_API_KEY` 줄이 있는지(`grep -E '^(MODEL\|OPENAI_)' .env`). 고친 뒤 `restart`가 아니라 `up -d`로 다시 실행해야 새 설정을 읽어요 |
+| "AI 모델에 연결할 수 없어요" | PC가 켜져 있고 llama-server가 실행 중인지. 3번의 `curl` 확인 |
 | `401` / 인증 오류 | `.env`의 `OPENAI_API_KEY` 와 `--api-key` 값이 같은지 |
 | 빌드 중 멈추거나 `killed` | 스왑을 만들었는지(`free -h` 에서 Swap 4G). 다시 `up --build -d` 하면 이어서 빌드해요 |
 | 컴퓨터 켜기가 느리거나 실패 | `COMPUTER_DESKTOP_MEMORY` 를 줄이기. `docker stats` 로 메모리 확인 |

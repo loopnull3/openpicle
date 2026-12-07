@@ -167,6 +167,7 @@ docker compose --env-file .env -f infra/compose.yaml up --build -d
 | --- | --- |
 | 앱에서 "…에 연결할 수 없어요" | 같은 와이파이인지, 주소 앞 `http://`와 끝 `:8080`, PC 방화벽. PC 브라우저에서 `http://내부IP:8080` 이 열리는지 |
 | 비밀번호가 틀렸다고 나와요 | `grep OI_ACCESS_KEY .env` 값과 똑같은지(앞뒤 공백 없이) |
+| "AI 모델이 연결되지 않았어요" (예전 앱: `Runtime info request failed with status 503`) | `.env`에 5번의 네 줄이 있는지. 고친 뒤 6번 명령(`up -d`)으로 다시 실행 |
 | 대화를 보내도 답이 안 와요 | llama-server 창이 켜져 있는지, `http://localhost:8001` 이 열리는지. `docker compose … logs api` 에 `ECONNREFUSED` 가 보이면 llama-server를 `--host 0.0.0.0` 으로 띄웠는지 |
 | 데스크톱 화면이 안 떠요 | 앱에 넣은 주소와 `.env`의 `PUBLIC_API_URL` 이 **똑같은지** |
 | 컴퓨터 켜기가 실패해요 | `docker images oi-ubuntu` 가 있는지. 없으면 `docker build -t oi-ubuntu:local apps/ubuntu` |

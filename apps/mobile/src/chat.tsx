@@ -26,6 +26,7 @@ import { useAgentWorkspace } from "./agent-workspace";
 import { AssistantResponse } from "./assistant-response";
 import { BackgroundUpdates } from "./background-updates";
 import { BrowserRunContext, BrowserToolCard } from "./browser-tool-card";
+import { friendlyChatError, modelMissingMessage } from "./chat-error";
 import { BrowserThreadCard } from "./computer";
 import { ConversationQueue, type QueuedMessage } from "./conversation-queue";
 import {
@@ -539,6 +540,7 @@ export function ChatScreen({
             >
               무엇을 도와드릴까요?
             </Text>
+            {!w.runtime.configured && !error && <ErrorNotice error={modelMissingMessage} />}
             <View style={{ width: "100%", maxWidth: 360, marginTop: 14, gap: 8 }}>
               {[
                 {
@@ -734,7 +736,7 @@ export function ChatScreen({
             ))}
           </View>
         )}
-        <ErrorNotice error={error} />
+        <ErrorNotice error={friendlyChatError(error, w.runtime.configured)} />
         {!!error && (
           <Button
             style={{ alignSelf: "flex-start" }}

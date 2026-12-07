@@ -71,6 +71,17 @@ case "$public_url" in
 esac
 
 chmod 600 .env
+if ! grep -Eq '^MODEL=.+' .env; then
+  cat <<'WARN'
+
+[!] 아직 AI 모델 설정이 없어요. 이대로 실행하면 앱에서 대화를 보낼 때 오류가 나요.
+    .env 맨 아래에 예를 들어 이렇게 넣으세요 (PC에서 llama-server를 돌릴 때):
+      MODEL=openai/gemma-4
+      OPENAI_BASE_URL=http://PC의IP:8001/v1
+      OPENAI_API_KEY=llama-server의 --api-key 값
+      OPENAI_CHAT_COMPLETIONS=true
+WARN
+fi
 cat <<MSG
 
 다음 단계:
