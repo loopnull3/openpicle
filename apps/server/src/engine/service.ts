@@ -31,6 +31,7 @@ import type { Store } from "../db.ts";
 import { AppError } from "../errors.ts";
 import type { Files } from "../files.ts";
 import { backgroundFailure } from "../log.ts";
+import { McpHub } from "../mcp/hub.ts";
 import { SearchService } from "../search.ts";
 import type { WorkspaceService } from "../workspace.ts";
 import { analyzeSpending } from "./finance.ts";
@@ -49,6 +50,28 @@ const hash = (text: string) => createHash("sha256").update(text).digest("hex");
 type MonitorPage = { id: string; hash?: string; timelessHash?: string; lines: string[] };
 const date = () => new Date().toISOString();
 const terminal = new Set(["succeeded", "failed", "cancelled"]);
+/** Korean labels for the task and review statuses shown in run events and errors. */
+const statusLabels: Record<string, string> = {
+  queued: "대기 중",
+  running: "진행 중",
+  scheduled: "예약됨",
+  paused: "일시정지됨",
+  waiting_input: "입력 대기 중",
+  waiting_approval: "검토 대기 중",
+  succeeded: "완료됨",
+  failed: "실패함",
+  cancelled: "취소됨",
+  denied: "거절됨",
+  expired: "만료됨",
+  executing: "실행 중",
+  outcome_unknown: "결과 확인 필요",
+};
+const statusLabel = (status: string) => statusLabels[status] ?? status;
+const conditionLabels: Record<string, string> = {
+  change: "페이지 변화",
+  contains: "문구 포함",
+  price_below: "가격 하락",
+};
 export class AgentService {
   readonly worker: TaskWorker;
   readonly search: SearchService;
@@ -62,6 +85,7 @@ export class AgentService {
     readonly actions: ActionService,
     readonly browser: BrowserService,
     readonly computer: ComputerService = new ComputerService(db, config),
+    readonly mcp: McpHub = new McpHub(db, config),
   ) {
     this.search = new SearchService(db);
     this.worker = new TaskWorker(db, (owner, task, context) => this.execute(owner, task, context), {
@@ -101,8 +125,8 @@ export class AgentService {
             backgroundFailure("recover accepted idea", error);
             await this.notify(
               owner,
-              "Accepted idea needs attention",
-              "Open the idea again after making room for another task.",
+              "수락한 아이디어를 확인해 주세요",
+              "진행 중인 작업을 정리해 자리를 만든 뒤 아이디어를 다시 열어 주세요.",
               undefined,
               `idea-recovery:${value.id}`,
             );
@@ -115,8 +139,8 @@ export class AgentService {
           await this.refreshIdeas(owner).catch(async () => {
             await this.notify(
               owner,
-              "Source refresh needs attention",
-              "Reconnect the source or refresh Ideas to see the error.",
+              "자료를 새로 불러오지 못했어요",
+              "연결을 다시 하거나 아이디어를 새로고침해서 오류를 확인해 주세요.",
               undefined,
               `source-error:${Math.floor(Date.now() / 3600000)}`,
             );
@@ -129,7 +153,7 @@ export class AgentService {
   async ensure(owner: string) {
     await this.db.insertIfAbsent(owner, "agent-settings", {
       id: "identity",
-      name: "OpenFuse",
+      name: "오이",
       tone: "warm",
     });
   }
@@ -155,7 +179,7 @@ export class AgentService {
       memories,
       artifacts,
       notifications,
-      identity: identity ?? { name: "OpenFuse", tone: "warm" },
+      identity: identity ?? { name: "오이", tone: "warm" },
       worker: {
         running:
           this.worker.running ||
@@ -166,7 +190,7 @@ export class AgentService {
   }
   async getTask(owner: string, id: string) {
     const task = await this.db.get<AgentTask>(owner, "tasks", id);
-    if (!task) throw new AppError("Task not found", 404);
+    if (!task) throw new AppError("작업을 찾을 수 없어요", 404);
     return task;
   }
   async detail(owner: string, id: string) {
@@ -195,30 +219,25 @@ export class AgentService {
     const id = idempotencyKey ? hash(`task:${idempotencyKey}`) : randomUUID();
     const existing = await this.db.get<AgentTask>(owner, "tasks", id);
     if (existing) return existing;
-    if (input.milestoneId && !input.goalId) throw new AppError("A milestone requires a goal", 422);
+    if (input.milestoneId && !input.goalId)
+      throw new AppError("중간 목표를 정하려면 목표가 필요해요", 422);
     const goal = input.goalId ? await this.db.get<Goal>(owner, "goals", input.goalId) : null;
-    if (input.goalId && !goal) throw new AppError("Goal not found", 404);
+    if (input.goalId && !goal) throw new AppError("목표를 찾을 수 없어요", 404);
     if (input.milestoneId && !goal?.milestones.some((m) => m.id === input.milestoneId))
-      throw new AppError("Milestone not found in this goal", 404);
+      throw new AppError("이 목표에서 중간 목표를 찾을 수 없어요", 404);
     if (
       (await this.db.list<AgentTask>(owner, "tasks")).filter((t) => !terminal.has(t.status))
         .length >= 100
     )
-      throw new AppError("Finish or cancel some tasks before adding more", 409);
+      throw new AppError("작업을 더 추가하려면 진행 중인 작업 일부를 끝내거나 취소해 주세요", 409);
     const titles =
       input.kind === "document"
-        ? [
-            "Find the source document",
-            "Fill a new copy",
-            "Prepare a reply",
-            "Wait for your decision",
-            "Record the outcome",
-          ]
+        ? ["원본 문서 찾기", "새 사본 작성하기", "답장 준비하기", "결정 기다리기", "결과 기록하기"]
         : input.kind === "monitor"
-          ? ["Check the source", "Compare with the last observation", "Report a meaningful change"]
+          ? ["페이지 확인하기", "지난번 내용과 비교하기", "의미 있는 변화 알리기"]
           : input.kind === "finance"
-            ? ["Validate transactions", "Calculate the summary", "Save your tracker"]
-            : ["Understand the outcome", "Plan the work", "Use connected tools", "Return a result"];
+            ? ["거래 내역 확인하기", "요약 계산하기", "지출 기록 저장하기"]
+            : ["원하는 결과 이해하기", "작업 계획 세우기", "연결된 도구 사용하기", "결과 전달하기"];
     const task: AgentTask = {
       id,
       title: input.title ?? input.prompt.slice(0, 90),
@@ -248,11 +267,11 @@ export class AgentService {
   async control(owner: string, id: string, action: "pause" | "resume" | "cancel" | "retry") {
     const task = await this.getTask(owner, id);
     if (action === "cancel" && task.status === "succeeded")
-      throw new AppError("This task is already complete", 409);
+      throw new AppError("이미 끝난 작업이에요", 409);
     if (action === "retry" && task.status !== "failed")
-      throw new AppError("Only failed tasks can be retried", 409);
+      throw new AppError("실패한 작업만 다시 시도할 수 있어요", 409);
     if (action === "resume" && task.status !== "paused")
-      throw new AppError("Only paused tasks can be resumed", 409);
+      throw new AppError("일시정지한 작업만 다시 시작할 수 있어요", 409);
     if (action === "pause" && (terminal.has(task.status) || task.status === "paused")) return task;
     if (task.kind === "monitor" && action === "resume") {
       // Both UI entry points must activate the monitor before a worker can claim its task.
@@ -263,8 +282,8 @@ export class AgentService {
         taskId: id,
         kind: "status",
         date: date(),
-        title: `Task ${resumed.status}`,
-        detail: "Changed by you",
+        title: `작업 상태: ${statusLabel(resumed.status)}`,
+        detail: "직접 변경했어요",
       });
       return resumed;
     }
@@ -280,7 +299,7 @@ export class AgentService {
       const a = await this.db.get<ActionProposal>(owner, "actions", task.actionId);
       if (a && a.status !== "succeeded")
         throw new AppError(
-          "Check the reviewed action before retrying; its outcome may be uncertain. Start a new task when reconciled.",
+          "다시 시도하기 전에 검토한 작업을 확인해 주세요. 결과가 확실하지 않을 수 있어요. 확인을 마친 뒤 새 작업을 시작해 주세요.",
           409,
         );
     }
@@ -297,13 +316,14 @@ export class AgentService {
         updatedAt: date(),
         result:
           action === "cancel"
-            ? "Stopped by you."
+            ? "직접 멈췄어요."
             : action === "pause"
-              ? "Paused. Resume when you're ready."
+              ? "일시정지했어요. 준비되면 다시 시작해 주세요."
               : "",
       },
     );
-    if (!updated) throw new AppError("Task changed; refresh and try again", 409);
+    if (!updated)
+      throw new AppError("작업 상태가 바뀌었어요. 새로고침한 뒤 다시 시도해 주세요", 409);
     this.worker.abort(id);
     if (task.kind === "monitor")
       await this.db.compareAndSwap(
@@ -328,8 +348,8 @@ export class AgentService {
       taskId: id,
       kind: "status",
       date: date(),
-      title: `Task ${status}`,
-      detail: "Changed by you",
+      title: `작업 상태: ${statusLabel(status)}`,
+      detail: "직접 변경했어요",
     });
     return updated;
   }
@@ -341,7 +361,7 @@ export class AgentService {
   ) {
     const task = await this.getTask(owner, id);
     if (task.status !== "waiting_input")
-      throw new AppError("This task is not waiting for input", 409);
+      throw new AppError("이 작업은 입력을 기다리고 있지 않아요", 409);
     // Each run starts fresh, so keep every reply with its question, not just the latest.
     const { answer: _latest, ...state } = task.state;
     const answers = [
@@ -361,7 +381,7 @@ export class AgentService {
         updatedAt: date(),
       },
     );
-    if (!next) throw new AppError("Task changed; refresh and try again", 409);
+    if (!next) throw new AppError("작업 상태가 바뀌었어요. 새로고침한 뒤 다시 시도해 주세요", 409);
     return next;
   }
   async createGoal(owner: string, raw: unknown, id?: string) {
@@ -384,7 +404,7 @@ export class AgentService {
     patch: { status?: Goal["status"]; milestones?: Goal["milestones"] },
   ) {
     const saved = await this.db.compareAndSwap<Goal>(owner, "goals", id, {}, patch);
-    if (!saved) throw new AppError("Goal not found", 404);
+    if (!saved) throw new AppError("목표를 찾을 수 없어요", 404);
     if (patch.status === "paused")
       for (const task of await this.db.listByGoalId<AgentTask>(owner, "tasks", id))
         if (!terminal.has(task.status) && task.status !== "paused")
@@ -393,18 +413,18 @@ export class AgentService {
   }
   async setMilestoneDone(owner: string, goalId: string, milestoneId: string, done: boolean) {
     const saved = await this.db.setMilestoneDone<Goal>(owner, goalId, milestoneId, done);
-    if (!saved) throw new AppError("Goal or milestone not found", 404);
+    if (!saved) throw new AppError("목표나 중간 목표를 찾을 수 없어요", 404);
     return saved;
   }
   async createMonitor(owner: string, raw: unknown, idempotencyKey?: string) {
     const input = monitorInputSchema.parse(raw);
     const url = new URL(input.url);
     if (url.protocol === "sample:" && this.config.mode !== "sample")
-      throw new AppError("Sample sources are unavailable in live workspaces", 422);
+      throw new AppError("실제 작업 공간에서는 샘플 페이지를 쓸 수 없어요", 422);
     if (!["https:", "http:", "sample:"].includes(url.protocol) || url.username || url.password)
-      throw new AppError("Use a public HTTP(S) page", 422);
+      throw new AppError("공개된 HTTP(S) 페이지 주소를 입력해 주세요", 422);
     if (url.protocol === "sample:" && input.url !== "sample://availability")
-      throw new AppError("Unknown sample source", 422);
+      throw new AppError("알 수 없는 샘플 페이지예요", 422);
     const id = idempotencyKey ? hash(`monitor:${idempotencyKey}`) : randomUUID();
     const existing = await this.db.get<Monitor>(owner, "monitors", id);
     if (existing) {
@@ -416,7 +436,7 @@ export class AgentService {
       {
         kind: "monitor",
         title: input.title,
-        prompt: `Watch ${input.url} for ${input.condition}${input.value ? `: ${input.value}` : ""}`,
+        prompt: `${input.url} 지켜보기 · ${conditionLabels[input.condition] ?? input.condition}${input.value ? `: ${input.value}` : ""}`,
         input: { monitorId: id },
       },
       `monitor:${id}`,
@@ -467,9 +487,9 @@ export class AgentService {
   }
   async controlMonitor(owner: string, id: string, action: "pause" | "resume" | "stop" | "check") {
     const monitor = await this.db.get<Monitor>(owner, "monitors", id);
-    if (!monitor) throw new AppError("Monitor not found", 404);
+    if (!monitor) throw new AppError("지켜보기를 찾을 수 없어요", 404);
     if (monitor.status === "stopped" && action !== "stop")
-      throw new AppError("Create a new watch to restart this stopped monitor", 409);
+      throw new AppError("멈춘 지켜보기는 다시 시작할 수 없어요. 새로 만들어 주세요", 409);
     if (action === "pause" || action === "stop") {
       const status = action === "pause" ? "paused" : "stopped";
       const saved = await this.db.compareAndSwap<Monitor>(
@@ -556,12 +576,12 @@ export class AgentService {
       );
       if (queued) return saved;
     }
-    throw new AppError("The watch changed while updating. Try again.", 409);
+    throw new AppError("변경하는 동안 지켜보기가 바뀌었어요. 다시 시도해 주세요.", 409);
   }
   async refreshIdeas(owner: string) {
     const w = await this.workspace.snapshot(owner);
     const sentIds = new Set(
-      w.mail.filter((mail) => /^Sent\b/i.test(mail.label)).map((mail) => mail.id),
+      w.mail.filter((mail) => /^(Sent\b|보낸)/i.test(mail.label)).map((mail) => mail.id),
     );
     const completedSources = new Set(
       (await this.db.listByStatus<AgentTask>(owner, "tasks", "succeeded"))
@@ -587,16 +607,18 @@ export class AgentService {
         (m) =>
           !obsolete("document", m.id) &&
           m.attachments.length &&
-          /form|permission|complete|fill|sign/i.test(`${m.subject} ${m.body}`),
+          /form|permission|complete|fill|sign|동의서|신청서|양식|서명/i.test(
+            `${m.subject} ${m.body}`,
+          ),
       )
       .slice(0, 5)) {
       const id = hash(`document:${mail.id}:${mail.body}`);
       const idea: Idea = {
         id,
-        title: `I can help with ${mail.subject}`,
-        reason: `${mail.sender} sent a document that may need your attention. I can prepare it and a reply for your review.`,
+        title: `“${mail.subject}” 서류 작성을 도와드릴게요`,
+        reason: `${mail.sender}의 메일에 확인이 필요한 문서가 있어요. 작성본과 답장을 준비해 둘 테니 검토해 주세요.`,
         evidence: [this.mailEvidence(mail)],
-        prompt: `Help complete the PDF from “${mail.subject}” and prepare a reply for review.`,
+        prompt: `“${mail.subject}” 메일에 첨부된 PDF를 작성하고, 검토할 답장을 준비해 줘.`,
         kind: "document",
         input: { messageId: mail.id },
         status: "new",
@@ -608,15 +630,15 @@ export class AgentService {
       .filter(
         (m) =>
           !obsolete("agent", m.id) &&
-          /coffee|meet|available|schedule/i.test(`${m.subject} ${m.body}`),
+          /coffee|meet|available|schedule|커피|만나|약속/i.test(`${m.subject} ${m.body}`),
       )
       .slice(0, 5)) {
       await this.db.insertIfAbsent(owner, "ideas", {
         id: hash(`coordination:${mail.id}`),
-        title: `I can help coordinate ${mail.subject}`,
-        reason: `${mail.sender} mentioned getting together. I can check your calendar and prepare a response for review.`,
+        title: `“${mail.subject}” 일정 조율을 도와드릴게요`,
+        reason: `${mail.sender}의 메일에 만나자는 이야기가 있어요. 캘린더를 확인하고 검토할 답장을 준비할게요.`,
         evidence: [this.mailEvidence(mail)],
-        prompt: `Review the email “${mail.subject}”, check my calendar, and propose a next step. Ask me about missing preferences before preparing a reply.`,
+        prompt: `“${mail.subject}” 메일을 읽고 내 캘린더를 확인해서 다음 단계를 제안해 줘. 답장을 준비하기 전에 모르는 선호 사항은 나에게 먼저 물어봐.`,
         kind: "agent",
         input: { messageId: mail.id },
         status: "new",
@@ -628,10 +650,10 @@ export class AgentService {
         const id = hash(`goal:${goal.id}:${goal.description}`);
         await this.db.insertIfAbsent(owner, "ideas", {
           id,
-          title: `Let's make a plan for ${goal.title}`,
-          reason: "This goal has no milestones yet. A concrete plan will give it a next step.",
+          title: `“${goal.title}” 계획을 세워 볼까요?`,
+          reason: "이 목표에는 아직 중간 목표가 없어요. 구체적인 계획을 세우면 다음 단계가 보여요.",
           evidence: [{ id: goal.id, kind: "user", title: goal.title, excerpt: goal.description }],
-          prompt: `Create an actionable plan for ${goal.title}. ${goal.description}`,
+          prompt: `목표 “${goal.title}”를 이룰 실행 계획을 세워 줘. ${goal.description}`,
           kind: "plan",
           input: { goalId: goal.id },
           status: "new",
@@ -644,7 +666,7 @@ export class AgentService {
   }
   async decideIdea(owner: string, id: string, action: "accept" | "dismiss", prompt?: string) {
     let idea = await this.db.get<Idea>(owner, "ideas", id);
-    if (!idea) throw new AppError("Idea not found", 404);
+    if (!idea) throw new AppError("아이디어를 찾을 수 없어요", 404);
     if (idea.status === "dismissed" || (idea.status === "accepted" && action === "dismiss"))
       return idea;
     if (action === "dismiss")
@@ -769,14 +791,14 @@ export class AgentService {
     const connection = await this.workspace.connection(owner);
     if (connection?.id !== task.state.connectionId)
       throw new AppError(
-        "Google connection changed during this task. Start a new task using the current account.",
+        "작업하는 동안 Google 연결이 바뀌었어요. 지금 연결된 계정으로 새 작업을 시작해 주세요.",
         409,
       );
     const proposal = await this.actions.propose(owner, input, `${task.id}:${key}`, task.id);
     if (proposal.status === "succeeded") return proposal;
     if (proposal.status !== "awaiting_review" && proposal.status !== "executing")
       throw new AppError(
-        `Reviewed action ${proposal.status}: ${proposal.error ?? "No further action was taken"}`,
+        `검토한 작업이 ${statusLabel(proposal.status)} 상태예요: ${proposal.error ?? "더 진행한 작업은 없어요"}`,
         409,
       );
     try {
@@ -794,7 +816,7 @@ export class AgentService {
       await context.event(
         "approval",
         proposal.title,
-        `Review prepared for ${proposal.account ?? "the connected account"}`,
+        `${proposal.account ?? "연결된 계정"}에서 실행할 작업의 검토를 준비했어요`,
       );
     return proposal;
   }
@@ -805,23 +827,23 @@ export class AgentService {
   ): Promise<Partial<AgentTask>> {
     await context.event(
       "status",
-      task.attempts === 1 ? "Started working" : "Resumed work",
+      task.attempts === 1 ? "작업을 시작했어요" : "작업을 이어서 하고 있어요",
       task.prompt,
     );
     if (task.actionId) {
       const action = await this.db.get<ActionProposal>(owner, "actions", task.actionId);
-      if (!action) throw new Error("The linked review could not be found");
+      if (!action) throw new Error("연결된 검토를 찾을 수 없어요");
       if (action.status === "succeeded") {
-        await context.event("result", "Approved action completed", action.result);
+        await context.event("result", "승인한 작업을 마쳤어요", action.result);
         if (task.kind === "document")
-          return this.finish(task, context, action.result ?? "Reply completed");
+          return this.finish(task, context, action.result ?? "답장을 보냈어요");
         task = await context.checkpoint({
           state: { ...task.state, approvalResult: action.result },
           actionId: null,
         });
       } else if (action.status !== "awaiting_review" && action.status !== "executing")
         throw new Error(
-          `Reviewed action ${action.status}: ${action.error ?? "No further action was taken"}`,
+          `검토한 작업이 ${statusLabel(action.status)} 상태예요: ${action.error ?? "더 진행한 작업은 없어요"}`,
         );
       else return { status: "waiting_approval" };
     }
@@ -835,7 +857,7 @@ export class AgentService {
         const failures = Number(task.state.failures ?? 0) + 1;
         // Each streak of failures (after a success or a resume) gets its own alerts.
         const failureStreak = Number(task.state.failureStreak ?? 0) + (failures === 1 ? 1 : 0);
-        const detail = error instanceof Error ? error.message : "Page check failed";
+        const detail = error instanceof Error ? error.message : "페이지를 확인하지 못했어요";
         const nextCheckAt = new Date(
           Date.now() + Math.min(60, 2 ** failures) * 60000,
         ).toISOString();
@@ -848,7 +870,9 @@ export class AgentService {
         );
         await context.event(
           "error",
-          failures >= 5 ? "Watch paused after repeated failures" : "Check failed; retry scheduled",
+          failures >= 5
+            ? "여러 번 실패해서 지켜보기를 일시정지했어요"
+            : "확인하지 못했어요. 잠시 뒤 다시 시도할게요",
           detail,
         );
         return {
@@ -861,7 +885,7 @@ export class AgentService {
             resumingMonitor: false,
             failureStreak,
             notice: {
-              title: "Watch needs attention",
+              title: "지켜보기를 확인해 주세요",
               body: detail,
               key: `watch-error:${task.id}:${failureStreak}:${failures >= 5 ? "paused" : "retry"}`,
             },
@@ -870,15 +894,15 @@ export class AgentService {
       }
     }
     if (task.kind === "finance") {
-      await context.event("step", "Analyzing the imported transactions");
+      await context.event("step", "가져온 거래 내역을 분석하고 있어요");
       const csv = z.string().parse(task.input.csv);
       const data = analyzeSpending(csv);
       const artifact = await this.artifact(
         owner,
         task,
         "finance",
-        "Spending tracker",
-        `${data.count} transactions · ${data.spending.toFixed(2)} spent`,
+        "지출 기록",
+        `거래 ${data.count}건 · 지출 ${data.spending.toFixed(2)}`,
         data,
       );
       task = await context.checkpoint({
@@ -887,8 +911,8 @@ export class AgentService {
           {
             id: task.id,
             kind: "user",
-            title: "Your transaction CSV",
-            excerpt: `${data.count} rows; ${data.period.from} through ${data.period.to}`,
+            title: "내 거래 내역 CSV",
+            excerpt: `${data.count}행 · ${data.period.from}부터 ${data.period.to}까지`,
           },
         ],
       });
@@ -898,7 +922,7 @@ export class AgentService {
   }
   async finish(task: AgentTask, context: TaskContext, result: string) {
     await context.guard();
-    await context.event("result", "Work completed", result);
+    await context.event("result", "작업을 마쳤어요", result);
     return {
       status: "succeeded" as const,
       result,
@@ -911,7 +935,7 @@ export class AgentService {
       await this.notify(
         owner,
         task.title,
-        task.result ?? "Work completed",
+        task.result ?? "작업을 마쳤어요",
         task.id,
         `task-done:${task.id}`,
       );
@@ -936,7 +960,7 @@ export class AgentService {
     } else if (task.status === "failed") {
       await this.notify(
         owner,
-        "Task needs attention",
+        "작업을 확인해 주세요",
         task.error ?? task.title,
         task.id,
         `task-error:${task.id}:${task.attempts}`,
@@ -944,7 +968,7 @@ export class AgentService {
     } else if (task.status === "waiting_input") {
       await this.notify(
         owner,
-        "Your details are needed",
+        "정보가 필요해요",
         task.question ?? task.title,
         task.id,
         `input:${task.id}:${hash(task.question ?? "")}`,
@@ -952,7 +976,7 @@ export class AgentService {
     } else if (task.status === "waiting_approval") {
       await this.notify(
         owner,
-        "Ready for your review",
+        "검토할 준비가 됐어요",
         task.title,
         task.id,
         `review:${task.actionId}`,
@@ -982,9 +1006,9 @@ export class AgentService {
     if (!source) {
       const w = await this.workspace.snapshot(owner);
       const mail = w.mail.find((m) => m.id === task.input.messageId);
-      if (!mail) throw new Error("Choose a current email with a PDF attachment to start this task");
+      if (!mail) throw new Error("이 작업을 시작하려면 PDF가 첨부된 메일을 골라 주세요");
       const ref = mail.attachments[0];
-      if (!ref) throw new Error("This email has no PDF attachment");
+      if (!ref) throw new Error("이 메일에는 PDF 첨부 파일이 없어요");
       await ctx.guard();
       let file: Artifact;
       try {
@@ -999,7 +1023,7 @@ export class AgentService {
         evidence: [this.mailEvidence(mail)],
         plan: task.plan.map((s, i) => ({ ...s, status: i === 0 ? "succeeded" : "pending" })),
       });
-      await ctx.event("step", "Found the document", file.name);
+      await ctx.event("step", "문서를 찾았어요", file.name);
     }
     const fields = z
       .record(z.string(), z.union([z.string(), z.boolean()]))
@@ -1012,12 +1036,10 @@ export class AgentService {
         .map((f) => f.name)
         .join(", ");
       if (!names)
-        throw new Error(
-          "This PDF has no supported fillable fields. Open it in Files to review it.",
-        );
+        throw new Error("이 PDF에는 작성할 수 있는 항목이 없어요. '파일'에서 열어 확인해 주세요.");
       return {
         status: "waiting_input",
-        question: `Enter the form values you want to use. Supported fields: ${names}. The original PDF will stay intact.`,
+        question: `양식에 넣을 값을 알려 주세요. 작성할 수 있는 항목: ${names}. 원본 PDF는 그대로 둘게요.`,
         state: {
           ...task.state,
           source,
@@ -1035,7 +1057,7 @@ export class AgentService {
         artifactIds: [filledId],
         plan: task.plan.map((s, i) => ({ ...s, status: i <= 1 ? "succeeded" : "pending" })),
       });
-      await ctx.event("step", "Saved a filled copy", filled.name);
+      await ctx.event("step", "작성한 사본을 저장했어요", filled.name);
     }
     const input: ProposalInput = {
       kind: "email.send",
@@ -1049,7 +1071,7 @@ export class AgentService {
         body:
           typeof task.input.reply === "string"
             ? task.input.reply
-            : "Hello,\n\nPlease find the completed form attached.\n\nThank you.",
+            : "안녕하세요.\n\n작성한 양식을 첨부해 보내드립니다.\n\n감사합니다.",
         attachmentIds: [filledId],
         threadId: source.mail.threadId,
         replyToMessageId: source.mail.id,
@@ -1071,17 +1093,17 @@ export class AgentService {
     ctx: TaskContext,
   ): Promise<Partial<AgentTask>> {
     const monitor = await this.db.get<Monitor>(owner, "monitors", String(task.input.monitorId));
-    if (!monitor) throw new Error("Monitor not found");
+    if (!monitor) throw new Error("지켜보기를 찾을 수 없어요");
     if (monitor.status !== "active")
       return { status: monitor.status === "paused" ? "paused" : "cancelled" };
     let observation: { url: string; title: string; text: string; sessionId?: string };
     if (monitor.url === "sample://availability") {
-      if (this.config.mode !== "sample") throw new Error("Sample source unavailable");
+      if (this.config.mode !== "sample") throw new Error("샘플 페이지를 쓸 수 없어요");
       const page = await this.db.get<{ text: string }>(owner, "sample-pages", "availability");
       observation = {
         url: monitor.url,
-        title: "Sample dinner availability",
-        text: page?.text ?? "No tables available. Check again later.",
+        title: "샘플 저녁 예약 현황",
+        text: page?.text ?? "예약할 수 있는 자리가 없어요. 나중에 다시 확인해 주세요.",
       };
     } else {
       await ctx.guard();
@@ -1155,12 +1177,12 @@ export class AgentService {
       });
     await ctx.event(
       "observation",
-      previousHash ? "Checked for changes" : "Saved the first observation",
+      previousHash ? "변화가 있는지 확인했어요" : "처음 확인한 내용을 저장했어요",
       text.slice(0, 1000),
     );
     if (shouldNotify) {
       await ctx.guard();
-      await ctx.event("result", "A meaningful change was found", changes || text.slice(0, 500));
+      await ctx.event("result", "의미 있는 변화를 찾았어요", changes || text.slice(0, 500));
     }
     const count = diff ? countPageDiff(diff) : "";
     return {
@@ -1168,9 +1190,9 @@ export class AgentService {
       nextRunAt: nextCheckAt,
       result: shouldNotify
         ? count
-          ? `Change found: ${count}. A notification is ready.`
-          : "Change found. A notification is ready."
-        : "Watching. I'll check again on schedule.",
+          ? `변화를 찾았어요: ${count}. 알림을 준비했어요.`
+          : "변화를 찾았어요. 알림을 준비했어요."
+        : "지켜보고 있어요. 정해진 때에 다시 확인할게요.",
       state: {
         ...task.state,
         sessionId: observation.sessionId,
@@ -1183,8 +1205,8 @@ export class AgentService {
           ? {
               title: monitor.title,
               body: changes
-                ? `Changed at ${observation.url}\n${changes}`
-                : `Condition met at ${observation.url}: ${text.slice(0, 240)}`,
+                ? `${observation.url}에서 바뀐 내용\n${changes}`
+                : `${observation.url}에서 조건을 충족했어요: ${text.slice(0, 240)}`,
               key: `monitor:${monitor.id}:${alertSequence}:${currentHash}`,
             }
           : null,

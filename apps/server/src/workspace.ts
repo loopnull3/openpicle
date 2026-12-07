@@ -42,7 +42,7 @@ export class WorkspaceService {
       );
       return value?.enabled === false
         ? null
-        : { id: value?.connectionId ?? "sample-google", account: "alex@example.com" };
+        : { id: value?.connectionId ?? "sample-google", account: "jiwoo@example.com" };
     }
     const tokens = await this.googleAuth.tokens(owner);
     return tokens ? { id: tokens.connectionId, account: tokens.account } : null;
@@ -59,7 +59,7 @@ export class WorkspaceService {
       return [
         {
           id: "primary",
-          name: "Personal",
+          name: "개인",
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           accessRole: "owner",
         },
@@ -124,7 +124,7 @@ export class WorkspaceService {
   }
   async thread(owner: string, id: string) {
     const connection = await this.connection(owner);
-    if (!connection) throw new AppError("Google is disconnected", 409);
+    if (!connection) throw new AppError("Google 연결이 끊겼어요", 409);
     const mail =
       this.config.mode === "sample"
         ? (await this.db.list<Mail>(owner, "mail")).filter((m) => m.threadId === id)
@@ -133,12 +133,12 @@ export class WorkspaceService {
             await this.google(owner, connection.id).getThread(id),
             connection.id,
           );
-    if (!mail.length) throw new AppError("Mail thread not found", 404);
+    if (!mail.length) throw new AppError("메일 스레드를 찾을 수 없어요", 404);
     return mail.sort((a, b) => a.date.localeCompare(b.date));
   }
   async searchMail(owner: string, query: string) {
     const connection = await this.connection(owner);
-    if (!connection) throw new AppError("Google is disconnected", 409);
+    if (!connection) throw new AppError("Google 연결이 끊겼어요", 409);
     if (this.config.mode === "live")
       return this.cacheMail(
         owner,
@@ -149,7 +149,7 @@ export class WorkspaceService {
     return (await this.db.list<Mail>(owner, "mail"))
       .filter(
         (message) =>
-          !/^Sent\b/i.test(message.label) &&
+          !/^(Sent\b|보낸)/i.test(message.label) &&
           words.every((word) =>
             `${message.sender} ${message.from} ${message.subject} ${message.body}`
               .toLowerCase()
@@ -170,9 +170,9 @@ export class WorkspaceService {
     if (await this.db.get(owner, "settings", "seeded")) return;
     const file = await this.files.import(
       owner,
-      "Field trip permission slip.pdf",
+      "현장체험학습 참가 동의서.pdf",
       await createSamplePdf(),
-      "Gmail · Lincoln Middle School",
+      "Gmail · 푸른바다중학교",
     );
     const now = new Date();
     const at = (h: number, m = 0) => {
@@ -184,53 +184,53 @@ export class WorkspaceService {
       {
         id: "mail-fieldtrip",
         threadId: "trip-thread",
-        sender: "Lincoln Middle School",
-        from: "office@lincoln.example",
-        to: ["alex@example.com"],
-        subject: "A little reminder: permission slips are due Friday",
-        body: "Hi Alex,\n\nOur class is heading to the aquarium this Friday. Please complete the attached permission slip and send it back when you have a moment.\n\nWe’ll leave school at 8:15 AM and return by 4:30 PM. Please pack lunch and a water bottle.\n\nThank you!\nMs. Rivera\n\nThis message is included with your local workspace.",
+        sender: "푸른바다중학교",
+        from: "office@pureunbada.example",
+        to: ["jiwoo@example.com"],
+        subject: "[안내] 현장체험학습 참가 동의서는 금요일까지 보내 주세요",
+        body: "보호자님, 안녕하세요.\n\n이번 주 금요일에 우리 반은 부산 해운대에 있는 아쿠아리움으로 현장체험학습을 갑니다. 첨부한 참가 동의서를 작성해 편하실 때 회신해 주세요.\n\n오전 8시 15분에 학교에서 출발해 오후 4시 30분까지 돌아올 예정입니다. 도시락과 물병을 챙겨 주세요.\n\n감사합니다.\n담임 김서연 드림\n\n이 메일은 로컬 작업 공간에 들어 있는 예시예요.",
         date: at(8, 42),
         unread: true,
-        label: "School",
+        label: "학교",
         attachments: [file.id],
       },
       {
         id: "mail-design",
         threadId: "design-thread",
-        sender: "Jamie Chen",
-        from: "jamie@example.com",
-        to: ["alex@example.com"],
-        subject: "Coffee and a catch-up?",
-        body: "Hey Alex,\n\nWould love to catch up this week. I’m free Thursday afternoon. How does 3 PM at Bluebird Coffee sound?\n\nJamie\n\nThis invitation is part of your local workspace.",
+        sender: "이도윤",
+        from: "doyun@example.com",
+        to: ["jiwoo@example.com"],
+        subject: "이번 주에 커피 한잔할래요?",
+        body: "지우 씨, 안녕하세요!\n\n이번 주에 얼굴 보고 이야기 나누고 싶어요. 목요일 오후가 비는데, 3시에 서면 블루버드 커피에서 만나면 어때요?\n\n도윤 드림\n\n이 초대는 로컬 작업 공간에 들어 있는 예시예요.",
         date: at(8, 15),
         unread: true,
-        label: "Personal",
+        label: "개인",
         attachments: [],
       },
       {
         id: "mail-stay",
         threadId: "stay-thread",
-        sender: "The Seabird",
-        from: "stay@seabird.example",
-        to: ["alex@example.com"],
-        subject: "Your weekend, all sorted",
-        body: "Your reservation is confirmed.\n\nCheck-in: Friday, 3 PM\nCheck-out: Sunday, 11 AM\n\nThis fictional reservation demonstrates how OpenFuse can organize travel details.",
+        sender: "바다새 스테이",
+        from: "stay@badasae.example",
+        to: ["jiwoo@example.com"],
+        subject: "주말 숙박 예약이 확정됐어요",
+        body: "예약이 확정되었습니다.\n\n체크인: 금요일 오후 3시\n체크아웃: 일요일 오전 11시\n\n이 가상의 예약은 오이가 여행 정보를 정리하는 방법을 보여 주는 예시예요.",
         date: at(7, 30),
         unread: false,
-        label: "Travel",
+        label: "여행",
         attachments: [],
       },
       {
         id: "mail-studio",
         threadId: "studio-thread",
-        sender: "Studio North",
-        from: "hello@studionorth.example",
-        to: ["alex@example.com"],
-        subject: "Notes from our last conversation",
-        body: "Thanks for a thoughtful conversation yesterday. Let’s use our next session to review the prototype and pick the three flows for testing.\n\nThis project is part of your local workspace.",
+        sender: "스튜디오 결",
+        from: "hello@studiogyeol.example",
+        to: ["jiwoo@example.com"],
+        subject: "지난 미팅 메모 공유드려요",
+        body: "어제 좋은 이야기 나눠 주셔서 감사해요. 다음 미팅에서는 프로토타입을 함께 검토하고, 테스트할 흐름 세 가지를 골라 봐요.\n\n이 프로젝트는 로컬 작업 공간에 들어 있는 예시예요.",
         date: new Date(now.getTime() - 86400000).toISOString(),
         unread: false,
-        label: "Work",
+        label: "업무",
         attachments: [],
       },
     ];
@@ -239,33 +239,33 @@ export class WorkspaceService {
       calendarId: "primary",
       allDay: false,
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      description: "A little time to catch up",
+      description: "근황을 나누는 시간",
       attendees: [],
     };
     for (const event of [
       {
         ...base,
         id: "event-standup",
-        title: "A slow start · morning walk",
+        title: "느긋한 시작 · 아침 산책",
         start: at(9),
         end: at(9, 30),
-        location: "Neighborhood",
+        location: "온천천 산책로",
       },
       {
         ...base,
         id: "event-review",
-        title: "Design catch-up",
+        title: "디자인 점검 미팅",
         start: at(11),
         end: at(11, 45),
-        location: "Studio North",
+        location: "스튜디오 결",
       },
       {
         ...base,
         id: "event-lunch",
-        title: "Lunch with Maya",
+        title: "서윤과 점심",
         start: at(13),
         end: at(14),
-        location: "Little Saint",
+        location: "전포 소반",
       },
     ])
       await this.db.put(owner, "events", event);
@@ -273,12 +273,12 @@ export class WorkspaceService {
       kind: "calendar.create",
       data: {
         ...base,
-        title: "Coffee with Jamie",
+        title: "도윤과 커피",
         start: at(15),
         end: at(16),
-        location: "Bluebird Coffee",
-        description: "Catch up over coffee",
-        attendees: ["jamie@example.com"],
+        location: "블루버드 커피 서면점",
+        description: "커피 마시며 근황 나누기",
+        attendees: ["doyun@example.com"],
       },
     });
     await this.db.put(owner, "settings", { id: "google", enabled: true });
@@ -295,7 +295,7 @@ export class WorkspaceService {
     const connected = await this.connected(owner);
     if (this.config.mode === "live" && connected) {
       const connection = await this.connection(owner);
-      if (!connection) throw new AppError("Google is disconnected", 409);
+      if (!connection) throw new AppError("Google 연결이 끊겼어요", 409);
       const google = this.google(owner, connection.id);
       const [mailResult, eventResult] = await Promise.all([
         wantMail ? google.listMail(query) : Promise.resolve([] as Mail[]),
@@ -324,8 +324,8 @@ export class WorkspaceService {
     return {
       mode: this.config.mode,
       profile: {
-        name: this.config.mode === "sample" ? "Alex" : "You",
-        email: tokens?.account ?? (this.config.mode === "sample" ? "alex@example.com" : ""),
+        name: this.config.mode === "sample" ? "지우" : "나",
+        email: tokens?.account ?? (this.config.mode === "sample" ? "jiwoo@example.com" : ""),
       },
       mail: mail.sort((a, b) => b.date.localeCompare(a.date)),
       events: events.sort((a, b) => a.start.localeCompare(b.start)),
@@ -343,21 +343,21 @@ export class WorkspaceService {
               : "connected"
             : "disconnected",
           account:
-            tokens?.account ?? (this.config.mode === "sample" ? "alex@example.com" : undefined),
+            tokens?.account ?? (this.config.mode === "sample" ? "jiwoo@example.com" : undefined),
           capabilities:
-            this.config.mode === "sample" ? ["Gmail", "Calendar"] : (tokens?.scopes ?? []),
+            this.config.mode === "sample" ? ["Gmail", "캘린더"] : (tokens?.scopes ?? []),
         },
         {
           id: "browser",
-          name: "Browser",
+          name: "브라우저",
           status: this.config.workerUrl && this.config.workerToken ? "connected" : "unconfigured",
-          capabilities: ["Persistent sessions", "PDF downloads"],
+          capabilities: ["로그인 유지", "PDF 내려받기"],
         },
         {
           id: "openbot",
           name: "OpenBot",
           status: "unconfigured",
-          capabilities: ["Integration adapter available"],
+          capabilities: ["연동 어댑터 사용 가능"],
         },
       ],
       runtime: {
@@ -420,37 +420,37 @@ export class WorkspaceService {
         await this.db.put(owner, "mail", {
           id,
           threadId: input.data.threadId ?? id,
-          sender: "You",
-          from: "alex@example.com",
+          sender: "나",
+          from: "jiwoo@example.com",
           to: input.data.to,
           subject: input.data.subject,
           body: input.data.body,
           date: new Date().toISOString(),
           unread: false,
-          label: "Sent · local",
+          label: "보낸편지함 · 로컬",
           attachments: input.data.attachmentIds,
         });
-        return `Saved to local sent mail · ${id}`;
+        return `로컬 보낸편지함에 저장했어요 · ${id}`;
       }
       if (input.kind === "calendar.delete") {
         await this.db.remove(owner, "events", input.data.eventId);
-        return "Removed from local calendar";
+        return "로컬 캘린더에서 삭제했어요";
       }
       const id = input.kind === "calendar.update" ? input.data.eventId : randomUUID();
       await this.db.put(owner, "events", { ...input.data, id });
-      return `Saved to local calendar · ${id}`;
+      return `로컬 캘린더에 저장했어요 · ${id}`;
     }
     const tokens = await this.googleAuth.tokens(owner);
-    if (!tokens) throw new AppError("Google is disconnected", 409);
+    if (!tokens) throw new AppError("Google 연결이 끊겼어요", 409);
     const capability = input.kind === "email.send" ? "gmail.send" : "calendar.events";
     if (!tokens.scopes.includes(`https://www.googleapis.com/auth/${capability}`))
-      throw new AppError("Enable Google write access in Connections before approving", 403);
+      throw new AppError("승인하기 전에 '연결'에서 Google 쓰기 권한을 켜 주세요", 403);
     if (tokens.connectionId !== connectionId)
-      throw new AppError("Google account or connection changed. Prepare a new action.", 409);
+      throw new AppError("Google 계정이나 연결이 바뀌었어요. 작업을 새로 준비해 주세요.", 409);
     const google = this.google(owner, connectionId);
     if ((input.kind === "calendar.update" || input.kind === "calendar.delete") && !targetVersion)
       throw new AppError(
-        "This calendar review predates target-version checks. Prepare a new review.",
+        "이 일정 검토는 예전 방식으로 만들어져서 실행할 수 없어요. 검토를 새로 준비해 주세요.",
         409,
       );
     if (input.kind === "email.send") {
@@ -465,23 +465,23 @@ export class WorkspaceService {
         }),
       );
       const receipt = await google.sendEmail(input.data, attachments);
-      return `Gmail sent message · ${receipt.id}`;
+      return `Gmail로 보냈어요 · ${receipt.id}`;
     }
     if (input.kind === "calendar.delete") {
       await google.deleteEvent(input.data.calendarId, input.data.eventId, targetVersion);
       await this.db.remove(owner, "events", input.data.eventId);
-      return `Deleted Google Calendar event · ${input.data.eventId}`;
+      return `Google 캘린더 일정을 삭제했어요 · ${input.data.eventId}`;
     }
     const event =
       input.kind === "calendar.create"
         ? await google.createEvent(input.data)
         : await google.updateEvent(input.data.eventId, input.data, targetVersion);
     await this.db.put(owner, "events", event);
-    return `Google Calendar event · ${event.id}`;
+    return `Google 캘린더 일정을 저장했어요 · ${event.id}`;
   }
   async importAttachment(owner: string, reference: string): Promise<Artifact> {
     const connection = await this.connection(owner);
-    if (!connection) throw new AppError("Google is disconnected", 409);
+    if (!connection) throw new AppError("Google 연결이 끊겼어요", 409);
     const cached = await this.db.get<{ artifactId: string; connectionId?: string }>(
       owner,
       "imports",
@@ -491,10 +491,13 @@ export class WorkspaceService {
       return this.files.signed(owner, await this.files.get(owner, cached.artifactId));
     const [messageId, attachmentId, filename] = reference.split(":");
     if (!messageId || !attachmentId || !filename)
-      throw new AppError("Attachment reference is invalid");
+      throw new AppError("첨부 파일 정보가 올바르지 않아요");
     const message = await this.db.get<Mail & { connectionId?: string }>(owner, "mail", messageId);
     if (!message?.attachments.includes(reference) || message.connectionId !== connection.id)
-      throw new AppError("Attachment not found. Refresh the current account's inbox.", 404);
+      throw new AppError(
+        "첨부 파일을 찾을 수 없어요. 지금 계정의 받은편지함을 새로고침해 주세요.",
+        404,
+      );
     const file = await this.files.import(
       owner,
       decodeURIComponent(filename),

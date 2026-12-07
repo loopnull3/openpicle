@@ -29,10 +29,10 @@ export const JevInteractionContext = createContext<JevInteraction>({
   canRetry: false,
   confirmedSelection: () => null,
   send: async () => {
-    throw new Error("Open an active conversation to choose an option.");
+    throw new Error("선택하려면 진행 중인 대화를 열어 주세요.");
   },
   retry: async () => {
-    throw new Error("Open an active conversation to retry a choice.");
+    throw new Error("다시 선택하려면 진행 중인 대화를 열어 주세요.");
   },
 });
 
@@ -40,7 +40,7 @@ function SourceLink({ title, url }: { title: string; url: string }) {
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={`Source: ${title}`}
+      accessibilityLabel={`출처: ${title}`}
       onPress={() => void Linking.openURL(url)}
       style={({ pressed }) => [s.row, { gap: 4, opacity: pressed ? 0.65 : 1 }]}
     >
@@ -70,11 +70,11 @@ function ChoiceButton({
   onChoose: (optionId: string) => void;
 }) {
   if (panel.type === "comparison") {
-    const caption = /exhibit/i.test(panel.title) ? "Choose this exhibit" : "Choose this option";
+    const caption = /exhibit|전시/i.test(panel.title) ? "이 전시 선택" : "이 옵션 선택";
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${caption}: ${option.label} (option ${position})`}
+        accessibilityLabel={`${caption}: ${option.label} (${position}번째 옵션)`}
         accessibilityState={{ disabled: disabled || pending, busy: pending, selected }}
         disabled={disabled || pending}
         onPress={() => onChoose(option.id)}
@@ -118,13 +118,13 @@ export function JevToolCard({ result, loading }: { result: unknown; loading: boo
     return (
       <View style={[s.row, { gap: 10, padding: 14 }]}>
         <ActivityIndicator size="small" color={colors.blueDark} />
-        <Text style={s.muted}>Preparing choices…</Text>
+        <Text style={s.muted}>선택지 준비 중…</Text>
       </View>
     );
   }
 
   const parsed = parseJevResult(result);
-  if (!parsed) return <ErrorNotice error="The choices could not be displayed. Please retry." />;
+  if (!parsed) return <ErrorNotice error="선택지를 표시할 수 없어요. 다시 시도해 주세요." />;
   if (parsed.error) return <ErrorNotice error={parsed.error} />;
   const panel = parsed.panel;
   if (!panel) return null;
@@ -191,13 +191,13 @@ export function JevToolCard({ result, loading }: { result: unknown; loading: boo
     <Card style={{ width: "100%", maxWidth: 440, padding: 17, gap: 13 }}>
       <View style={{ gap: 5 }}>
         <Text style={s.heading}>{panel.title}</Text>
-        {panel.mode === "sample" && <Text style={s.small}>Sample · scripted decisions</Text>}
-        {panel.mode === "live" && <Text style={s.small}>Live Jev · model decisions</Text>}
+        {panel.mode === "sample" && <Text style={s.small}>샘플 · 미리 정해 둔 결정</Text>}
+        {panel.mode === "live" && <Text style={s.small}>실시간 Jev · 모델이 판단해요</Text>}
         {preferredOption && !selectedId && (
-          <Text style={s.small}>Previous preference: {preferredOption.label}</Text>
+          <Text style={s.small}>지난번 선택: {preferredOption.label}</Text>
         )}
-        {stale && <Text style={s.small}>Earlier choices</Text>}
-        {selectedId && <Text style={s.small}>Choice submitted</Text>}
+        {stale && <Text style={s.small}>이전 선택지</Text>}
+        {selectedId && <Text style={s.small}>선택을 보냈어요</Text>}
       </View>
       {panel.type === "clarification" ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -262,7 +262,7 @@ export function JevToolCard({ result, loading }: { result: unknown; loading: boo
           }
           onPress={() => void choose(failedOptionId, true)}
         >
-          Retry choice
+          선택 다시 시도
         </Button>
       )}
     </Card>

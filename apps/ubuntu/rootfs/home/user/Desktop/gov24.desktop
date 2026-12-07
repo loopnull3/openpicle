@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=정부24
+Exec=firefox https://www.gov.kr
+Icon=web-browser
+Terminal=false

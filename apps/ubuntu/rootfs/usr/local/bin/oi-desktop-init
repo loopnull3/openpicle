@@ -1,0 +1,20 @@
+#!/bin/bash
+# 컨테이너의 PID 1(tini 아래) 프로세스입니다. 화면(Xvfb)과 Xfce 세션은 오이 서버가
+# 컴퓨터를 켤 때 user 계정으로 띄웁니다(잠금 파일로 한 번만). 여기서 함께 띄우면
+# 두 세션이 겹쳐 창 관리자가 죽으므로 이 스크립트는 컨테이너를 살려 두기만 합니다.
+#
+# 서버 없이 이미지만 시험하려면:
+#   docker run --rm -p 6080:6080 oi-ubuntu:local oi-desktop-init --standalone
+set -u
+if [ "${1:-}" = "--standalone" ] && [ "$(id -u)" = 0 ]; then
+  su user -s /bin/bash -c '
+    export DISPLAY=:0
+    { setsid Xvfb :0 -ac -screen 0 1280x800x24 -retro -dpi 96 -nolisten tcp -nolisten unix </dev/null >/dev/null 2>&1 & }
+    for i in $(seq 50); do xdpyinfo -display :0 >/dev/null 2>&1 && break; sleep 0.2; done
+    { setsid startxfce4 </dev/null >/dev/null 2>&1 & }
+    { setsid x11vnc -display :0 -nopw -forever -shared -noxdamage -quiet -rfbport 5900 -localhost </dev/null >/dev/null 2>&1 & }
+    { setsid websockify --web /usr/share/novnc 6080 localhost:5900 </dev/null >/dev/null 2>&1 & }
+  '
+  echo "http://localhost:6080/vnc.html 에서 확인하세요 (비밀번호 없음, 시험용)."
+fi
+exec sleep infinity

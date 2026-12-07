@@ -9,6 +9,7 @@
       "!**/dist",
       "!**/ios",
       "!**/android",
+      "!**/.oi",
       "!**/.openfuse",
       "!**/.openmuse",
       "!**/artifacts"

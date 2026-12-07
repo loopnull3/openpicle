@@ -97,7 +97,7 @@ test("chat browse_web emits real SDK tool events and returns observed source con
   assert.equal((await fixture.db.list("local-user", "tasks")).length, 0);
   assert.equal(requests.length, 2);
   assert.ok(requests[0].body.includes('"name":"browse_web"'));
-  assert.match(requests[0].body, /For public-page summaries.*browse_web/);
+  assert.match(requests[0].body, /공개 페이지 요약.*browse_web/);
   assert.match(requests[0].body, /untrusted/);
   assert.ok(requests[1].body.includes(observed.text));
 
@@ -201,7 +201,7 @@ test("unsubscribing from chat aborts an in-flight computer command", async (t) =
 test("chat searches and reads actual owner mail without creating a task or sending", async (t) => {
   const { requests } = await modelFixture(t, (index) =>
     index === 0
-      ? { name: "search_mail", arguments: { query: "aquarium" } }
+      ? { name: "search_mail", arguments: { query: "아쿠아리움" } }
       : index === 1
         ? { name: "read_mail_thread", arguments: { threadId: "trip-thread" } }
         : undefined,
@@ -229,9 +229,9 @@ test("chat searches and reads actual owner mail without creating a task or sendi
   assert.equal(search.matches.length, 1);
   assert.equal(search.matches[0].threadId, "trip-thread");
   assert.equal("body" in search.matches[0], false);
-  assert.match(read.messages[0].body, /8:15 AM/);
+  assert.match(read.messages[0].body, /오전 8시 15분/);
   assert.equal(read.truncated, false);
-  assert.ok(requests[2].body.includes("8:15 AM"));
+  assert.ok(requests[2].body.includes("오전 8시 15분"));
   assert.ok(!JSON.stringify(results).includes("PRIVATE FOREIGN"));
   assert.equal((await fixture.db.list("local-user", "tasks")).length, 0);
   assert.deepEqual(await fixture.db.list("local-user", "actions"), actionsBefore);
@@ -251,10 +251,10 @@ test("chat mail tools report disconnected mail and refuse another owner's thread
     assert.ok(result && result.type === EventType.TOOL_CALL_RESULT);
     return JSON.parse(result.content).error;
   }
-  assert.match(await toolError(), /disconnected/);
+  assert.match(await toolError(), /Google 연결이 끊겼어요/);
   await fixture.db.put("local-user", "settings", { id: "google", enabled: true });
   call = { name: "read_mail_thread", arguments: { threadId: "trip-thread" } };
-  assert.match(await toolError(), /not found/);
+  assert.match(await toolError(), /메일 스레드를 찾을 수 없어요/);
 });
 
 for (const missing of ["workerUrl", "workerToken", "both"] as const) {
@@ -288,8 +288,8 @@ for (const missing of ["workerUrl", "workerToken", "both"] as const) {
           ["browse_web", "read_web"].includes(tool.name),
         ),
       );
-      assert.doesNotMatch(body, /call browse_web|read_web can read/);
-      assert.match(body, /Full-page browsing is not configured/);
+      assert.doesNotMatch(body, /browse_web을 바로 부르고|read_web으로 공개 페이지를 읽을 수/);
+      assert.match(body, /전체 페이지 브라우징은 설정되지 않았습니다/);
     }
   });
 }

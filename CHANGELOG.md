@@ -1,5 +1,16 @@
 # Changelog
 
+## 오이 0.2.0 — 2026-12-07
+
+OpenFuse를 바탕으로 한 오이(Oi) 첫 버전.
+
+- 이름을 오이로 바꾸고 앱·에이전트 지시문·오류 메시지·문서를 한국어 기준으로 다시 씀. 기존 설치의 데이터 폴더(`.openfuse`), 접속 키(`OPENFUSE_ACCESS_KEY`), 컴퓨터 이름은 계속 인식.
+- 에이전트의 기본 컴퓨터를 자체 호스팅 Ubuntu 24.04 데스크톱(`COMPUTER_PROVIDER=ubuntu`)으로: 화면 보기·클릭·한글 입력, noVNC 실시간 화면과 직접 조작(API 토큰 프록시), 한국어 로캘·fcitx5 한글 입력·Firefox.
+- 범용 MCP 허브: stdio·Streamable HTTP·SSE, 헤더·OAuth 인증, Claude Desktop 설정 가져오기, 읽기 전용 모드, 도구 검색 호출, 비밀 값 암호화.
+- 한국 서비스 커넥터(`packages/korea`): 정부24 공공서비스, 국세청 사업자 상태, 기상청, 에어코리아, 공휴일, 주식 시세, 공공데이터포털, 네이버, 카카오, OpenDART, ECOS, KOSIS, 국가법령정보, 도로명주소, 택배, 업비트, 서울 열린데이터, 수출입은행 환율.
+- 자체 호스팅 `infra/compose.yaml`(Caddy 게이트웨이·웹·API·브라우저·우분투 이미지·SearXNG, 선택 Postgres·Ollama)과 `infra/oi-init.sh`. Render 블루프린트 제거.
+- 자체 호스팅 검색 SearXNG 지원(`SEARCH_PROVIDER=searxng`).
+
 ## 0.1.0-alpha — 2026-09-15
 
 Initial public OpenFuse alpha.

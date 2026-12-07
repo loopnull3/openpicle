@@ -81,7 +81,7 @@ test("agent API requires a session and reports the actual worker state", async (
   );
   const workspace = await read<AgentWorkspace>("");
   assert.equal(workspace.worker.running, false);
-  assert.equal(workspace.identity.name, "OpenFuse");
+  assert.equal(workspace.identity.name, "오이");
   assert.equal(workspace.identity.tone, "warm");
 });
 
@@ -481,12 +481,12 @@ test("a change watch alert lists the new and updated lines of the page", async (
   );
   assert.equal(
     alert?.body,
-    "Changed at sample://availability\nNew:\n• SAP · Working Student AI Engineer\nUpdated:\n• Siemens · Werkstudent AI · 3 openings",
+    "sample://availability에서 바뀐 내용\nNew:\n• SAP · Working Student AI Engineer\nUpdated:\n• Siemens · Werkstudent AI · 3 openings",
   );
   const { task } = await read<{ task: AgentTask }>(`/tasks/${monitor.taskId}`);
   assert.equal(
     task.result,
-    "Change found: 2 lines changed (1 new, 1 updated). A notification is ready.",
+    "변화를 찾았어요: 2 lines changed (1 new, 1 updated). 알림을 준비했어요.",
   );
   await read(`/monitors/${monitor.id}/control`, { action: "stop" });
 });
@@ -537,7 +537,7 @@ test("a change watch alerts when only a price changes", async () => {
     (item) => item.taskId === monitor.taskId,
   );
   assert.equal(alerts.length, 1, "a price change is news");
-  assert.equal(alerts[0]?.body, "Changed at sample://availability\nUpdated:\n• Price: $279.99");
+  assert.equal(alerts[0]?.body, "sample://availability에서 바뀐 내용\nUpdated:\n• Price: $279.99");
   await read(`/monitors/${monitor.id}/control`, { action: "stop" });
 });
 
@@ -558,7 +558,7 @@ test("a change watch alerts when a numbered listing is removed", async () => {
   assert.equal(alerts.length, 1, "a removed listing is news");
   assert.equal(
     alerts[0]?.body,
-    "Changed at sample://availability\nRemoved:\n• Listing 101 · 2 bed",
+    "sample://availability에서 바뀐 내용\nRemoved:\n• Listing 101 · 2 bed",
   );
   await read(`/monitors/${monitor.id}/control`, { action: "stop" });
 });
@@ -584,7 +584,7 @@ test("a change watch alerts on a change past the saved lines", async () => {
       (item) => item.taskId === monitor.taskId,
     );
     assert.equal(alerts.length, 1, "a change past the saved lines is still news");
-    assert.match(alerts[0]?.body ?? "", /^Condition met at sample:\/\/availability: /);
+    assert.match(alerts[0]?.body ?? "", /^sample:\/\/availability에서 조건을 충족했어요: /);
     await read(`/monitors/${monitor.id}/control`, { action: "stop" });
   }
 });

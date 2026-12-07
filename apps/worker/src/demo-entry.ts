@@ -8,7 +8,7 @@ const worker = await createWorkerServer({
   idleTimeoutMs: 30 * 60_000,
 });
 worker.server.listen(Number(process.env.PORT ?? "8791"), "127.0.0.1", () => {
-  console.log(`OpenFuse real demo browser worker ready on port ${process.env.PORT ?? "8791"}`);
+  console.log(`오이 데모 브라우저 워커가 ${process.env.PORT ?? "8791"} 포트에서 준비됐어요`);
 });
 let stopping = false;
 async function stop() {

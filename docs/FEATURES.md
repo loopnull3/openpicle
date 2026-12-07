@@ -1,25 +1,23 @@
-# OpenFuse feature inventory
+# 오이 기능 목록
 
-The native and web agent core runs locally. This inventory describes the current implementation and remaining extensions. Live providers and optional infrastructure require separate configuration and validation.
+앱(iOS·Android·웹)과 에이전트 핵심은 내 서버에서 돌아갑니다. 실제 서비스(모델, Google, 한국 API 키)와 선택 구성 요소는 따로 설정하고 확인해야 해요.
 
-## Implemented coverage
+## 구현된 기능
 
-| Area | Current implementation | Remaining extension |
+| 영역 | 지금 되는 것 | 앞으로 |
 | --- | --- | --- |
-| Chat / delegated work | Native CopilotKit chat, direct mail and time-bounded primary calendar reads, durable tasks and confirmed outcomes | Live model/provider acceptance testing |
-| Ideas / personal context | Source-backed mail/goal rules, accept/edit/dismiss, identity, editable/forgettable memories | Broader model-derived cross-connector suggestions |
-| Goals / Tracking | Milestones, recurring watches, observations, retry/backoff, pause and cancellation | Adaptive long-term planning and calendar-driven reminders |
-| Browser | Persistent Chromium, public page reads, snapshots, console takeover, PDF downloads | Autonomous interactive booking and per-person VM orchestration |
-| Linux computer | Nonroot Docker container, bounded bash/Python/Node/git commands, saved output and exit receipts, persistent workspace files, text editing, PDF import/export | Interactive terminal, desktop apps, controlled egress, disk quotas and stronger VM isolation |
-| Gmail / Calendar | Google OAuth; complete threads; saved drafts; calendar/event CRUD with reviewed versions | Live Google acceptance, recurrence editing, other connectors |
-| PDF job | Durable import, typed input request, filled-copy preview, reviewed reply, receipt | OCR/scanned forms and additional PDF field types |
-| Generated results | Plans/reports/comparisons, finance CSV metrics, and scripts in the private Linux workspace | Managed tool installation/versioning and image/audio generation |
-| Notifications | Durable in-app inbox, source-linked change alerts, restart reconciliation | APNs/FCM/device push delivery |
-| Connectors | Searchable capability/status catalogue, Google connection, browser worker | Plaid, health, Instagram, WhatsApp and partner APIs |
-| OpenBot | Disabled adapter with pinned protocol/identity tests | Live session bridge, routines and computer backend wiring |
+| 대화 / 위임 작업 | CopilotKit 대화(한국어 기본), 메일 검색·읽기, 기간을 정한 기본 캘린더 읽기, 지속되는 작업과 확인된 결과 | 실제 모델·서비스 대상 수용 테스트 |
+| 에이전트의 컴퓨터 | **자체 호스팅 우분투 24.04 데스크톱**: 화면 보기·클릭·입력(한글)·스크롤·키 입력, 실시간 화면 공유와 직접 조작, Firefox, sudo, 명령 실행 기록, `/workspace` 파일, PDF 주고받기. 터미널 전용 컨테이너, E2B 데스크톱도 선택 가능 | 대화형 터미널(PTY), 디스크 할당량, 나가는 트래픽 제어 |
+| MCP | stdio·Streamable HTTP·SSE 서버, 헤더 인증, OAuth 로그인, Claude Desktop 설정 가져오기, 읽기 전용 모드, 도구 검색 호출, 비밀 값 암호화 | 서버별 도구 단위 허용 목록, MCP 프롬프트·리소스 |
+| 한국 서비스 | 정부24 공공서비스, 국세청 사업자 상태, 기상청, 에어코리아, 공휴일, 주식 시세, 공공데이터포털 직접 호출, 네이버, 카카오, OpenDART, 한국은행 ECOS, KOSIS, 국가법령정보, 도로명주소, 택배, 업비트, 서울 열린데이터, 수출입은행 환율 | 로그인이 필요한 민원은 데스크톱에서 사용자 인증 후 진행 |
+| 웹 검색 | 자체 호스팅 SearXNG(기본, compose) 또는 Parallel | — |
+| 아이디어 / 개인 맥락 | 출처가 있는 메일·목표 기반 제안, 수락·수정·무시, 이름·말투·아바타, 기억 | 여러 연결을 아우르는 모델 기반 제안 |
+| 목표 / 추적 | 마일스톤, 주기적인 웹페이지 확인, 기록, 재시도·대기, 일시 정지·취소 | 장기 계획, 일정 기반 알림 |
+| 브라우저 | 지속되는 Chromium, 공개 페이지 읽기, 스냅샷, 직접 조작 콘솔, PDF 다운로드 | 자율 예약 |
+| Gmail / 캘린더 | Google OAuth, 전체 스레드, 임시 보관, 검토를 거치는 일정 만들기·바꾸기·지우기 | 반복 일정 편집 |
+| PDF 서류 | 가져오기, 입력 요청, 채운 사본 미리보기, 검토한 답장, 영수증 | 스캔 문서 OCR |
+| 결과물 | 계획·보고서·비교, 가계부 CSV 지표, 컴퓨터 안의 스크립트 | 이미지·오디오 생성 |
+| 알림 | 앱 안의 알림함, 변경 알림, 재시작 복구 | 휴대폰 푸시(APNs/FCM) |
 
-The Linux computer is disabled until configured on the server and has no network access. It is a single-owner container with a persistent `/workspace`, separate from the browser worker; see [computer setup and limits](COMPUTER.md). It is not a graphical desktop or a full OS VM.
-
-Model chat can read the connected primary calendar for an explicit time range of up to 366 days. Missing dates or time zones need clarification. A reply uses at most 20 events and bounded event text; partial results and connection failures are reported. All-day dates keep their calendar time zone and exclusive end date. Calendar changes still require action review. The sample agent's canned replies do not provide this model tool.
-
-The implementation and validation details are in [VERIFICATION.md](VERIFICATION.md). Planned extensions are not claims of current support. Priorities are tracked in the [roadmap](../ROADMAP.md).
+메일 발송과 일정 변경은 항상 앱에서 검토·승인해야 실행돼요. 정부24·홈택스·은행 등의 로그인·본인인증·결제·제출은 사용자가 데스크톱에서 직접 합니다.
+계획된 확장은 현재 지원을 뜻하지 않습니다. 우선순위는 [로드맵](../ROADMAP.md)에 있어요.

@@ -77,12 +77,13 @@ export const jevActionSchema = z
     optionId: id,
   })
   .strict();
-export const jevActionPrefix = "[OpenFuse choice] ";
-// Legacy name, kept so existing installs keep working: older threads and clients send it.
-export const legacyJevActionPrefix = "[OpenMuse choice] ";
+export const jevActionPrefix = "[오이 선택] ";
+// Legacy names, kept so existing installs keep working: older threads and clients send them.
+export const legacyJevActionPrefix = "[OpenFuse choice] ";
+const legacyJevActionPrefixes = [legacyJevActionPrefix, "[OpenMuse choice] "];
 /** The choice prefix `text` starts with, if it is a choice message. */
 export function jevActionPrefixOf(text: string): string | undefined {
-  return [jevActionPrefix, legacyJevActionPrefix].find((prefix) => text.startsWith(prefix));
+  return [jevActionPrefix, ...legacyJevActionPrefixes].find((prefix) => text.startsWith(prefix));
 }
 export type JevSource = z.infer<typeof jevSourceSchema>;
 export type JevOption = z.infer<typeof jevOptionSchema>;

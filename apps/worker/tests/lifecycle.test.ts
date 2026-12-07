@@ -115,7 +115,7 @@ test("real Chromium cleans failed profiles and restores a saved UUID after worke
     } finally {
       await rm(dataDir, { recursive: true, force: true });
       for (const sessionId of [id, failedId])
-        await rm(join("/tmp", `openfuse-downloads-${sessionId}`), { recursive: true, force: true });
+        await rm(join("/tmp", `oi-downloads-${sessionId}`), { recursive: true, force: true });
     }
   }
 });
@@ -174,7 +174,7 @@ test("real worker API preserves fixture downloads and browser storage across pro
       await stop();
     } finally {
       for (const id of await readdir(dataDir))
-        await rm(join("/tmp", `openfuse-downloads-${id}`), { recursive: true, force: true });
+        await rm(join("/tmp", `oi-downloads-${id}`), { recursive: true, force: true });
       await rm(dataDir, { recursive: true, force: true });
     }
   }

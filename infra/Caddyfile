@@ -1,0 +1,24 @@
+# OI_SITE_ADDRESS가 비어 있으면 :80(HTTP)으로, 도메인(예: oi.example.kr)이면 HTTPS 인증서를 자동으로 받습니다.
+{$OI_SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	@backend path /api/* /desktop/*
+	handle @backend {
+		reverse_proxy api:8787 {
+			# 에이전트 응답 스트리밍(SSE)과 데스크톱 화면(WebSocket)을 바로바로 흘려보냅니다.
+			flush_interval -1
+		}
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}

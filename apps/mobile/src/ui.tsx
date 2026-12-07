@@ -297,7 +297,7 @@ export function Sheet({
               <Text style={s.title}>{title}</Text>
               {!!subtitle && <Text style={s.muted}>{subtitle}</Text>}
             </View>
-            <IconButton icon={X} label="Close details" onPress={onClose} />
+            <IconButton icon={X} label="닫기" onPress={onClose} />
           </View>
           <ScrollView
             keyboardShouldPersistTaps="handled"
@@ -399,7 +399,7 @@ export function LinkRow({
     </Pressable>
   );
 }
-/** OpenFuse's original capybara, shared by every assistant surface. */
+/** The original 오이 (Oi) capybara, shared by every assistant surface. */
 export function Mascot({
   size = 42,
   variant = "sky",
@@ -413,7 +413,7 @@ export function Mascot({
     lilac: "#F1ECF9",
   }[variant];
   return (
-    <View accessibilityLabel="OpenFuse capybara" style={{ width: size, height: size }}>
+    <View accessibilityLabel="오이 카피바라" style={{ width: size, height: size }}>
       <View
         style={{
           position: "absolute",
@@ -438,18 +438,43 @@ export function dateLabel(value: string, options?: Intl.DateTimeFormatOptions) {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? value
-    : date.toLocaleDateString("en-US", options || { month: "short", day: "numeric" });
+    : date.toLocaleDateString("ko-KR", options || { month: "short", day: "numeric" });
 }
 export function timeLabel(value: string, timeZone?: string) {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? value
-    : date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone });
+    : date.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit", timeZone });
 }
 export { relativeDate } from "./relative-date";
 
 export function resultSummary(value: string) {
-  return /^Saved to (?:sample|local) sent mail(?: · .+)?$/.test(value)
-    ? "Reply saved in your local Sent mail."
+  // The server's own wording (Korean now; English from results saved before the translation).
+  return /^(?:Saved to (?:sample|local) sent mail|(?:샘플|로컬) 보낸편지함에 저장했어요)(?: · .+)?$/.test(
+    value,
+  )
+    ? "답장을 로컬 보낸편지함에 저장했어요."
     : value;
+}
+
+/** Korean labels for status values the server sends (actions, activity, browsers, commands). */
+const statusLabels: Record<string, string> = {
+  awaiting_review: "검토 대기",
+  executing: "실행 중",
+  running: "실행 중",
+  succeeded: "완료",
+  failed: "실패",
+  outcome_unknown: "결과 확인 필요",
+  denied: "거절됨",
+  cancelled: "취소됨",
+  expired: "만료됨",
+  timed_out: "시간 초과",
+  interrupted: "중단됨",
+  idle: "대기 중",
+  active: "사용 중",
+  closed: "닫힘",
+  error: "오류",
+};
+export function statusLabel(value: string) {
+  return statusLabels[value] ?? value.replace(/_/g, " ");
 }

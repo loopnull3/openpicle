@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/.expo
+.git
+.env
+.env.*
+.oi
+.openfuse
+.openmuse
+artifacts
+apps/mobile/ios
+apps/mobile/android

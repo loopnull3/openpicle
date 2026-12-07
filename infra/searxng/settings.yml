@@ -1,0 +1,19 @@
+# 오이 전용 SearXNG 설정: 검색어가 외부 검색 API 회사가 아니라 이 서버를 거쳐 나갑니다.
+# 비밀 키는 compose의 SEARXNG_SECRET 환경 변수가 덮어씁니다.
+use_default_settings: true
+general:
+  instance_name: "오이 검색"
+server:
+  secret_key: "set-by-SEARXNG_SECRET"
+  limiter: false
+  image_proxy: false
+  public_instance: false
+search:
+  safe_search: 1
+  default_lang: "ko-KR"
+  # 오이 API가 JSON으로 결과를 받습니다.
+  formats:
+    - html
+    - json
+ui:
+  default_locale: "ko"

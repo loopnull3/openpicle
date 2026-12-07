@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=한글 입력기 (fcitx5)
+Exec=fcitx5 -d
+X-GNOME-Autostart-enabled=true

@@ -78,7 +78,7 @@ test("finds AG-UI function tool calls as rendered by CopilotKit", () => {
   assert.equal(latestJevPanelId(messages, "thread-1"), "panel-1");
   assert.equal(
     displayJevUserMessage(selectionText(panel, "explore"), messages),
-    "Selected: Explore exhibits",
+    "선택: Explore exhibits",
   );
 });
 
@@ -148,9 +148,9 @@ test("only the failed option can retry while its panel has not been replaced", (
 test("selection uses the bounded server action format and rejects unknown options", () => {
   assert.equal(
     selectionText(panel, "explore"),
-    '[OpenFuse choice] {"panelId":"panel-1","threadId":"thread-1","candidateSetVersion":1,"optionId":"explore"}',
+    '[오이 선택] {"panelId":"panel-1","threadId":"thread-1","candidateSetVersion":1,"optionId":"explore"}',
   );
-  assert.throws(() => selectionText(panel, "unknown"), /Unknown choice/);
+  assert.throws(() => selectionText(panel, "unknown"), /알 수 없는 선택이에요/);
 });
 
 test("the transcript shows the trusted option label instead of the action payload", () => {
@@ -159,12 +159,12 @@ test("the transcript shows the trusted option label instead of the action payloa
     { role: "assistant", toolCalls: [{ id: "tool-1", name: "present_choices" }] },
     { role: "tool", toolCallId: "tool-1", content: JSON.stringify({ panel }) },
   ];
-  assert.equal(displayJevUserMessage(action, history), "Selected: Explore exhibits");
+  assert.equal(displayJevUserMessage(action, history), "선택: Explore exhibits");
   assert.equal(displayJevUserMessage("Hello", history), "Hello");
-  assert.equal(displayJevUserMessage("[OpenFuse choice] {broken", history), "Choice unavailable");
+  assert.equal(displayJevUserMessage("[오이 선택] {broken", history), "선택을 불러올 수 없어요");
   const saved = legacyJevActionPrefix + action.slice(jevActionPrefix.length);
-  assert.equal(displayJevUserMessage(saved, history), "Selected: Explore exhibits");
-  assert.equal(displayJevUserMessage(action, []), "Choice unavailable");
+  assert.equal(displayJevUserMessage(saved, history), "선택: Explore exhibits");
+  assert.equal(displayJevUserMessage(action, []), "선택을 불러올 수 없어요");
 });
 
 test("a replayed choice is confirmed only after a server continuation", () => {

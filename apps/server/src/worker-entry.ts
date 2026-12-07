@@ -10,7 +10,7 @@ if (!config.databaseUrl)
 const db = await createStore({ databaseUrl: config.databaseUrl });
 const { agent } = await createApp(db, config);
 agent.start();
-console.log("OpenFuse task worker running");
+console.log("오이 작업 처리기 실행 중");
 let stopping = false;
 const stop = async () => {
   if (stopping) return;

@@ -29,7 +29,7 @@ export default function DateTimeEditor({
         setTime(local.time);
       }
     } catch {
-      setError("Choose a valid time zone.");
+      setError("올바른 시간대를 선택해 주세요.");
     }
   }, [value, timeZone, allDay]);
   function change(nextDate: string, nextTime: string) {

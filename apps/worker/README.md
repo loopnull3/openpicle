@@ -1,6 +1,6 @@
-# OpenFuse browser worker
+# 오이 (Oi) 브라우저 작업자
 
-An independent Node/Playwright service for the OpenFuse server. There is no OpenBot dependency. The server owns app authentication and user ownership; this worker accepts requests only from a trusted server holding `WORKER_TOKEN`.
+An independent Node/Playwright service for the Oi server. There is no OpenBot dependency. The server owns app authentication and user ownership; this worker accepts requests only from a trusted server holding `WORKER_TOKEN`.
 
 ## Run
 
@@ -94,4 +94,4 @@ pnpm --dir apps/worker exec playwright install chromium
 pnpm dev:browser
 ```
 
-The local worker binds to `127.0.0.1:8790` and stores profiles in `.openfuse/browser-profiles` by default. Docker sets `WORKER_HOST=0.0.0.0` inside its container; Compose publishes only the loopback host port. `WORKER_DATA_DIR` selects another private profile directory.
+The local worker binds to `127.0.0.1:8790` and stores profiles in `.oi/browser-profiles` by default (an existing `.openfuse/` or `.openmuse/` folder is still used). Docker sets `WORKER_HOST=0.0.0.0` inside its container; Compose publishes only the loopback host port. `WORKER_DATA_DIR` selects another private profile directory.

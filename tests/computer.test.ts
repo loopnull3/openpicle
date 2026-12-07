@@ -17,7 +17,7 @@ test("disabled computer reports setup without invoking Docker", async () => {
   const f = fixture();
   const service = new ComputerService(db, { ...config, computerEnabled: false }, f.runner);
   assert.equal((await service.snapshot("owner")).status, "unconfigured");
-  await assert.rejects(service.execute("owner", { command: "pwd" }), /not configured/);
+  await assert.rejects(service.execute("owner", { command: "pwd" }), /컴퓨터가 설정되지 않았어요/);
   assert.equal(f.calls.length, 0);
 });
 
@@ -59,7 +59,10 @@ test("a running command holds an atomic lease across service instances", async (
   const second = new ComputerService(db, config, f.runner);
   const run = first.execute("owner", { command: "sleep 1" });
   await started;
-  await assert.rejects(second.execute("owner", { command: "pwd" }), /busy/);
+  await assert.rejects(
+    second.execute("owner", { command: "pwd" }),
+    /컴퓨터가 다른 작업을 하고 있어요/,
+  );
   finish?.(ok());
   await run;
 });
@@ -116,7 +119,10 @@ test("attaching an existing container fails closed on unsafe isolation or owner 
     modify(inspect);
     const f = fixture({ inspect });
     const service = new ComputerService(db, config, f.runner);
-    await assert.rejects(service.execute("owner", { command: "pwd" }), /isolation|ownership/);
+    await assert.rejects(
+      service.execute("owner", { command: "pwd" }),
+      /소유자나 격리 설정|격리 상태를 확인하지 못해서/,
+    );
     assert.ok(!f.calls.some((c) => c.args[0] === "exec"));
   }
 });
@@ -142,7 +148,7 @@ test("an install from before the rename keeps attaching to the computer it creat
   const fresh = fixture({ inspect: renamed });
   await assert.rejects(
     new ComputerService(db, config, fresh.runner).execute("owner", { command: "pwd" }),
-    /isolation|ownership/,
+    /소유자나 격리 설정|격리 상태를 확인하지 못해서/,
   );
   assert.ok(!fresh.calls.some((c) => c.args[0] === "exec"));
 });
@@ -151,7 +157,7 @@ test("paths cannot escape the workspace and file contents travel on stdin", asyn
   const f = fixture({ command: async () => ok(JSON.stringify({ path: "/workspace/note.txt" })) });
   const service = new ComputerService(db, config, f.runner);
   for (const path of ["/etc/passwd", "/workspace/../secret", "relative", "/workspace\0/file"])
-    await assert.rejects(service.read("owner", path), /workspace|path/i);
+    await assert.rejects(service.read("owner", path), /\/workspace 안의 절대 경로/);
   const text = "$(touch /host-must-not-run)\nquoted ' content";
   assert.deepEqual(await service.write("owner", "/workspace/note.txt", text), {
     path: "/workspace/note.txt",
@@ -222,7 +228,7 @@ test("restart waits until a delayed pre-stop Docker execution acknowledges compl
   try {
     await ready;
     await service.stop("owner");
-    await assert.rejects(service.start("owner"), /busy/);
+    await assert.rejects(service.start("owner"), /컴퓨터가 다른 작업을 하고 있어요/);
   } finally {
     release?.();
     await command;
@@ -261,7 +267,7 @@ test("failed Stop keeps commands quarantined and can be retried before the lease
   try {
     await ready;
     await assert.rejects(service.stop("owner"), /Docker/);
-    await assert.rejects(service.start("owner"), /busy/);
+    await assert.rejects(service.start("owner"), /컴퓨터가 다른 작업을 하고 있어요/);
     assert.equal((await service.stop("owner")).status, "stopped");
   } finally {
     release?.();
@@ -286,7 +292,7 @@ test("a timeout with unconfirmed Docker cleanup stays quarantined until Stop suc
     return f.runner(args, options);
   });
   assert.equal((await service.execute("owner", { command: "sleep 99" })).status, "timed_out");
-  await assert.rejects(service.start("owner"), /busy/);
+  await assert.rejects(service.start("owner"), /컴퓨터가 다른 작업을 하고 있어요/);
   failStop = false;
   assert.equal((await service.stop("owner")).status, "stopped");
   assert.equal((await service.start("owner")).status, "running");
@@ -362,7 +368,7 @@ test("a Stop quarantine that lands before the lease check keeps its record", asy
           {
             status: "interrupted",
             completedAt: new Date().toISOString(),
-            stderr: "Stopped by the user. Inspect the workspace before repeating this command.",
+            stderr: "사용자가 멈췄어요. 이 명령을 다시 실행하기 전에 작업 공간을 확인해 주세요.",
           },
         );
       }
@@ -376,7 +382,7 @@ test("a Stop quarantine that lands before the lease check keeps its record", asy
       { idempotencyKey: "quarantine-case" },
     );
     assert.equal(receipt.status, "interrupted");
-    assert.match(receipt.stderr, /Stopped by the user/);
+    assert.match(receipt.stderr, /사용자가 멈췄어요/);
     assert.ok(!f.calls.some((call) => call.args[0] === "exec"));
   } finally {
     db.get = originalGet;

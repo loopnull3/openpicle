@@ -50,7 +50,7 @@ export function MailToolCard({
           <Mail size={16} color={colors.muted} />
         )}
         <Text style={s.muted}>
-          {!active ? "Mail reading paused" : search ? "Checking your inbox…" : "Reading the email…"}
+          {!active ? "메일 읽기를 멈췄어요" : search ? "받은편지함 확인 중…" : "메일 읽는 중…"}
         </Text>
       </View>
     );
@@ -59,15 +59,15 @@ export function MailToolCard({
       .object({ matches: z.array(z.object({ id: z.string() })), truncated: z.boolean() })
       .safeParse(value);
     if (!parsed.success)
-      return <ErrorNotice error="The mailbox did not return readable results." />;
+      return <ErrorNotice error="메일함에서 읽을 수 있는 결과를 받지 못했어요." />;
     const count = parsed.data.matches.length;
     return (
       <View style={[s.row, { gap: 9, padding: 12 }]}>
         <Search size={16} color={colors.muted} />
         <Text style={s.muted}>
           {count
-            ? `Found ${parsed.data.truncated ? "at least " : ""}${count} ${count === 1 ? "email" : "emails"}`
-            : "No matching emails"}
+            ? `메일을 ${count}개${parsed.data.truncated ? " 이상" : ""} 찾았어요`
+            : "일치하는 메일이 없어요"}
         </Text>
       </View>
     );
@@ -75,9 +75,9 @@ export function MailToolCard({
   const parsed = z
     .object({ messages: z.array(messageSchema), truncated: z.boolean() })
     .safeParse(value);
-  if (!parsed.success) return <ErrorNotice error="The email could not be displayed." />;
+  if (!parsed.success) return <ErrorNotice error="메일을 표시할 수 없어요." />;
   const message = parsed.data.messages.at(-1);
-  if (!message) return <Text style={s.muted}>No messages in this thread.</Text>;
+  if (!message) return <Text style={s.muted}>이 메일 대화에 메시지가 없어요.</Text>;
   return (
     <Card
       style={{ padding: 18, gap: 14, backgroundColor: "#F0EFF2", maxWidth: 440, width: "100%" }}
@@ -88,21 +88,16 @@ export function MailToolCard({
         </View>
         <View style={{ flex: 1 }}>
           <Text style={[s.text, { fontWeight: "600" }]}>{message.sender}</Text>
-          <Text style={s.small}>
-            Email ·{" "}
-            {parsed.data.messages.length === 1
-              ? "1 message"
-              : `${parsed.data.messages.length} messages`}
-          </Text>
+          <Text style={s.small}>메일 · 메시지 {parsed.data.messages.length}개</Text>
         </View>
       </View>
       <Text style={s.heading}>{message.subject}</Text>
       <Text style={s.muted} numberOfLines={3}>
         {message.body}
       </Text>
-      {parsed.data.truncated && <Text style={s.small}>Showing an excerpt of this thread.</Text>}
+      {parsed.data.truncated && <Text style={s.small}>이 메일 대화의 일부만 보여 드려요.</Text>}
       <Button small icon={Mail} onPress={() => open({ type: "mail", mail: message })}>
-        Open email
+        메일 열기
       </Button>
     </Card>
   );

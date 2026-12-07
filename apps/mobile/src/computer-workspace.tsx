@@ -21,8 +21,20 @@ import type {
   ComputerSnapshot,
 } from "../../../packages/domain/src/computer";
 import { useComputerDraft } from "./computer-drafts";
+import { hasDesktop } from "./computer-status";
 import { DesktopStream } from "./desktop-stream";
-import { Button, Card, colors, Empty, ErrorNotice, Field, LinkRow, s, timeLabel } from "./ui";
+import {
+  Button,
+  Card,
+  colors,
+  Empty,
+  ErrorNotice,
+  Field,
+  LinkRow,
+  s,
+  statusLabel,
+  timeLabel,
+} from "./ui";
 import { useWorkspace } from "./workspace";
 
 const mono = Platform.OS === "ios" ? "Menlo" : "monospace";
@@ -149,6 +161,7 @@ export function LinuxWorkspace({
     if (snapshot) onSnapshot?.(snapshot);
   }, [snapshot, onSnapshot]);
   const running = snapshot?.status === "running";
+  const desktop = !snapshot || hasDesktop(snapshot.provider);
   const commandRunning = executing || snapshot?.commands.some((item) => item.status === "running");
   return (
     <View style={{ gap: 16 }}>
@@ -156,17 +169,17 @@ export function LinuxWorkspace({
         <View style={[s.row, { gap: 12 }]}>
           <Terminal size={24} color={colors.blueDark} />
           <View style={{ flex: 1, gap: 4 }}>
-            <Text style={s.heading}>Your Linux workspace</Text>
+            <Text style={s.heading}>{desktop ? "우분투 데스크톱" : "리눅스 작업 공간"}</Text>
             <Text style={s.muted}>
               {running
-                ? "Running · files persist when stopped"
+                ? "실행 중 · 꺼도 파일은 남아 있어요"
                 : snapshot?.status === "stopped"
-                  ? "Stopped · your files are saved"
+                  ? "꺼짐 · 파일은 저장돼 있어요"
                   : snapshot?.status === "unconfigured"
-                    ? "Set up the computer to get started"
+                    ? "컴퓨터를 설정하면 시작할 수 있어요"
                     : snapshot?.status === "error"
-                      ? "Connection needs attention"
-                      : "Connecting…"}
+                      ? "연결을 확인해 주세요"
+                      : "연결하는 중…"}
             </Text>
           </View>
           {!snapshot && !error && <ActivityIndicator color={colors.blueDark} />}
@@ -176,11 +189,11 @@ export function LinuxWorkspace({
           <View style={[s.row, { gap: 8, flexWrap: "wrap" }]}>
             {running ? (
               <Button icon={Power} busy={busy} onPress={() => void control("stop")}>
-                Stop computer
+                컴퓨터 끄기
               </Button>
             ) : (
               <Button primary icon={Play} busy={busy} onPress={() => void control("start")}>
-                Start computer
+                컴퓨터 켜기
               </Button>
             )}
             <Button
@@ -192,7 +205,7 @@ export function LinuxWorkspace({
                   .catch((e) => setError(message(e)))
               }
             >
-              Refresh
+              새로고침
             </Button>
           </View>
         )}
@@ -206,7 +219,7 @@ export function LinuxWorkspace({
               .catch((e) => setError(message(e)))
           }
         >
-          Retry connection
+          다시 연결하기
         </Button>
       )}
       {snapshot?.enabled && (
@@ -214,11 +227,9 @@ export function LinuxWorkspace({
           <View style={{ display: tab === "Terminal" ? "flex" : "none", gap: 16 }}>
             {editingCommand || command.length > 0 || snapshot.commands.length === 0 ? (
               <View style={{ borderRadius: 22, backgroundColor: "#F1F3F4", padding: 18, gap: 8 }}>
-                <Text style={{ color: colors.muted, fontSize: 12, fontFamily: mono }}>
-                  TERMINAL
-                </Text>
+                <Text style={{ color: colors.muted, fontSize: 12, fontFamily: mono }}>터미널</Text>
                 <Field
-                  label="Working directory"
+                  label="작업 폴더"
                   value={cwd}
                   onChangeText={setCwd}
                   autoCapitalize="none"
@@ -226,7 +237,7 @@ export function LinuxWorkspace({
                   style={{ fontFamily: mono }}
                 />
                 <Field
-                  label="Command"
+                  label="명령"
                   value={command}
                   onChangeText={setCommand}
                   placeholder="pwd"
@@ -246,7 +257,7 @@ export function LinuxWorkspace({
                       setCommand((text) => text.replace(/[‘’]/g, "'").replace(/[“”]/g, '"'))
                     }
                   >
-                    Use straight quotes
+                    곧은 따옴표로 바꾸기
                   </Button>
                 )}
                 <Button
@@ -256,12 +267,12 @@ export function LinuxWorkspace({
                   disabled={!running || !command.trim() || busy}
                   onPress={() => void run()}
                 >
-                  Run command
+                  명령 실행
                 </Button>
                 <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 18 }}>
                   {snapshot.network === "enabled"
-                    ? "Runs on your computer with internet access. Start GUI apps with >/dev/null 2>&1 & to open them on the Desktop tab."
-                    : "Runs on your computer. Network access is off. Use Browser for the web."}
+                    ? `인터넷이 연결된 컴퓨터에서 실행돼요.${hasDesktop(snapshot.provider) ? " GUI 앱은 명령 끝에 >/dev/null 2>&1 & 를 붙이면 데스크톱 탭에서 열려요." : ""}`
+                    : "컴퓨터에서 실행돼요. 인터넷은 꺼져 있으니 웹은 브라우저 탭에서 이용해 주세요."}
                 </Text>
               </View>
             ) : (
@@ -271,19 +282,19 @@ export function LinuxWorkspace({
                 disabled={!running || busy || !!commandRunning}
                 onPress={() => setEditingCommand(true)}
               >
-                New command
+                새 명령
               </Button>
             )}
             {!!commandRunning && (
               <Text style={s.muted}>
-                Working… The result will appear here. Stop the computer to end running commands.
+                실행하는 중… 결과는 여기에 표시돼요. 실행 중인 명령을 멈추려면 컴퓨터를 꺼 주세요.
               </Text>
             )}
             {snapshot.commands.length === 0 ? (
               <Empty
                 icon={Terminal}
-                title="Ready for your first command"
-                detail="Run scripts, work with files, or ask your agent to create something here."
+                title="첫 명령을 기다리고 있어요"
+                detail="스크립트를 실행하거나 파일을 다뤄 보세요. 에이전트에게 무언가를 만들어 달라고 해도 돼요."
               />
             ) : (
               [...snapshot.commands]
@@ -293,14 +304,14 @@ export function LinuxWorkspace({
             )}
             {snapshot.commands.length > 5 && (
               <Button small onPress={() => setShowHistory(!showHistory)}>
-                {showHistory ? "Show recent commands" : "Earlier commands"}
+                {showHistory ? "최근 명령만 보기" : "이전 명령 보기"}
               </Button>
             )}
           </View>
           <View style={{ display: tab === "Files" ? "flex" : "none" }}>
             <ComputerFiles running={!!running} active={tab === "Files"} />
           </View>
-          {snapshot.provider === "e2b-desktop" && tab === "Desktop" && (
+          {hasDesktop(snapshot.provider) && tab === "Desktop" && (
             <ComputerDesktop running={!!running} />
           )}
         </>
@@ -315,18 +326,18 @@ function ComputerDesktop({ running }: { running: boolean }) {
     return (
       <Empty
         icon={Monitor}
-        title="Desktop is off"
-        detail="Start the computer to see and control its desktop."
+        title="데스크톱이 꺼져 있어요"
+        detail="컴퓨터를 켜면 데스크톱을 실시간으로 보고 직접 조작할 수 있어요."
       />
     );
   return (
     <View style={{ gap: 12 }}>
       <DesktopStream running />
       <Text style={s.small}>
-        You and your agent share this desktop. Stopping the computer closes its apps; files in
-        /workspace are kept. Opening the desktop keeps the computer awake for 30 minutes; keep this
-        tab open or come back to the app to extend it. The link controls the desktop, so do not
-        share it.
+        에이전트가 마우스와 키보드로 직접 다루는 실제 우분투 데스크톱이에요. 실시간으로 지켜보다가
+        언제든 직접 조작할 수 있어요. 컴퓨터를 끄면 열린 앱은 닫히지만 /workspace의 파일은 남아요.
+        데스크톱을 열면 30분 동안 컴퓨터가 켜진 상태로 유지되고, 이 탭을 열어 두거나 앱으로 돌아오면
+        연장돼요. 링크만 있으면 데스크톱을 조작할 수 있으니 다른 사람과 공유하지 마세요.
       </Text>
     </View>
   );
@@ -350,8 +361,8 @@ function CommandReceipt({ run }: { run: ComputerCommand }) {
             },
           ]}
         >
-          {run.status.replace("_", " ")}
-          {run.exitCode !== undefined ? ` · exit ${run.exitCode}` : ""}
+          {statusLabel(run.status)}
+          {run.exitCode !== undefined ? ` · 종료 코드 ${run.exitCode}` : ""}
         </Text>
         <Text style={s.small}>{timeLabel(run.startedAt)}</Text>
       </View>
@@ -379,18 +390,18 @@ function CommandReceipt({ run }: { run: ComputerCommand }) {
             </Text>
           )}
           {!run.stdout && !run.stderr && run.status !== "running" && (
-            <Text style={s.small}>No output</Text>
+            <Text style={s.small}>출력 없음</Text>
           )}
           {run.truncated && (
             <Text style={s.small}>
-              Output reached the display limit. Write large results to a file.
+              출력이 표시 한도를 넘었어요. 긴 결과는 파일로 저장해 주세요.
             </Text>
           )}
         </>
       )}
       {!!(run.stdout || run.stderr) && (
         <Button small onPress={() => setExpanded(!expanded)}>
-          {expanded ? "Hide output" : "Show output"}
+          {expanded ? "출력 숨기기" : "출력 보기"}
         </Button>
       )}
     </Card>
@@ -469,7 +480,7 @@ function ComputerFiles({ running, active }: { running: boolean; active: boolean 
         path: `${path}/${file.name.replace(/[\\/]/g, "_")}`,
       });
       setImporting(false);
-      setNotice("Document copied to your computer.");
+      setNotice("문서를 컴퓨터로 복사했어요.");
       setRetry((value) => value + 1);
     } catch (e) {
       setError(message(e));
@@ -505,7 +516,7 @@ function ComputerFiles({ running, active }: { running: boolean; active: boolean 
             ? { ...current, saved: sent.text, savedPath: sent.path }
             : current,
         );
-      setNotice("File saved to your computer.");
+      setNotice("파일을 컴퓨터에 저장했어요.");
       setRetry((value) => value + 1);
     } catch (e) {
       setError(message(e));
@@ -530,7 +541,7 @@ function ComputerFiles({ running, active }: { running: boolean; active: boolean 
   return (
     <View style={{ gap: 12 }}>
       <View style={s.between}>
-        <Text style={s.heading}>Workspace files</Text>
+        <Text style={s.heading}>작업 공간 파일</Text>
         {(busy || loading) && <ActivityIndicator color={colors.blueDark} />}
       </View>
       <Text selectable style={[s.small, { fontFamily: mono }]}>
@@ -538,13 +549,11 @@ function ComputerFiles({ running, active }: { running: boolean; active: boolean 
       </Text>
       <ErrorNotice error={error} />
       {!!notice && <Text style={[s.small, { color: "#248258" }]}>{notice}</Text>}
-      {!running && (
-        <Text style={s.muted}>Start the computer to browse or edit its saved files.</Text>
-      )}
+      {!running && <Text style={s.muted}>컴퓨터를 켜면 저장된 파일을 보고 편집할 수 있어요.</Text>}
       {editor ? (
         <>
           <Field
-            label="File path"
+            label="파일 경로"
             value={editor.path}
             onChangeText={(value) => setEditor({ ...editor, path: value })}
             autoCorrect={false}
@@ -552,7 +561,7 @@ function ComputerFiles({ running, active }: { running: boolean; active: boolean 
             style={{ fontFamily: mono }}
           />
           <Field
-            label="File contents"
+            label="파일 내용"
             value={editor.text}
             onChangeText={(value) => setEditor({ ...editor, text: value })}
             multiline
@@ -571,7 +580,7 @@ function ComputerFiles({ running, active }: { running: boolean; active: boolean 
               disabled={!running || !editor.path.trim()}
               onPress={() => void save()}
             >
-              Save file
+              파일 저장
             </Button>
             <Button
               disabled={busy}
@@ -581,7 +590,7 @@ function ComputerFiles({ running, active }: { running: boolean; active: boolean 
                 setNotice("");
               }}
             >
-              {dirty ? "Discard edits" : "Back to files"}
+              {dirty ? "편집 취소" : "파일 목록으로"}
             </Button>
           </View>
         </>
@@ -595,7 +604,7 @@ function ComputerFiles({ running, active }: { running: boolean; active: boolean 
                 icon={ArrowLeft}
                 onPress={() => setPath(path.slice(0, path.lastIndexOf("/")) || "/workspace")}
               >
-                Up
+                위로
               </Button>
             )}
             <Button
@@ -612,7 +621,7 @@ function ComputerFiles({ running, active }: { running: boolean; active: boolean 
                 });
               }}
             >
-              New file
+              새 파일
             </Button>
             <Button
               small
@@ -620,7 +629,7 @@ function ComputerFiles({ running, active }: { running: boolean; active: boolean 
               icon={FolderPlus}
               onPress={() => setFolder("")}
             >
-              New folder
+              새 폴더
             </Button>
             <Button
               small
@@ -628,7 +637,7 @@ function ComputerFiles({ running, active }: { running: boolean; active: boolean 
               icon={RefreshCw}
               onPress={() => setRetry(retry + 1)}
             >
-              Refresh files
+              파일 새로고침
             </Button>
             <Button
               small
@@ -636,14 +645,14 @@ function ComputerFiles({ running, active }: { running: boolean; active: boolean 
               icon={Upload}
               onPress={() => setImporting(!importing)}
             >
-              {importing ? "Hide documents" : "Copy a document here"}
+              {importing ? "문서 숨기기" : "문서 복사해 오기"}
             </Button>
           </View>
           {importing && (
             <Card>
-              <Text style={s.heading}>Choose a saved PDF</Text>
+              <Text style={s.heading}>저장된 PDF 선택</Text>
               <Text style={[s.small, { marginTop: 6 }]}>
-                Copies into this folder. A file with the same name will be replaced.
+                이 폴더로 복사돼요. 같은 이름의 파일이 있으면 덮어써요.
               </Text>
               {workspace.files.map((file) => (
                 <LinkRow
@@ -654,14 +663,14 @@ function ComputerFiles({ running, active }: { running: boolean; active: boolean 
                 />
               ))}
               {!workspace.files.length && (
-                <Text style={s.muted}>Add a document from mail or Files first.</Text>
+                <Text style={s.muted}>먼저 메일이나 파일에서 문서를 추가해 주세요.</Text>
               )}
             </Card>
           )}
           {folder !== undefined && (
             <Card style={{ gap: 8 }}>
               <Field
-                label="Folder name"
+                label="폴더 이름"
                 value={folder}
                 onChangeText={setFolder}
                 autoCapitalize="none"
@@ -674,10 +683,10 @@ function ComputerFiles({ running, active }: { running: boolean; active: boolean 
                   busy={busy}
                   onPress={() => void mkdir()}
                 >
-                  Create folder
+                  폴더 만들기
                 </Button>
                 <Button disabled={busy} onPress={() => setFolder(undefined)}>
-                  Cancel
+                  취소
                 </Button>
               </View>
             </Card>
@@ -691,9 +700,9 @@ function ComputerFiles({ running, active }: { running: boolean; active: boolean 
                 title={entry.name}
                 detail={
                   entry.type === "directory"
-                    ? "Folder"
+                    ? "폴더"
                     : entry.type === "symlink"
-                      ? "Symbolic link"
+                      ? "심볼릭 링크"
                       : `${Math.max(1, Math.ceil(entry.size / 1024))} KB`
                 }
                 onPress={() => {
@@ -714,8 +723,8 @@ function ComputerFiles({ running, active }: { running: boolean; active: boolean 
             directory.entries.length === 0 && (
               <Empty
                 icon={Folder}
-                title="A little space to create"
-                detail="Add a file here, or ask your agent to make one in its workspace."
+                title="아직 비어 있어요"
+                detail="여기에 파일을 추가하거나 에이전트에게 만들어 달라고 해 보세요."
               />
             )}
         </>

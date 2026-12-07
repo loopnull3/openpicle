@@ -5,7 +5,7 @@ import { backgroundFailure } from "../log.ts";
 
 export class LostLeaseError extends Error {
   constructor() {
-    super("Task was paused, cancelled or taken over by another worker");
+    super("작업이 일시정지되거나 취소됐어요. 또는 다른 워커가 이어받았어요");
     this.name = "LostLeaseError";
   }
 }
@@ -219,8 +219,8 @@ export class TaskWorker {
           { status: "queued", leaseId: null, leaseUntil: null },
         );
       } else {
-        const detail = error instanceof Error ? error.message : "Task execution failed";
-        await event("error", "Task needs attention", detail).catch((error) =>
+        const detail = error instanceof Error ? error.message : "작업을 실행하지 못했어요";
+        await event("error", "작업을 확인해 주세요", detail).catch((error) =>
           backgroundFailure("record task error", error),
         );
         await this.db.compareAndSwap(

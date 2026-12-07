@@ -84,7 +84,7 @@ test("document job runs without a client, waits for review, and resumes from its
   await server.agent.control(owner, task.id, "pause");
   await assert.rejects(
     server.actions.decide(owner, action.id, action.hash, "approve"),
-    /Resume the task/,
+    /먼저 작업을 다시 시작해 주세요/,
   );
   await server.agent.control(owner, task.id, "resume");
   const receipt = await server.actions.decide(owner, action.id, action.hash, "approve");
@@ -219,7 +219,7 @@ test("ideas ignore sent replies while retaining unfinished incoming requests", a
   });
   const ideas = await server.agent.refreshIdeas(ideaOwner);
   const sent = (await server.workspace.snapshot(ideaOwner)).mail.find(
-    (mail) => mail.sender === "You",
+    (mail) => mail.sender === "나",
   );
   assert.ok(sent);
   assert.ok(ideas.some((idea) => idea.input.messageId === incoming.id));
@@ -336,7 +336,7 @@ test("each failure streak of a watch raises its own alerts after it is resumed",
   };
   const alerts = async () =>
     (await db.list<AgentNotification>(owner, "notifications")).filter(
-      (n) => n.taskId === monitor.taskId && n.title === "Watch needs attention",
+      (n) => n.taskId === monitor.taskId && n.title === "지켜보기를 확인해 주세요",
     );
   await failUntilPaused();
   assert.equal((await alerts()).length, 2, "one retry alert and one paused alert");
@@ -462,7 +462,7 @@ test("failed, cancelled and review-blocked tasks do not complete milestones", as
   assert.ok(action);
   await assert.rejects(
     server.actions.decide(owner, action.id, action.hash, "approve"),
-    /Resume the task/,
+    /먼저 작업을 다시 시작해 주세요/,
   );
   await server.agent.control(owner, document.id, "cancel");
   await reconcile();

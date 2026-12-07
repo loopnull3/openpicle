@@ -21,7 +21,7 @@ export function sanitizeFileName(name: string): string {
 }
 
 function assertFileId(id: string): void {
-  if (!FILE_ID.test(id)) throw new AppError("File not found", 404);
+  if (!FILE_ID.test(id)) throw new AppError("파일을 찾을 수 없어요", 404);
 }
 
 // Keyed operations need the same ID on every retry, so the ID is derived from the
@@ -58,9 +58,9 @@ export class Files {
       const existing = await this.db.get<Artifact>(owner, "files", id);
       if (existing) return this.signed(owner, existing);
     }
-    if (bytes.length > 10 * 1024 * 1024) throw new AppError("PDFs must be 10 MB or smaller", 413);
+    if (bytes.length > 10 * 1024 * 1024) throw new AppError("PDF는 10MB 이하여야 해요", 413);
     let metadata = await inspectPdf(bytes);
-    if (metadata.pageCount > 500) throw new AppError("PDFs must have 500 pages or fewer", 422);
+    if (metadata.pageCount > 500) throw new AppError("PDF는 500쪽 이하여야 해요", 422);
     const directory = join(this.config.dataDir, "files");
     await mkdir(directory, { recursive: true, mode: 0o700 });
     const path = this.pathFor(id);
@@ -110,14 +110,15 @@ export class Files {
   async get(owner: string, id: string) {
     assertFileId(id);
     const file = await this.db.get<Artifact>(owner, "files", id);
-    if (!file) throw new AppError("File not found", 404);
+    if (!file) throw new AppError("파일을 찾을 수 없어요", 404);
     return file;
   }
   private pathFor(id: string): string {
     assertFileId(id);
     const directory = resolve(this.config.dataDir, "files");
     const resolved = resolve(directory, `${id}.pdf`);
-    if (!resolved.startsWith(`${directory}${sep}`)) throw new AppError("File not found", 404);
+    if (!resolved.startsWith(`${directory}${sep}`))
+      throw new AppError("파일을 찾을 수 없어요", 404);
     return resolved;
   }
   async bytes(owner: string, id: string) {
@@ -135,9 +136,9 @@ export class Files {
     const output = await fillPdf(bytes, values);
     return this.import(
       owner,
-      `${file.name.replace(/\.pdf$/i, "")} — filled.pdf`,
+      `${file.name.replace(/\.pdf$/i, "")} (작성본).pdf`,
       output,
-      `Filled from ${file.name}`,
+      `${file.name}에서 작성`,
       id,
       operationKey === undefined
         ? undefined

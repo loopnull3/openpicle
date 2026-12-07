@@ -67,8 +67,7 @@ test("new installs get their own computer name, shared by concurrent first start
     computerIdentity(other, "local-user").volume,
     computerIdentity(starts[0], "local-user").volume,
   );
-  for (const start of starts)
-    assert.match(computerIdentity(start, "local-user").volume, /^openfuse-/);
+  for (const start of starts) assert.match(computerIdentity(start, "local-user").volume, /^oi-/);
   assert.deepEqual((await readdir(first)).sort(), ["computer-deployment-id", "computer-name"]);
 });
 
@@ -87,7 +86,7 @@ test("a new install keeps its computer name after restart", async (t) => {
   }
   assert.match(names[0] ?? "", /^[0-9a-f]{32}$/);
   assert.equal(names[1], names[0]);
-  assert.match(containers[0] ?? "", /^openfuse-/);
+  assert.match(containers[0] ?? "", /^oi-/);
   assert.equal(containers[1], containers[0]);
 });
 
@@ -102,11 +101,32 @@ test("existing installs and explicit names keep their computer", async (t) => {
   // An install from before the rename keeps the computer names it already created.
   assert.deepEqual(
     computerIdentity(legacy, "local-user"),
-    JSON.parse(renamed.replaceAll("openfuse", "openmuse")),
+    JSON.parse(renamed.replaceAll('"oi-', '"openmuse-').replaceAll("dev.oi.", "dev.openmuse.")),
   );
   const named = { ...config(directory), computerDeploymentId: "fixture-deployment" };
   await resolveComputerDeployment(named);
   assert.equal(named.computerDeploymentId, "fixture-deployment");
   assert.equal(named.computerLegacyNames, true);
   assert.deepEqual(await readdir(directory), ["session-signing-key"]);
+});
+
+test("an install named openfuse keeps its computers after the rename to oi", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "oi-deployment-openfuse-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  await writeFile(join(directory, "session-signing-key"), Buffer.alloc(32, 7).toString("base64"));
+  await writeFile(join(directory, "computer-name"), "openfuse");
+  await writeFile(join(directory, "computer-deployment-id"), "a".repeat(32));
+  const named = config(directory);
+  await resolveComputerDeployment(named);
+  assert.equal(named.computerBrand, "openfuse");
+  const identity = computerIdentity(named, "local-user");
+  assert.match(identity.container, /^openfuse-/);
+  assert.ok(Object.keys(identity.labels).every((label) => label.startsWith("dev.openfuse.")));
+  // A brand-new install records the new name.
+  const fresh = await mkdtemp(join(tmpdir(), "oi-deployment-fresh-"));
+  t.after(() => rm(fresh, { recursive: true, force: true }));
+  const created = config(fresh);
+  await resolveComputerDeployment(created);
+  assert.equal(await readFile(join(fresh, "computer-name"), "utf8"), "oi");
+  assert.match(computerIdentity(created, "local-user").container, /^oi-/);
 });

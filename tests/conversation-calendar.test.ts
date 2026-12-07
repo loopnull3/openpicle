@@ -126,7 +126,7 @@ test("chat reads overlapping primary calendar events for its owner without creat
     truncated: false,
   });
   assert.equal(requests.length, 2);
-  assert.match(requests[0].body, /For calendar questions, use read_calendar/);
+  assert.match(requests[0].body, /일정 질문에는 read_calendar를 쓰고/);
   assert.ok(requests[1].body.includes("Museum visit"));
   assert.ok(!requests[1].body.includes("PRIVATE FOREIGN EVENT"));
   assert.equal((await f.db.list("local-user", "tasks")).length, 0);

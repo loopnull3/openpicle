@@ -20,7 +20,8 @@ import {
   E2BDesktopComputer,
   resolution,
 } from "./computer-e2b-desktop.ts";
-import type { Config } from "./config.ts";
+import { ubuntuDesktopDriver } from "./computer-ubuntu.ts";
+import { type Config, hasDesktop } from "./config.ts";
 import type { Store } from "./db.ts";
 import { AppError } from "./errors.ts";
 
@@ -121,7 +122,7 @@ export const runDocker: DockerRunner = (args, options) =>
     child.stdout.on("data", output.stdout);
     child.stderr.on("data", output.stderr);
     child.on("error", () => {
-      output.stderr("Docker CLI could not be started. Install Docker and start its engine.");
+      output.stderr("Docker CLI를 실행하지 못했어요. Docker를 설치하고 엔진을 켜 주세요.");
       finish();
     });
     child.on("close", (code) => {
@@ -136,10 +137,12 @@ export const runDocker: DockerRunner = (args, options) =>
     else child.stdin.end(options.input ?? "");
   });
 
+export type ComputerBrand = "oi" | "openfuse" | "openmuse";
+const brands: ComputerBrand[] = ["oi", "openfuse", "openmuse"];
 /** The product name in this install's container, volume, sandbox and image names. */
-export function computerBrand(config: Config) {
-  // Legacy name, kept so existing installs keep working: their computers already use it.
-  return config.computerLegacyNames ? "openmuse" : "openfuse";
+export function computerBrand(config: Config): ComputerBrand {
+  // Legacy names, kept so existing installs keep working: their computers already use them.
+  return config.computerBrand ?? (config.computerLegacyNames ? "openmuse" : "oi");
 }
 /** Where files.py lives inside the computer. */
 export const computerFilesScript = (config: Config) => `/opt/${computerBrand(config)}/files.py`;
@@ -176,8 +179,15 @@ export async function resolveComputerDeployment(config: Config) {
     );
   const existing = await exists(join(config.dataDir, "session-signing-key"));
   const namePath = join(config.dataDir, "computer-name");
-  if (existing && !(await exists(namePath))) config.computerLegacyNames = true;
-  else await readOrCreate(namePath, () => computerBrand(config));
+  if (existing && !(await exists(namePath))) {
+    config.computerLegacyNames = true;
+    config.computerBrand = "openmuse";
+  } else {
+    // A new install records "oi"; one created under an earlier name keeps that name.
+    const recorded = (await readOrCreate(namePath, () => computerBrand(config))).trim();
+    if (brands.includes(recorded as ComputerBrand))
+      config.computerBrand = recorded as ComputerBrand;
+  }
   if (config.computerDeploymentId !== undefined) return;
   const path = join(config.dataDir, "computer-deployment-id");
   if (existing && !(await exists(path))) return;
@@ -190,10 +200,10 @@ export function workspacePath(path: string): string {
     !path.startsWith("/workspace") ||
     path.split("/").includes("..")
   )
-    throw new AppError("Choose an absolute path inside /workspace", 422);
+    throw new AppError("/workspace 안의 절대 경로를 골라 주세요", 422);
   const normalized = posix.normalize(path);
   if (normalized !== "/workspace" && !normalized.startsWith("/workspace/"))
-    throw new AppError("Choose an absolute path inside /workspace", 422);
+    throw new AppError("/workspace 안의 절대 경로를 골라 주세요", 422);
   return normalized;
 }
 /** Metadata for the latest screenshot blob, using the same shared data directory as Files. */
@@ -222,15 +232,26 @@ export class ComputerService {
     readonly db: Store,
     readonly config: Config,
     docker: DockerRunner = runDocker,
-    // Set only for COMPUTER_PROVIDER=e2b-desktop; the Docker paths below never use it.
+    // Set for the desktop providers (self-hosted ubuntu, or e2b-desktop); the terminal-only
+    // Docker paths below never use it.
     private readonly desktop: E2BDesktopComputer | undefined = config.computerProvider ===
     "e2b-desktop"
       ? new E2BDesktopComputer(config)
-      : undefined,
+      : config.computerProvider === "ubuntu"
+        ? new E2BDesktopComputer(config, ubuntuDesktopDriver(config, docker))
+        : undefined,
   ) {
     this.backend = desktop
-      ? new DesktopComputerBackend(config, desktop)
+      ? new DesktopComputerBackend(
+          config,
+          desktop,
+          hasDesktop(config.computerProvider) ? config.computerProvider : "e2b-desktop",
+        )
       : new DockerComputer(config, docker);
+  }
+  /** The host and port behind a desktop viewer token (self-hosted ubuntu only). */
+  desktopView(token: string) {
+    return this.desktop?.view(token);
   }
   // Receipts are kept per provider, so Docker history never shows up on the desktop.
   private get receipts() {
@@ -250,8 +271,8 @@ export class ComputerService {
     if (!this.config.computerEnabled)
       throw new AppError(
         this.provider === "docker"
-          ? "Computer is not configured. Enable COMPUTER_ENABLED and build the local computer image."
-          : "Computer is not configured. Enable COMPUTER_ENABLED and configure the desktop provider.",
+          ? "컴퓨터가 설정되지 않았어요. COMPUTER_ENABLED를 켜고 로컬 컴퓨터 이미지를 빌드해 주세요."
+          : "컴퓨터가 설정되지 않았어요. COMPUTER_ENABLED를 켜고 데스크톱 제공자를 설정해 주세요.",
         503,
       );
   }
@@ -270,7 +291,10 @@ export class ComputerService {
       operation,
     };
     if (previous && previous.expiresAt > Date.now())
-      throw new AppError("Computer is busy. Wait for the current operation to finish.", 409);
+      throw new AppError(
+        "컴퓨터가 다른 작업을 하고 있어요. 지금 작업이 끝날 때까지 기다려 주세요.",
+        409,
+      );
     const claimed = previous
       ? await this.db.compareAndSwap<Lease>(
           owner,
@@ -281,7 +305,10 @@ export class ComputerService {
         )
       : await this.db.insertIfAbsent(owner, "computer-state", lease);
     if (!claimed)
-      throw new AppError("Computer is busy. Wait for the current operation to finish.", 409);
+      throw new AppError(
+        "컴퓨터가 다른 작업을 하고 있어요. 지금 작업이 끝날 때까지 기다려 주세요.",
+        409,
+      );
     return lease;
   }
   private async exclusive<T>(
@@ -337,7 +364,7 @@ export class ComputerService {
               status: "interrupted",
               completedAt: new Date().toISOString(),
               stderr:
-                "Execution was interrupted. Its outcome is unknown; inspect files before running it again.",
+                "실행이 중단됐어요. 결과를 알 수 없으니 다시 실행하기 전에 파일을 확인해 주세요.",
             },
           );
           if (saved) Object.assign(command, saved);
@@ -358,9 +385,11 @@ export class ComputerService {
         ...base,
         status: "unconfigured",
         message:
-          this.provider === "e2b-desktop"
-            ? "Enable the E2B desktop computer on the server to use its desktop, terminal and workspace files."
-            : "Enable the Docker computer on the server to use its terminal and workspace files.",
+          this.provider === "ubuntu"
+            ? "서버에서 우분투 컴퓨터를 켜 주세요. 이미지를 빌드하고(docker build -t oi-ubuntu:local apps/ubuntu) COMPUTER_ENABLED=true로 API를 다시 시작하면 돼요."
+            : this.provider === "e2b-desktop"
+              ? "데스크톱, 터미널, 작업 파일을 쓰려면 서버에서 E2B 데스크톱 컴퓨터를 켜 주세요."
+              : "터미널과 작업 파일을 쓰려면 서버에서 Docker 컴퓨터를 켜 주세요(docker build -t oi-computer:local apps/computer).",
       };
     try {
       return { ...base, status: (await this.isRunning(owner)) ? "running" : "stopped" };
@@ -371,7 +400,7 @@ export class ComputerService {
         message:
           error instanceof AppError
             ? error.message
-            : "Computer inspection failed. Check the computer provider setup.",
+            : "컴퓨터 상태를 확인하지 못했어요. 컴퓨터 제공자 설정을 확인해 주세요.",
       };
     }
   }
@@ -384,7 +413,7 @@ export class ComputerService {
     let lease = await this.db.get<Lease>(owner, "computer-state", "lease");
     if (!lease || lease.expiresAt <= Date.now()) lease = await this.acquire(owner);
     else if ((lease.operation !== "command" && !lease.stopping) || lease.stopInFlight)
-      throw new AppError("Computer is busy with another operation. Try Stop again shortly.", 409);
+      throw new AppError("컴퓨터가 다른 작업을 하고 있어요. 잠시 뒤 다시 멈춰 주세요.", 409);
     const attempt = randomUUID();
     const stopping = await this.db.compareAndSwap<Lease>(
       owner,
@@ -403,7 +432,7 @@ export class ComputerService {
         expiresAt: Date.now() + leaseDuration,
       },
     );
-    if (!stopping) throw new AppError("Computer is busy with another Stop request", 409);
+    if (!stopping) throw new AppError("컴퓨터가 이미 다른 멈춤 요청을 처리하고 있어요", 409);
     try {
       // Record intent before Docker Stop so a concurrently exiting command
       // cannot report success over the user's interruption.
@@ -417,7 +446,7 @@ export class ComputerService {
             {
               status: "interrupted",
               completedAt: new Date().toISOString(),
-              stderr: "Stopped by the user. Inspect the workspace before repeating this command.",
+              stderr: "사용자가 멈췄어요. 이 명령을 다시 실행하기 전에 작업 공간을 확인해 주세요.",
             },
           );
       await this.backend.stop(owner);
@@ -461,7 +490,7 @@ export class ComputerService {
     const previous = await this.db.get<ComputerCommand>(owner, this.receipts, id);
     if (previous) {
       if (previous.command !== args.command || previous.cwd !== cwd)
-        throw new AppError("This operation ID already belongs to a different command", 409);
+        throw new AppError("이 작업 ID는 이미 다른 명령에 쓰였어요", 409);
       await this.commands(owner);
       return (await this.db.get<ComputerCommand>(owner, this.receipts, id)) ?? previous;
     }
@@ -469,8 +498,7 @@ export class ComputerService {
       owner,
       async (lease) => {
         const session = await this.running(owner);
-        if (options.signal?.aborted)
-          throw new AppError("Computer command was interrupted before execution", 409);
+        if (options.signal?.aborted) throw new AppError("명령을 실행하기 전에 중단됐어요", 409);
         const command: ComputerCommand = {
           id,
           command: args.command,
@@ -485,7 +513,7 @@ export class ComputerService {
         if (!saved) {
           const existing = await this.db.get<ComputerCommand>(owner, this.receipts, id);
           if (existing) return existing;
-          throw new AppError("Computer receipt could not be saved", 500);
+          throw new AppError("컴퓨터 실행 기록을 저장하지 못했어요", 500);
         }
         const active = await this.db.get<Lease>(owner, "computer-state", "lease");
         if (
@@ -497,7 +525,7 @@ export class ComputerService {
           const stopped: ComputerCommand = {
             ...command,
             status: "interrupted",
-            stderr: "Stopped before execution",
+            stderr: "실행하기 전에 멈췄어요",
             completedAt: new Date().toISOString(),
           };
           const preserved = await this.db.compareAndSwap<ComputerCommand>(
@@ -523,7 +551,7 @@ export class ComputerService {
         } catch {
           result = {
             stdout: "",
-            stderr: "Execution was interrupted; inspect the workspace before retrying.",
+            stderr: "실행이 중단됐어요. 다시 시도하기 전에 작업 공간을 확인해 주세요.",
             exitCode: null,
             interrupted: true,
             timedOut: false,
@@ -569,7 +597,7 @@ export class ComputerService {
                 { stopInFlight: false, stopConfirmed: false },
               );
               result.stderr +=
-                "\nCould not confirm the computer stopped. It remains locked; retry Stop after checking the computer provider.";
+                "\n컴퓨터가 멈췄는지 확인하지 못했어요. 잠긴 상태로 두었으니 컴퓨터 제공자를 확인한 뒤 다시 멈춰 주세요.";
             }
           }
         }
@@ -615,7 +643,7 @@ export class ComputerService {
   ): Promise<T> {
     const path = workspacePath(rawPath);
     if (text !== undefined && Buffer.byteLength(text) > fileLimit)
-      throw new AppError("Text files must be 256 KB or smaller", 413);
+      throw new AppError("텍스트 파일은 256KB 이하여야 해요", 413);
     return this.exclusive(owner, async () => {
       const session = await this.running(owner);
       const input = JSON.stringify({ operation, path, text, base64 });
@@ -627,20 +655,23 @@ export class ComputerService {
       const result = await session.file(input, seconds, maxOutputBytes);
       if (result.exitCode !== 0 || result.timedOut || result.interrupted || result.truncated)
         throw new AppError(
-          "Computer file operation failed. Check the path, permissions and file size; symlinks cannot be opened.",
+          "컴퓨터에서 파일 작업을 하지 못했어요. 경로, 권한, 파일 크기를 확인해 주세요. 심볼릭 링크는 열 수 없어요.",
           422,
         );
       try {
         return JSON.parse(result.stdout) as T;
       } catch {
-        throw new AppError("Computer returned an invalid file response", 502);
+        throw new AppError("컴퓨터가 올바르지 않은 파일 응답을 보냈어요", 502);
       }
     });
   }
   private desktopOnly() {
     this.enabled();
     if (!this.desktop)
-      throw new AppError("This computer has no desktop. Set COMPUTER_PROVIDER=e2b-desktop.", 404);
+      throw new AppError(
+        "이 컴퓨터에는 데스크톱 화면이 없어요. COMPUTER_PROVIDER=ubuntu로 설정해 주세요.",
+        404,
+      );
     return this.desktop;
   }
   /** Desktop stream URL for the owner's running E2B desktop (e2b-desktop provider only).
@@ -668,10 +699,7 @@ export class ComputerService {
         : null;
       if (previous) {
         if (previous.actionHash !== actionHash)
-          throw new AppError(
-            "This operation ID already belongs to a different desktop action",
-            409,
-          );
+          throw new AppError("이 작업 ID는 이미 다른 데스크톱 동작에 쓰였어요", 409);
         // Only the latest image is retained. Never dispatch again just to refresh it.
         const screen = await this.latestScreenshot(owner, id).catch(() => null);
         const image = screen?.bytes ?? Buffer.alloc(0);
@@ -684,10 +712,10 @@ export class ComputerService {
           data: image.toString("base64"),
           uncertain: previous.status === "interrupted",
           warning:
-            "This operation ID already has a receipt; no new desktop input was sent. " +
+            "이 작업 ID에는 이미 실행 기록이 있어서 새 데스크톱 입력을 보내지 않았어요. " +
             (screen
-              ? "The saved screenshot is attached."
-              : "Take a fresh screenshot before deciding what to do next."),
+              ? "저장된 스크린샷을 첨부했어요."
+              : "다음 행동을 정하기 전에 스크린샷을 새로 찍어 주세요."),
         };
       }
       const receipt: ComputerCommand = {
@@ -709,7 +737,7 @@ export class ComputerService {
             ...receipt,
             status: "interrupted",
             stderr:
-              "Desktop input is being dispatched; its outcome is unknown until confirmed. Inspect a fresh screenshot before repeating the action; do not automatically retry it.",
+              "데스크톱 입력을 보내는 중이라 확인되기 전까지 결과를 알 수 없어요. 같은 동작을 반복하기 전에 새 스크린샷을 확인하고, 자동으로 다시 시도하지 마세요.",
           });
         });
       } catch (error) {
@@ -717,7 +745,7 @@ export class ComputerService {
           await this.db.put(owner, "computer-desktop-actions", {
             ...receipt,
             status: "failed",
-            stderr: error instanceof Error ? error.message : "Desktop action failed",
+            stderr: error instanceof Error ? error.message : "데스크톱 동작에 실패했어요",
             completedAt: new Date().toISOString(),
           });
         throw error;
@@ -726,8 +754,8 @@ export class ComputerService {
         ...receipt,
         status: shot.uncertain ? "interrupted" : "succeeded",
         ...(shot.uncertain ? {} : { exitCode: 0 }),
-        stdout: shot.warning ?? `Screenshot ${shot.width}x${shot.height}`,
-        stderr: shot.uncertain ? (shot.warning ?? "Desktop input outcome is unknown") : "",
+        stdout: shot.warning ?? `스크린샷 ${shot.width}x${shot.height}`,
+        stderr: shot.uncertain ? (shot.warning ?? "데스크톱 입력 결과를 알 수 없어요") : "",
         completedAt: new Date().toISOString(),
       };
       const data = Buffer.from(shot.image).toString("base64");
@@ -755,8 +783,8 @@ export class ComputerService {
         }
       } catch {
         warning = shot.uncertain
-          ? `${shot.warning} Its final receipt or screenshot could not be saved.`
-          : "Action performed; its receipt or screenshot could not be saved. Take a screenshot before retrying the action.";
+          ? `${shot.warning} 최종 실행 기록이나 스크린샷을 저장하지 못했어요.`
+          : "동작은 실행했지만 실행 기록이나 스크린샷을 저장하지 못했어요. 다시 시도하기 전에 스크린샷을 찍어 주세요.";
       }
       return { receipt: saved, ...shot, data, warning };
     });
@@ -766,7 +794,7 @@ export class ComputerService {
     this.desktopOnly();
     const shot = await this.db.get<Screen>(owner, "computer-desktop-screens", "latest");
     if (!shot || (receiptId && shot.receiptId !== receiptId))
-      throw new AppError("No desktop screenshot yet", 404);
+      throw new AppError("아직 데스크톱 스크린샷이 없어요", 404);
     return {
       mimeType: shot.mimeType,
       bytes:
@@ -789,7 +817,7 @@ export class ComputerService {
   }
   async writePdf(owner: string, path: string, bytes: Uint8Array) {
     if (bytes.length > 10 * 1024 * 1024 || Buffer.from(bytes.subarray(0, 5)).toString() !== "%PDF-")
-      throw new AppError("Choose a PDF of 10 MB or smaller", 422);
+      throw new AppError("10MB 이하의 PDF를 골라 주세요", 422);
     return this.file<{ path: string }>(
       owner,
       "write_pdf",

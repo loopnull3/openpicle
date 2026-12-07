@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Firefox 웹 브라우저
+Exec=firefox %u
+Icon=firefox
+Terminal=false

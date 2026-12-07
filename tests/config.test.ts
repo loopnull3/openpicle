@@ -18,7 +18,7 @@ const sampleConfig: Config = {
   port: 8787,
   host: "127.0.0.1",
   publicUrl: "http://localhost:8787",
-  dataDir: ".openfuse",
+  dataDir: ".oi",
   agentBackend: "sample",
   googleRedirectUri: "http://localhost:8787/api/google/callback",
   allowedOrigins: ["http://localhost:8081"],
@@ -34,10 +34,10 @@ function liveConfig(intelligenceApiKey?: string): Config {
 }
 
 const missingKeyMessage =
-  "OpenFuse requires CPK_INTELLIGENCE_API_KEY. " +
-  "Run `npx copilotkit@latest login` and `npx copilotkit@latest project select`, " +
-  "then set the generated server-only key. " +
-  "See https://docs.copilotkit.ai/intelligence/connect-your-runtime";
+  "오이를 실행하려면 CPK_INTELLIGENCE_API_KEY가 필요합니다. " +
+  "`npx copilotkit@latest login`과 `npx copilotkit@latest project select`를 실행한 뒤 " +
+  "만들어진 서버 전용 키를 설정하세요. " +
+  "안내: https://docs.copilotkit.ai/intelligence/connect-your-runtime";
 
 test("every API mode rejects a missing or blank Intelligence key", () => {
   for (const mode of [sampleConfig, liveConfig()]) {
@@ -120,7 +120,7 @@ test("environment variables that override a different .env value are reported by
   assert.deepEqual(shadowedEnvKeys(file, {}), []);
 });
 
-test("computer provider defaults to Docker and e2b-desktop requires a server-side key", async () => {
+test("computer provider defaults to the self-hosted Ubuntu desktop and e2b-desktop requires a server-side key", async () => {
   const { readConfig } = await import("../apps/server/src/config.ts");
   const keys = [
     "COMPUTER_PROVIDER",
@@ -129,12 +129,32 @@ test("computer provider defaults to Docker and e2b-desktop requires a server-sid
     "COMPUTER_E2B_TEMPLATE",
     "COMPUTER_DEPLOYMENT_ID",
     "CPK_INTELLIGENCE_API_KEY",
+    "COMPUTER_DESKTOP_NETWORK",
+    "COMPUTER_DESKTOP_BIND",
+    "COMPUTER_DESKTOP_MEMORY",
+    "COMPUTER_DESKTOP_CPUS",
   ];
   const old = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
   try {
     process.env.CPK_INTELLIGENCE_API_KEY = "test-project-key-never-sent";
-    for (const key of keys.slice(0, 5)) delete process.env[key];
+    for (const key of keys.filter((key) => key !== "CPK_INTELLIGENCE_API_KEY"))
+      delete process.env[key];
+    const defaults = readConfig();
+    assert.equal(defaults.computerProvider, "ubuntu");
+    assert.equal(defaults.computerDesktopBind, "127.0.0.1");
+    assert.equal(defaults.computerDesktopMemory, "4g");
+    assert.equal(defaults.computerDesktopCpus, "2");
+    process.env.COMPUTER_PROVIDER = "docker";
     assert.equal(readConfig().computerProvider, "docker");
+    delete process.env.COMPUTER_PROVIDER;
+    process.env.COMPUTER_DESKTOP_NETWORK = "bad network";
+    assert.throws(() => readConfig(), /COMPUTER_DESKTOP_NETWORK/);
+    process.env.COMPUTER_DESKTOP_NETWORK = "oi_default";
+    assert.equal(readConfig().computerDesktopNetwork, "oi_default");
+    delete process.env.COMPUTER_DESKTOP_NETWORK;
+    process.env.COMPUTER_DESKTOP_BIND = "0.0.0.0; rm";
+    assert.throws(() => readConfig(), /COMPUTER_DESKTOP_BIND/);
+    delete process.env.COMPUTER_DESKTOP_BIND;
     process.env.COMPUTER_DEPLOYMENT_ID = " ";
     assert.equal(readConfig().computerDeploymentId, undefined);
     delete process.env.COMPUTER_DEPLOYMENT_ID;
@@ -162,6 +182,8 @@ test("computer provider defaults to Docker and e2b-desktop requires a server-sid
 
 test("installs from before the rename keep their access key and data directory", async (t) => {
   const key = "k".repeat(24);
+  assert.equal(accessKeyFromEnv({ OI_ACCESS_KEY: key }), key);
+  assert.equal(accessKeyFromEnv({ OI_ACCESS_KEY: key, OPENFUSE_ACCESS_KEY: "old" }), key);
   assert.equal(accessKeyFromEnv({ OPENFUSE_ACCESS_KEY: key }), key);
   assert.equal(accessKeyFromEnv({ OPENFUSE_ACCESS_KEY: key, OPENMUSE_ACCESS_KEY: "old" }), key);
   // Legacy names, kept so existing installs keep working.
@@ -169,11 +191,13 @@ test("installs from before the rename keep their access key and data directory",
   assert.equal(accessKeyFromEnv({ OPENFUSE_ACCESS_KEY: "", OPENMUSE_ACCESS_KEY: key }), key);
   assert.equal(accessKeyFromEnv({}), undefined);
 
-  const root = await mkdtemp(join(tmpdir(), "openfuse-data-dir-"));
+  const root = await mkdtemp(join(tmpdir(), "oi-data-dir-"));
   t.after(() => rm(root, { recursive: true, force: true }));
-  assert.equal(defaultDataDir(root), ".openfuse");
+  assert.equal(defaultDataDir(root), ".oi");
   await mkdir(join(root, ".openmuse"));
   assert.equal(defaultDataDir(root), ".openmuse");
   await mkdir(join(root, ".openfuse"));
   assert.equal(defaultDataDir(root), ".openfuse");
+  await mkdir(join(root, ".oi"));
+  assert.equal(defaultDataDir(root), ".oi");
 });

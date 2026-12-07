@@ -13,7 +13,7 @@ import type { BrowserSession } from "../../../packages/domain/src";
 import type { ComputerSnapshot } from "../../../packages/domain/src/computer";
 import { browserAddress } from "./browser-address";
 import { useComputerDraft } from "./computer-drafts";
-import { computerStatus } from "./computer-status";
+import { computerStatus, hasDesktop } from "./computer-status";
 import { LinuxWorkspace } from "./computer-workspace";
 import { Button, Card, colors, ErrorNotice, Field, LinkRow, Sheet, s } from "./ui";
 import { useWorkspace } from "./workspace";
@@ -28,7 +28,7 @@ export function ComputerEntry() {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Agent computer — ${status}`}
+      accessibilityLabel={`에이전트 컴퓨터 — ${status}`}
       onPress={() => open({ type: "computer" })}
       style={[
         s.row,
@@ -43,7 +43,7 @@ export function ComputerEntry() {
       ]}
     >
       <Monitor size={13} color={colors.muted} />
-      <Text style={{ fontSize: 12, color: colors.muted }}>Computer · {status}</Text>
+      <Text style={{ fontSize: 12, color: colors.muted }}>컴퓨터 · {status}</Text>
       <View
         style={{
           width: 5,
@@ -70,19 +70,19 @@ export function BrowserThreadCard({ browser }: { browser: BrowserSession }) {
           <Globe2 size={21} color={colors.blueDark} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={[s.text, { fontWeight: "600" }]}>Browser</Text>
+          <Text style={[s.text, { fontWeight: "600" }]}>브라우저</Text>
           <Text numberOfLines={1} style={s.small}>
             {browser.status === "closed"
-              ? "Session saved"
+              ? "세션 저장됨"
               : browser.status === "error"
-                ? "Needs attention"
+                ? "확인이 필요해요"
                 : browser.title}
           </Text>
         </View>
       </View>
       {browser.previewUrl && browser.status === "active" && !failed ? (
         <Image
-          accessibilityLabel={`Browser preview: ${browser.title}`}
+          accessibilityLabel={`브라우저 미리보기: ${browser.title}`}
           source={{ uri: browser.previewUrl }}
           style={{ width: "100%", aspectRatio: 1.6, borderRadius: 11, backgroundColor: "#FFF" }}
           resizeMode="contain"
@@ -100,21 +100,28 @@ export function BrowserThreadCard({ browser }: { browser: BrowserSession }) {
         >
           <Globe2 size={30} color={colors.muted} />
           <Text numberOfLines={2} style={[s.muted, { textAlign: "center" }]}>
-            {failed ? "Preview unavailable. Open the browser to reconnect." : browser.url}
+            {failed ? "미리보기를 볼 수 없어요. 브라우저를 열어 다시 연결해 주세요." : browser.url}
           </Text>
         </View>
       )}
       <Button onPress={() => open({ type: "browser", browser })}>
         {browser.status === "closed"
-          ? "Reopen browser"
+          ? "브라우저 다시 열기"
           : browser.status === "error"
-            ? "Reconnect browser"
-            : "Take control"}
+            ? "브라우저 다시 연결"
+            : "직접 조작"}
       </Button>
     </Card>
   );
 }
 const tabIcons = { Browser: Globe2, Desktop: Monitor, Terminal, Files: FolderOpen } as const;
+// Tab ids stay English (drafts and the desktop card select them); only the labels are shown.
+const tabLabels = {
+  Browser: "브라우저",
+  Desktop: "데스크톱",
+  Terminal: "터미널",
+  Files: "파일",
+} as const;
 export function ComputerSheet() {
   const { workspace, api, refresh, close, open, navigate } = useWorkspace();
   const [url, setUrl] = useState("");
@@ -126,7 +133,7 @@ export function ComputerSheet() {
   const onSnapshot = useCallback((snapshot: ComputerSnapshot) => {
     // A transient provider error keeps the last known state instead of closing the tab.
     if (snapshot.status !== "error")
-      setDesktop(snapshot.provider === "e2b-desktop" && snapshot.status === "running");
+      setDesktop(hasDesktop(snapshot.provider) && snapshot.status === "running");
   }, []);
   // A remembered Desktop tab falls back to Terminal while the desktop is off; the draft
   // keeps "Desktop", so the tab returns by itself once the computer runs again.
@@ -168,8 +175,8 @@ export function ComputerSheet() {
   }
   return (
     <Sheet
-      title="Agent computer"
-      subtitle="Your agent works here. Step in whenever you need."
+      title="에이전트 컴퓨터"
+      subtitle="에이전트가 마우스와 키보드로 직접 다루는 실제 우분투 데스크톱이에요. 실시간으로 지켜보다가 언제든 직접 조작할 수 있어요."
       onClose={close}
     >
       <View style={{ gap: 20 }}>
@@ -179,11 +186,11 @@ export function ComputerSheet() {
           >
             <Monitor size={28} color={colors.blueDark} />
             <View style={{ flex: 1 }}>
-              <Text style={s.heading}>{available ? "Browser connected" : "Browser offline"}</Text>
+              <Text style={s.heading}>{available ? "브라우저 연결됨" : "브라우저 오프라인"}</Text>
               <Text style={s.muted}>
                 {available
-                  ? "Your agent’s browser and documents, in one place."
-                  : "Start the browser worker to connect this computer."}
+                  ? "에이전트의 브라우저와 문서를 한곳에서 볼 수 있어요."
+                  : "브라우저 워커를 실행하면 이 컴퓨터가 연결돼요."}
               </Text>
             </View>
           </View>
@@ -196,7 +203,7 @@ export function ComputerSheet() {
               icon={tabIcons[item]}
               onPress={() => setTab(item)}
             >
-              {item}
+              {tabLabels[item]}
             </Button>
           ))}
         </View>
@@ -208,7 +215,7 @@ export function ComputerSheet() {
           <>
             <View>
               <Field
-                label="Website address"
+                label="웹사이트 주소"
                 value={url}
                 onChangeText={setUrl}
                 placeholder="https://example.com"
@@ -223,7 +230,7 @@ export function ComputerSheet() {
                 disabled={!available || !url.trim()}
                 onPress={() => void create()}
               >
-                Open a browser session
+                브라우저 세션 열기
               </Button>
             </View>
             {[...workspace.browsers]
@@ -233,25 +240,27 @@ export function ComputerSheet() {
               ))}
             {!workspace.browsers.length && (
               <Text style={s.muted}>
-                Open a page here or ask your agent to research something. Its browsing sessions will
-                appear here.
+                여기서 페이지를 열거나 에이전트에게 조사를 맡겨 보세요. 브라우저 세션이 여기에
+                표시돼요.
               </Text>
             )}
             <Text style={s.small}>
-              Browsing sessions keep their own logins and downloads. Open one to take over, then
-              return to your conversation.
+              브라우저 세션마다 로그인과 다운로드가 따로 유지돼요. 세션을 열어 직접 조작한 뒤 대화로
+              돌아오면 돼요.
             </Text>
           </>
         ) : tab === "Files" ? (
           <>
-            <Text style={s.heading}>Documents</Text>
-            <Text style={s.small}>PDFs saved from mail, browser downloads, and your uploads.</Text>
+            <Text style={s.heading}>문서</Text>
+            <Text style={s.small}>
+              메일에서 저장한 PDF, 브라우저 다운로드, 직접 올린 파일이에요.
+            </Text>
             {workspace.files.map((file) => (
               <LinkRow
                 key={file.id}
                 icon={FileText}
                 title={file.name}
-                detail={`${file.pageCount} pages · PDF`}
+                detail={`${file.pageCount}페이지 · PDF`}
                 onPress={() => open({ type: "file", file })}
               />
             ))}
@@ -262,7 +271,7 @@ export function ComputerSheet() {
                 navigate("files");
               }}
             >
-              Import a document
+              문서 가져오기
             </Button>
           </>
         ) : null}
@@ -275,7 +284,7 @@ export function ComputerSheet() {
               .catch((e) => setError(String(e)))
           }
         >
-          Refresh computer
+          컴퓨터 새로고침
         </Button>
       </View>
     </Sheet>

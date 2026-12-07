@@ -215,7 +215,7 @@ function service(f: ReturnType<typeof fake>) {
   const owner = `owner-${++owners}`;
   const ownerLabels = computerIdentity(config, owner).labels;
   for (const info of f.boxes.values())
-    if (info.metadata["dev.openfuse.owner"] === labels["dev.openfuse.owner"])
+    if (info.metadata["dev.oi.owner"] === labels["dev.oi.owner"])
       info.metadata = { ...info.metadata, ...ownerLabels };
   const desktop = new E2BDesktopComputer(config, f.driver);
   return {
@@ -242,7 +242,7 @@ test("start creates one desktop per owner with pause-on-idle and prepares /works
   assert.equal(f.calls.create[0].template, "desktop");
   assert.deepEqual(f.calls.create[0].metadata, own);
   assert.ok(f.calls.setup.some((s) => s.user === "root" && s.command.includes("/workspace")));
-  assert.deepEqual(f.calls.files, ["/opt/openfuse/files.py"]);
+  assert.deepEqual(f.calls.files, ["/opt/oi/files.py"]);
   assert.ok(f.calls.setup.some((s) => s.user === "user" && s.command.includes("startxfce4")));
   await computer.execute(owner, { command: "pwd" });
   assert.ok(!JSON.stringify(f.calls).includes(apiKey), "the API key never enters the sandbox");
@@ -265,7 +265,7 @@ test("stop pauses without connecting, which would resume the box", async () => {
   assert.equal((await computer.stop(owner)).status, "stopped");
   assert.deepEqual(f.calls.pause, ["sbx-1"]);
   assert.equal(f.calls.connect.length, 0);
-  await assert.rejects(computer.execute(owner, { command: "pwd" }), /Start the computer/);
+  await assert.rejects(computer.execute(owner, { command: "pwd" }), /먼저 컴퓨터를 켜 주세요/);
 });
 
 test("attaching fails closed on duplicates, foreign metadata, template or lifecycle", async () => {
@@ -283,9 +283,12 @@ test("attaching fails closed on duplicates, foreign metadata, template or lifecy
         info.metadata = { ...info.metadata, extra: "x" };
     const snapshot = await computer.snapshot(owner);
     assert.equal(snapshot.status, "error");
-    assert.match(snapshot.message ?? "", /refusing to attach/);
-    await assert.rejects(computer.execute(owner, { command: "pwd" }), /refusing to attach/);
-    await assert.rejects(computer.start(owner), /refusing to attach/);
+    assert.match(snapshot.message ?? "", /맞지 않아서 연결하지 않았어요/);
+    await assert.rejects(
+      computer.execute(owner, { command: "pwd" }),
+      /맞지 않아서 연결하지 않았어요/,
+    );
+    await assert.rejects(computer.start(owner), /맞지 않아서 연결하지 않았어요/);
     assert.equal(f.calls.run.length, 0);
     assert.equal(f.calls.create.length, 0);
   }
@@ -348,7 +351,7 @@ test("the in-box wrapper keeps quoting, exit codes and does not wait for backgro
   );
   assert.equal(runaway.status, 143);
   assert.equal(runaway.stdout.length, 17);
-  assert.match(runaway.stderr, /Output exceeded the limit/);
+  assert.match(runaway.stderr, /출력이 한도를 넘어서 명령을 멈췄어요/);
 });
 
 test("exit 124 is timed_out and leaves the box running, like Docker", async () => {
@@ -390,7 +393,7 @@ test("a missing working directory fails the command without stopping the compute
   const result = await computer.execute(owner, { command: "pwd", cwd: "/workspace/missing" });
   assert.equal(result.status, "failed");
   assert.equal(result.exitCode, 126);
-  assert.match(result.stderr, /working directory/);
+  assert.match(result.stderr, /작업 폴더가 없어요/);
   assert.equal(f.calls.pause.length, 0);
 });
 
@@ -422,7 +425,7 @@ test("output is capped like Docker and a runaway writer is killed past the hard 
   const killed = await second.computer.execute(second.owner, { command: "yes" });
   assert.equal(killed.truncated, true);
   assert.equal(killed.status, "failed");
-  assert.match(killed.stderr, /Output exceeded the limit/);
+  assert.match(killed.stderr, /출력이 한도를 넘어서 명령을 멈췄어요/);
   assert.ok(runaway.calls.kills >= 1);
 });
 
@@ -469,7 +472,7 @@ test("file operations send their request on stdin in chunks, never in argv or /w
   // About 4 MB of JSON: the in-box limit grows by a second per MB sent over stdin.
   assert.equal(
     call.command,
-    "/usr/bin/timeout --kill-after=1s 13s /usr/bin/python3 -I /opt/openfuse/files.py",
+    "/usr/bin/timeout --kill-after=1s 13s /usr/bin/python3 -I /opt/oi/files.py",
   );
   assert.equal(call.options.timeoutMs, 15000);
   assert.equal(call.options.stdin, true);
@@ -510,7 +513,7 @@ test("provider failures surface as the app's own 503, not SDK errors", async () 
   const { computer, owner } = service(f);
   const snapshot = await computer.snapshot(owner);
   assert.equal(snapshot.status, "error");
-  assert.match(snapshot.message ?? "", /E2B desktop operation failed/);
+  assert.match(snapshot.message ?? "", /E2B 데스크톱 작업에 실패했어요/);
   await assert.rejects(computer.start(owner), { status: 503 });
 });
 
@@ -522,18 +525,24 @@ test("the desktop stream URL is reused while serving and needs a running compute
   assert.equal(second.url, first.url);
   assert.deepEqual(f.calls.streams, [undefined, first.url]);
   await computer.stop(owner);
-  await assert.rejects(computer.desktopUrl(owner), /Start the computer/);
+  await assert.rejects(computer.desktopUrl(owner), /먼저 컴퓨터를 켜 주세요/);
   const docker = new ComputerService(db, base);
-  await assert.rejects(docker.desktopUrl(owner), /no desktop/);
+  await assert.rejects(docker.desktopUrl(owner), /데스크톱 화면이 없어요/);
 });
 
 test("agent instructions stay provider-neutral and mention the desktop only when it exists", () => {
-  assert.match(computerInstructions(), /Docker Linux container/);
-  assert.doesNotMatch(computerInstructions(), /desktop tab/i);
+  assert.match(computerInstructions(), /Docker 리눅스 컨테이너/);
+  assert.doesNotMatch(computerInstructions(), /desktop tab|데스크톱 탭|use_desktop/i);
   const desktop = computerInstructions("e2b-desktop");
   assert.match(desktop, /graphical Xfce desktop/);
   assert.match(desktop, /Desktop tab/);
   assert.doesNotMatch(desktop, /E2B|Docker/);
+  const ubuntu = computerInstructions("ubuntu");
+  assert.match(ubuntu, /Ubuntu 24\.04/);
+  assert.match(ubuntu, /use_desktop/);
+  assert.match(ubuntu, /데스크톱 탭/);
+  assert.match(ubuntu, /정부24/);
+  assert.doesNotMatch(ubuntu, /E2B|Docker/);
 });
 
 test("a Stop between find and use fails the operation instead of resuming the box", async () => {
@@ -558,7 +567,7 @@ test("a Stop between find and use fails the operation instead of resuming the bo
     const outcome = await operation().catch((error: Error) => error);
     assert.match(
       JSON.stringify(outcome, Object.getOwnPropertyNames(outcome)),
-      /Start the computer/,
+      /먼저 컴퓨터를 켜 주세요/,
     );
     // The cached handle refreshes the timeout, which fails on a paused box; no connect.
     assert.equal(f.boxes.get("sbx-1")?.state, "paused");
@@ -588,7 +597,7 @@ test("a fresh process connects once and never pauses a missing desktop session",
     },
   });
   const raced = service(g);
-  await assert.rejects(raced.computer.desktopUrl(raced.owner), /Start the computer/);
+  await assert.rejects(raced.computer.desktopUrl(raced.owner), /먼저 컴퓨터를 켜 주세요/);
   assert.equal(g.calls.connect.length, 0);
   assert.deepEqual(g.calls.pause, ["sbx-1"]);
   assert.equal(g.boxes.get("sbx-1")?.state, "paused");
@@ -718,6 +727,11 @@ test("each desktop action maps to one xdotool call; coordinates and keys are val
     input({ action: "type", text: "it's 1" }),
     `xdotool type --delay 12 -- 'it'\\''s 1'`,
   );
+  // Hangul runs are typed slower than ASCII runs so the remapped keycodes are not garbled.
+  assert.equal(
+    input({ action: "type", text: "정부24 전입신고" }),
+    "xdotool type --delay 40 -- '정부' && xdotool type --delay 12 -- '24 ' && xdotool type --delay 40 -- '전입신고'",
+  );
   assert.equal(input({ action: "key", text: "ctrl+l Return" }), "xdotool key -- 'ctrl+l' 'Return'");
   assert.equal(
     input({ action: "scroll", coordinate: [10, 20], scroll_direction: "up", scroll_amount: 5 }),
@@ -750,7 +764,7 @@ test("a desktop action runs with a screenshot after it, leaves a receipt and kee
     script?.command ?? "",
     /^xdotool keyup Shift_L .*\nxdotool mousemove --sync 640 400 click 1 \|\| exit 3$/,
   );
-  assert.deepEqual(f.calls.reads, ["/tmp/openfuse-screenshot.jpg"]);
+  assert.deepEqual(f.calls.reads, ["/tmp/oi-screenshot.jpg"]);
   assert.equal(shot.mimeType, "image/jpeg");
   assert.equal(shot.data, Buffer.from(jpeg).toString("base64"));
   assert.deepEqual([shot.width, shot.height], [1280, 800]);
@@ -774,7 +788,7 @@ test("a failed screenshot is reported and recorded; a stopped box is never resum
   const f = fake({ boxes: [{}], setupExit: (command) => (command.includes("scrot") ? 4 : 0) });
   const { computer, owner } = service(f);
   await assert.rejects(computer.desktopAction(owner, { action: "screenshot" }), {
-    message: "The desktop screenshot failed",
+    message: "데스크톱 스크린샷을 찍지 못했어요",
   });
   assert.equal(
     (await db.list<ComputerCommand>(owner, "computer-desktop-actions"))[0]?.status,
@@ -789,7 +803,10 @@ test("a failed screenshot is reported and recorded; a stopped box is never resum
   assert.equal(g.boxes.get("sbx-1")?.state, "paused");
   assert.deepEqual((await paused.computer.snapshot(paused.owner)).commands, []);
   await assert.rejects(paused.computer.latestScreenshot(paused.owner), { status: 404 });
-  await assert.rejects(new ComputerService(db, base).desktopAction(owner, {}), /no desktop/);
+  await assert.rejects(
+    new ComputerService(db, base).desktopAction(owner, {}),
+    /데스크톱 화면이 없어요/,
+  );
 });
 
 // Models the root cause: Sandbox.create puts DISPLAY in the sandbox env, and a resumed
@@ -855,7 +872,7 @@ test("use_desktop exists only on the desktop provider and returns text plus the 
   await computer.stop(owner);
   assert.match(
     JSON.stringify(await execute({ action: "screenshot", operationId: "second-screenshot" })),
-    /Start the computer/,
+    /먼저 컴퓨터를 켜 주세요/,
   );
   assert.match(computerInstructions("e2b-desktop"), /use_desktop/);
   assert.doesNotMatch(computerInstructions(), /use_desktop/);
@@ -942,7 +959,7 @@ test("a fresh desktop viewer cannot connect during another process's startup", a
     stopping: false,
     operation: "operation",
   });
-  await assert.rejects(restarted().desktopUrl(owner), /Computer is busy/);
+  await assert.rejects(restarted().desktopUrl(owner), /컴퓨터가 다른 작업을 하고 있어요/);
   assert.equal(f.calls.connect.length, 0);
   assert.deepEqual(f.calls.pause, []);
 });
@@ -953,7 +970,7 @@ test("a logged-out desktop is unavailable without pausing running apps", async (
     setupExit: (command) => (command === "pgrep -x xfce4-session >/dev/null" ? 1 : 0),
   });
   const { computer, owner } = service(f);
-  await assert.rejects(computer.desktopUrl(owner), /desktop session is unavailable/);
+  await assert.rejects(computer.desktopUrl(owner), /데스크톱 세션을 쓸 수 없어요/);
   assert.deepEqual(f.calls.pause, []);
   assert.equal(f.boxes.get("sbx-1")?.state, "running");
 });
@@ -995,7 +1012,7 @@ test("delivered input remains succeeded when the screenshot fails", async () => 
   const shot = await computer.desktopAction(owner, { action: "key", text: "Return" });
   assert.equal(shot.receipt.status, "succeeded");
   assert.equal(shot.data, "");
-  assert.match(shot.warning ?? "", /Action performed.*before retrying/);
+  assert.match(shot.warning ?? "", /동작은 실행했지만.*다시 시도하기 전에/);
   assert.equal(
     (await db.list<ComputerCommand>(owner, "computer-desktop-actions"))[0].status,
     "succeeded",
@@ -1044,7 +1061,7 @@ test("a delivered input with a lost response returns a durable uncertain receipt
       assert.equal(applied, 1, "a repeated tool call must not dispatch uncertain input again");
       assert.match(
         text.warning,
-        /outcome is unknown.*before repeating.*do not automatically retry/,
+        /결과를 알 수 없어요.*반복하기 전에.*자동으로 다시 시도하지 마세요/,
       );
       const receipt = await db.get<ComputerCommand>(
         owner,
@@ -1053,7 +1070,7 @@ test("a delivered input with a lost response returns a durable uncertain receipt
       );
       assert.equal(receipt?.status, "interrupted");
       assert.equal(receipt?.exitCode, undefined);
-      assert.match(receipt?.stderr ?? "", /outcome is unknown/);
+      assert.match(receipt?.stderr ?? "", /결과를 알 수 없어요/);
       assert.equal(f.calls.reads.length, 1, "only a fresh screenshot follows uncertain input");
     }
   }
@@ -1092,7 +1109,7 @@ test("repeating a desktop operation ID returns its receipt without sending the i
   assert.equal(second.status, "succeeded");
 
   const changed = await retryExecute({ action: "key", text: "space", operationId: "submit-once" });
-  assert.match(JSON.stringify(changed), /already belongs to a different desktop action/);
+  assert.match(JSON.stringify(changed), /이미 다른 데스크톱 동작에 쓰였어요/);
   assert.equal(applied, 1);
 
   const common = "x".repeat(205);
@@ -1102,7 +1119,7 @@ test("repeating a desktop operation ID returns its receipt without sending the i
     text: `${common}B`,
     operationId: "long-text",
   });
-  assert.match(JSON.stringify(hiddenChange), /already belongs to a different desktop action/);
+  assert.match(JSON.stringify(hiddenChange), /이미 다른 데스크톱 동작에 쓰였어요/);
   assert.equal(
     applied,
     2,
@@ -1149,7 +1166,7 @@ test("partially delivered input with a nonzero exit stays uncertain without repl
       assert.equal(text.error, undefined);
       assert.match(
         text.warning,
-        /outcome is unknown.*before repeating.*do not automatically retry/,
+        /결과를 알 수 없어요.*반복하기 전에.*자동으로 다시 시도하지 마세요/,
       );
       const receipt = await db.get<ComputerCommand>(
         owner,
@@ -1158,7 +1175,7 @@ test("partially delivered input with a nonzero exit stays uncertain without repl
       );
       assert.equal(receipt?.status, "interrupted");
       assert.equal(receipt?.exitCode, undefined);
-      assert.match(receipt?.stderr ?? "", /outcome is unknown.*do not automatically retry/);
+      assert.match(receipt?.stderr ?? "", /결과를 알 수 없어요.*자동으로 다시 시도하지 마세요/);
       assert.equal(f.calls.setup.filter((call) => call.command.includes("scrot")).length, 1);
       assert.equal(
         result.some((content) => content.type === "image"),
@@ -1216,7 +1233,7 @@ test("desktop command cannot bypass an interrupted receipt after lease validatio
             status: "interrupted",
             completedAt: new Date().toISOString(),
             stderr:
-              "Execution was interrupted. Its outcome is unknown; inspect files before running it again.",
+              "실행이 중단됐어요. 결과를 알 수 없으니 다시 실행하기 전에 파일을 확인해 주세요.",
           },
         );
       }

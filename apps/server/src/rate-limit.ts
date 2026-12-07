@@ -84,7 +84,7 @@ export function rateLimit(
       connectionAddress: getAddress(c),
     });
     if (!store.take(key, Date.now()))
-      throw new AppError("Too many requests. Try again in a minute.", 429);
+      throw new AppError("요청이 너무 많아요. 1분 뒤에 다시 시도해 주세요.", 429);
     await next();
   };
 }

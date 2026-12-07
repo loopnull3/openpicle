@@ -1,9 +1,20 @@
 import { Platform } from "react-native";
 import { readApiPayload } from "./api-response";
 
+/**
+ * EXPO_PUBLIC_API_URL=origin (the self-hosted web build) means "the address this page was
+ * opened from": the gateway serves the app and /api on one origin, so one build works on
+ * any domain or LAN address.
+ */
+const configuredApiUrl = process.env.EXPO_PUBLIC_API_URL;
 export const API_URL = (
-  process.env.EXPO_PUBLIC_API_URL ||
-  (Platform.OS === "android" ? "http://10.0.2.2:8787" : "http://localhost:8787")
+  configuredApiUrl === "origin" && Platform.OS === "web" && typeof window !== "undefined"
+    ? window.location.origin
+    : configuredApiUrl && configuredApiUrl !== "origin"
+      ? configuredApiUrl
+      : Platform.OS === "android"
+        ? "http://10.0.2.2:8787"
+        : "http://localhost:8787"
 ).replace(/\/$/, "");
 
 export class FuseApi {

@@ -43,28 +43,28 @@ import { Button, Card, colors, ErrorNotice, Field, IconButton, Mascot, s } from 
 import { type Detail, useWorkspace, WorkspaceContext } from "./src/workspace";
 
 const nav: { id: Section; label: string; icon: LucideIcon }[] = [
-  { id: "chat", label: "Chat", icon: MessageCircle },
-  { id: "activity", label: "Activity", icon: PanelsTopLeft },
-  { id: "ideas", label: "Ideas", icon: Lightbulb },
-  { id: "goals", label: "Goals", icon: SquareCheck },
-  { id: "apps", label: "Apps", icon: Shapes },
+  { id: "chat", label: "대화", icon: MessageCircle },
+  { id: "activity", label: "활동", icon: PanelsTopLeft },
+  { id: "ideas", label: "아이디어", icon: Lightbulb },
+  { id: "goals", label: "목표", icon: SquareCheck },
+  { id: "apps", label: "앱", icon: Shapes },
 ];
 const titles: Partial<Record<Section, { title: string; subtitle: string }>> = {
-  activity: { title: "Activity", subtitle: "Plans, progress, decisions and results." },
-  ideas: { title: "Ideas", subtitle: "Useful next steps, grounded in your world." },
+  activity: { title: "활동", subtitle: "계획과 진행 상황, 결정과 결과를 모아 봐요." },
+  ideas: { title: "아이디어", subtitle: "내 일상에 꼭 맞는 다음 할 일." },
   goals: {
-    title: "Goals",
-    subtitle: "Longer-term goals and things to keep an eye on.",
+    title: "목표",
+    subtitle: "길게 가져갈 목표와 지켜봐야 할 것들.",
   },
   apps: {
-    title: "Apps",
-    subtitle: "Connections, capabilities and what your agent remembers.",
+    title: "앱",
+    subtitle: "연결된 앱, 할 수 있는 일, 에이전트의 기억.",
   },
-  connections: { title: "Apps", subtitle: "Connections and capabilities." },
-  mail: { title: "Mail", subtitle: "The conversations behind your work." },
-  calendar: { title: "Calendar", subtitle: "Time for what matters." },
-  browser: { title: "Browser", subtitle: "Your connected browsing sessions." },
-  files: { title: "Files", subtitle: "Documents, forms and filled copies." },
+  connections: { title: "앱", subtitle: "연결된 앱과 할 수 있는 일." },
+  mail: { title: "메일", subtitle: "내 일과 연결된 메일 대화." },
+  calendar: { title: "캘린더", subtitle: "중요한 일에 쓰는 시간." },
+  browser: { title: "브라우저", subtitle: "연결된 브라우저 세션." },
+  files: { title: "파일", subtitle: "문서와 양식, 작성한 사본." },
 };
 export default function App() {
   const [token, setToken] = useState("");
@@ -111,27 +111,29 @@ export default function App() {
             <Text
               style={{ fontSize: 32, color: colors.text, letterSpacing: -1, fontWeight: "500" }}
             >
-              Welcome to OpenFuse.
+              오이에 오신 걸 환영해요.
             </Text>
-            <Text style={[s.muted, { textAlign: "center" }]}>A little room for your day.</Text>
+            <Text style={[s.muted, { textAlign: "center" }]}>
+              하루에 작은 여유를 더해 드릴게요.
+            </Text>
             {busy ? (
               <ActivityIndicator color={colors.blueDark} />
             ) : (
               <Card style={{ width: "100%" }}>
                 <ErrorNotice error={error} />
                 <Field
-                  label="Workspace access key"
+                  label="작업 공간 접근 키"
                   value={accessKey}
                   onChangeText={setAccessKey}
                   secureTextEntry
-                  placeholder="Required for a live workspace"
+                  placeholder="실제 작업 공간에 들어갈 때 필요해요"
                 />
                 <Button primary onPress={() => void connect(accessKey || undefined)}>
-                  Open workspace
+                  작업 공간 열기
                 </Button>
                 <Text style={[s.small, { marginTop: 15 }]}>
-                  Local workspaces open without a key. Make sure your OpenFuse server is running at{" "}
-                  {API_URL}.
+                  로컬 작업 공간은 키 없이 열려요. 오이 서버가 {API_URL}에서 실행 중인지 확인해
+                  주세요.
                 </Text>
               </Card>
             )}
@@ -196,13 +198,13 @@ function WorkspaceApp({ token }: { token: string }) {
           <>
             <ErrorNotice error={error} />
             <Button onPress={() => void refresh().catch((e) => setError(String(e)))}>
-              Try again
+              다시 시도
             </Button>
           </>
         ) : (
           <>
             <ActivityIndicator color={colors.blueDark} />
-            <Text style={s.muted}>Opening your workspace…</Text>
+            <Text style={s.muted}>작업 공간을 여는 중…</Text>
           </>
         )}
       </SafeAreaView>
@@ -261,16 +263,16 @@ function WorkspaceShell({
     data?.tasks.find(
       (task) => task.status === "waiting_approval" || task.status === "waiting_input",
     ) || data?.tasks.find((task) => task.status === "running");
-  const agentName = data?.identity.name || "OpenFuse";
+  const agentName = data?.identity.name || "오이";
   const status = activeTask
     ? activeTask.status === "waiting_approval"
-      ? `Ready to review · ${activeTask.title}`
+      ? `검토해 주세요 · ${activeTask.title}`
       : activeTask.status === "waiting_input"
-        ? `Needs your input · ${activeTask.title}`
+        ? `답변이 필요해요 · ${activeTask.title}`
         : activeTask.plan.find((step) => step.status === "running")?.title || activeTask.title
     : data?.tasks.some((task) => task.status === "queued")
-      ? "Picking up your next task…"
-      : "Here when you need me";
+      ? "다음 작업을 시작하는 중…"
+      : "필요할 때 언제든 불러 주세요";
   const title = titles[section] || titles.apps;
   const Screen =
     section === "mail"
@@ -304,14 +306,14 @@ function WorkspaceShell({
             <View style={{ position: "absolute", left: 0, top: 16 }}>
               <IconButton
                 icon={Menu}
-                label="Open conversations and menu"
+                label="대화 목록과 메뉴 열기"
                 onPress={() => setThreadsOpen(true)}
               />
             </View>
             <View pointerEvents="box-none" style={{ alignItems: "center", gap: 1 }}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Open ${agentName} activity and approvals`}
+                accessibilityLabel={`${agentName} 활동과 승인 요청 열기`}
                 onPress={() => navigate("activity")}
                 style={({ pressed }) => ({
                   alignItems: "center",
@@ -342,7 +344,7 @@ function WorkspaceShell({
             <View style={{ position: "absolute", right: 0, top: 16 }}>
               <IconButton
                 icon={Bell}
-                label={`Notifications, ${pending} unread or pending`}
+                label={`알림, 확인하지 않은 항목 ${pending}개`}
                 onPress={() => open({ type: "notifications" })}
               />
               {pending > 0 && (
@@ -375,7 +377,7 @@ function WorkspaceShell({
                     style={{ alignSelf: "flex-start", marginBottom: 18 }}
                     onPress={() => navigate("apps")}
                   >
-                    Back to Apps
+                    앱으로 돌아가기
                   </Button>
                 )}
                 <Text style={[s.title, { fontSize: 25, marginBottom: 22 }]}>{title?.title}</Text>
@@ -395,13 +397,13 @@ function WorkspaceShell({
                 <>
                   <ErrorNotice error={threadsError} />
                   {threadsError ? (
-                    <Button onPress={retryThreads}>Retry main chat</Button>
+                    <Button onPress={retryThreads}>메인 대화 다시 불러오기</Button>
                   ) : threadsLoading ? (
                     <ActivityIndicator color={colors.blueDark} />
                   ) : null}
                   {!threadsLoading && selection.id !== mainId && (
                     <Text style={[s.small, { textAlign: "center", marginBottom: 8 }]}>
-                      Side chat
+                      곁가지 대화
                     </Text>
                   )}
                   {visited.map((thread) => (
@@ -493,7 +495,7 @@ function WorkspaceShell({
               <Text style={{ color: "#FFF", fontSize: 13, flexShrink: 1 }}>{toast}</Text>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Dismiss notification"
+                accessibilityLabel="알림 닫기"
                 onPress={clearToast}
               >
                 <X size={16} color="#FFF" />

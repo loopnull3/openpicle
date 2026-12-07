@@ -97,13 +97,13 @@ export function DesktopToolCard({
           <Monitor size={21} color={colors.blueDark} />
         </View>
         <View style={{ flex: 1, gap: 1 }}>
-          <Text style={[s.text, { fontWeight: "600" }]}>Desktop</Text>
+          <Text style={[s.text, { fontWeight: "600" }]}>데스크톱</Text>
           <Text numberOfLines={1} style={[s.small, { fontSize: 12 }]}>
             {loading
-              ? "Using the desktop…"
+              ? "데스크톱 사용 중…"
               : value?.error
-                ? "The desktop step failed"
-                : (value?.action ?? "Desktop step")}
+                ? "데스크톱 작업에 실패했어요"
+                : (value?.action ?? "데스크톱 작업")}
           </Text>
         </View>
         {loading && <ActivityIndicator size="small" color={colors.blueDark} />}
@@ -112,10 +112,10 @@ export function DesktopToolCard({
       {latest && snapshot && !running ? (
         <View style={{ backgroundColor: "#FAFAFB", borderRadius: 12, padding: 16, gap: 10 }}>
           <Text style={s.small}>
-            The computer is offline. Start it to see the desktop; apps that were open are closed.
+            컴퓨터가 꺼져 있어요. 켜면 데스크톱을 볼 수 있어요. 전에 열려 있던 앱은 닫혀 있어요.
           </Text>
           <Button small icon={Play} disabled={starting} onPress={() => void start()}>
-            {starting ? "Starting…" : "Start computer"}
+            {starting ? "켜는 중…" : "컴퓨터 켜기"}
           </Button>
         </View>
       ) : latest && running ? (
@@ -125,7 +125,7 @@ export function DesktopToolCard({
           <>
             {!!value?.receiptId && (
               <Image
-                accessibilityLabel="Latest desktop screenshot"
+                accessibilityLabel="최근 데스크톱 스크린샷"
                 source={{
                   uri: api.url(`/api/computer/desktop/screenshot?receipt=${value.receiptId}`),
                   headers: { Authorization: `Bearer ${api.token}` },
@@ -146,7 +146,7 @@ export function DesktopToolCard({
           open({ type: "computer" });
         }}
       >
-        Open in Desktop tab
+        데스크톱 탭에서 열기
       </Button>
     </Card>
   );

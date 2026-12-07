@@ -69,8 +69,21 @@ export interface DesktopBox {
   /** Push the idle timeout out. Fails on a paused box instead of resuming it. */
   keepAlive(timeoutMs: number): Promise<void>;
 }
-/** The slice of the E2B Desktop SDK this provider uses; tests replace it with a fake. */
+/** Error classes `run` maps to results. E2B uses its SDK's; the Ubuntu driver its own. */
+export interface DesktopErrors {
+  CommandExitError: abstract new (...args: never[]) => { exitCode: number };
+  InvalidArgumentError: abstract new (...args: never[]) => Error;
+  TimeoutError: abstract new (...args: never[]) => Error;
+}
+/** The slice of the E2B Desktop SDK this provider uses; tests replace it with a fake.
+ * The self-hosted Ubuntu provider implements the same contract with local Docker. */
 export interface DesktopDriver {
+  /** Errors thrown by `run` handles; defaults to the E2B SDK's classes. */
+  errors?: () => Promise<DesktopErrors>;
+  /** Shown when a provider call fails. */
+  failure?: string;
+  /** Whether `inspect` accepts this sandbox's template (image) name. */
+  matchesTemplate?: (info: DesktopInfo, template: string) => boolean;
   list(metadata: Record<string, string>): Promise<string[]>;
   info(sandboxId: string): Promise<DesktopInfo>;
   create(template: string, metadata: Record<string, string>): Promise<string>;
@@ -153,7 +166,7 @@ export function e2bDesktopDriver(config: Config, load = sdk): DesktopDriver {
           // stream this process did not start, or a half-started one, is restarted.
           // The SDK refuses to start while any x11vnc runs.
           if (up !== 0 && (await setup(streamStop, user)) !== 0)
-            throw new Error("Previous desktop stream did not stop");
+            throw new Error("이전 데스크톱 화면 스트림이 멈추지 않았어요");
           await box.stream.start({ requireAuth: true });
           const url = box.stream.getUrl({ authKey: box.stream.getAuthKey() });
           await setup(`printf %s ${streamTag(url)} > ${streamTagFile}`, user);
@@ -164,11 +177,11 @@ export function e2bDesktopDriver(config: Config, load = sdk): DesktopDriver {
   };
 }
 
-const stopped = () => new AppError("Start the computer before using its terminal or files", 409);
+const stopped = () => new AppError("터미널이나 파일을 쓰려면 먼저 컴퓨터를 켜 주세요", 409);
 
 // Marks which URL the running stream belongs to, so a URL cached by this process is
 // never returned after another process restarted the stream with a new password.
-const streamTagFile = "/tmp/openfuse-stream";
+const streamTagFile = "/tmp/oi-stream";
 const streamTag = (url: string) => createHash("sha256").update(url).digest("hex").slice(0, 16);
 const streamState = (tag: string) =>
   [
@@ -208,13 +221,13 @@ export function desktopCommand(
     "s=$?",
     "kill $w 2>/dev/null",
     // Sent first: the server's output cap is shared, and stdout alone can fill it.
-    `[ -e "$o/big" ] && printf 'Output exceeded the limit; the command was stopped.\\n' >&3`,
+    `[ -e "$o/big" ] && printf '출력이 한도를 넘어서 명령을 멈췄어요.\\n' >&3`,
     `head -c ${limit + 1} "$o/out"`,
     `head -c ${limit + 1} "$o/err" >&3`,
     'rm -rf "$o"',
     "exit $s",
   ].join("\n");
-  return `/bin/bash --noprofile --norc -c ${quote(script)} openfuse ${quote(command)}`;
+  return `/bin/bash --noprofile --norc -c ${quote(script)} oi ${quote(command)}`;
 }
 
 // One GUI action, shaped like Anthropic's computer-use tool. Coordinates are native
@@ -300,8 +313,18 @@ export function desktopInput(action: DesktopAction) {
       return `xdotool ${at}click 3`;
     case "mouse_move":
       return `xdotool ${at.trim()}`;
-    case "type":
-      return `xdotool type --delay 12 -- ${quote(action.text ?? "")}`;
+    case "type": {
+      // xdotool types a character missing from the keymap (Hangul, for example) by remapping
+      // a spare keycode; at 12 ms the app can read the next mapping and garble the text. Such
+      // runs go at 40 ms (1000 characters stay inside the 45-second action limit).
+      const text = action.text ?? "";
+      const runs = text.match(/[ -~\t\n\r]+|[^ -~\t\n\r]+/g) ?? [text];
+      return runs
+        .map(
+          (run) => `xdotool type --delay ${/^[ -~\t\n\r]*$/.test(run) ? 12 : 40} -- ${quote(run)}`,
+        )
+        .join(" && ");
+    }
     case "key":
       return `xdotool key -- ${(action.text ?? "").trim().split(/\s+/).map(quote).join(" ")}`;
     case "scroll": {
@@ -314,7 +337,7 @@ export function desktopInput(action: DesktopAction) {
 }
 
 // One fixed path: actions on a computer are serialized by the service's lease.
-const screenshotFile = "/tmp/openfuse-screenshot.jpg";
+const screenshotFile = "/tmp/oi-screenshot.jpg";
 // A VNC viewer that loses focus mid-shortcut (e.g. Alt+Tab in the user's browser)
 // leaves that modifier held, and every later click, key and wheel event then becomes
 // a shortcut. Input actions release all modifiers first.
@@ -332,12 +355,18 @@ const actionScript = (input: string | undefined) =>
 
 // Starts Xvfb and Xfce when they are not running. A filesystem-only resume
 // cold-boots the VM, which drops both and the DISPLAY set at creation.
+// A lock keeps two concurrent starts (for example a viewer and the agent) from each seeing
+// no session and starting a second Xfce, whose window manager then fails. Children close
+// the lock descriptor so it is released when this script exits.
 const sessionScript = [
+  "exec 9>/tmp/oi-session.lock && flock -w 30 9",
   "pgrep -x xfce4-session >/dev/null && exit 0",
+  // A stopped container keeps /tmp, and Xvfb refuses a display whose lock file survived.
+  `pgrep -x Xvfb >/dev/null || rm -f /tmp/.X${display.slice(1)}-lock /tmp/.X11-unix/X${display.slice(1)} 2>/dev/null`,
   // Braces keep `&` on the app alone; a backgrounded `a || b` subshell would hold the output pipe.
-  `pgrep -x Xvfb >/dev/null || { setsid Xvfb ${display} -ac -screen 0 ${resolution.join("x")}x24 -retro -dpi 96 -nolisten tcp -nolisten unix </dev/null >/dev/null 2>&1 & }`,
+  `pgrep -x Xvfb >/dev/null || { setsid Xvfb ${display} -ac -screen 0 ${resolution.join("x")}x24 -retro -dpi 96 -nolisten tcp -nolisten unix </dev/null >/dev/null 2>&1 9>&- & }`,
   `for i in $(seq 50); do xdpyinfo -display ${display} >/dev/null 2>&1 && break; sleep 0.2; done`,
-  "setsid startxfce4 </dev/null >/dev/null 2>&1 &",
+  "setsid startxfce4 </dev/null >/dev/null 2>&1 9>&- &",
   "for i in $(seq 100); do pgrep -x xfce4-session >/dev/null && pgrep -x xfdesktop >/dev/null && exit 0; sleep 0.3; done",
   "exit 1",
 ].join("\n");
@@ -366,12 +395,24 @@ export class E2BDesktopComputer {
   private readonly connecting = new Map<string, Promise<Handle>>();
   constructor(
     private readonly config: Config,
-    private readonly driver: DesktopDriver = e2bDesktopDriver(config),
+    private readonly driver: DesktopDriver & {
+      views?: { resolve(token: string): { host: string; port: number } | undefined };
+    } = e2bDesktopDriver(config),
   ) {}
+  /** Where a self-hosted desktop viewer token points; E2B streams have no local views. */
+  view(token: string) {
+    return this.driver.views?.resolve(token);
+  }
   template() {
+    if (this.config.computerProvider === "ubuntu") {
+      const image = this.config.computerImage ?? "oi-ubuntu:local";
+      if (!/^[a-zA-Z0-9][a-zA-Z0-9._/:@-]{0,250}$/.test(image))
+        throw new AppError("COMPUTER_IMAGE 값이 올바르지 않아요", 503);
+      return image;
+    }
     const template = this.config.computerE2bTemplate ?? "desktop";
     if (!/^[a-z0-9][a-z0-9_./-]{0,250}$/.test(template))
-      throw new AppError("COMPUTER_E2B_TEMPLATE is invalid", 503);
+      throw new AppError("COMPUTER_E2B_TEMPLATE 값이 올바르지 않아요", 503);
     return template;
   }
   private async control<T>(work: () => Promise<T>) {
@@ -380,7 +421,8 @@ export class E2BDesktopComputer {
     } catch (error) {
       if (error instanceof AppError) throw error;
       throw new AppError(
-        "E2B desktop operation failed. Check E2B_API_KEY and COMPUTER_E2B_TEMPLATE.",
+        this.driver.failure ??
+          "E2B 데스크톱 작업에 실패했어요. E2B_API_KEY와 COMPUTER_E2B_TEMPLATE을 확인해 주세요.",
         503,
       );
     }
@@ -391,10 +433,7 @@ export class E2BDesktopComputer {
     const ids = await this.control(() => this.driver.list(labels));
     if (!ids.length) return undefined;
     const refuse = () =>
-      new AppError(
-        "Computer ownership or isolation does not match this deployment; refusing to attach",
-        409,
-      );
+      new AppError("컴퓨터의 소유자나 격리 설정이 이 서버와 맞지 않아서 연결하지 않았어요", 409);
     if (ids.length > 1) throw refuse();
     const info = await this.control(() => this.driver.info(ids[0]));
     const template = this.template();
@@ -403,11 +442,11 @@ export class E2BDesktopComputer {
       Object.entries(b).every(([key, value]) => a[key] === value);
     if (
       !same(info.metadata, labels) ||
-      !(
-        info.name === template ||
-        info.templateId === template ||
-        (!!info.name && template.endsWith(`/${info.name}`))
-      ) ||
+      !(this.driver.matchesTemplate
+        ? this.driver.matchesTemplate(info, template)
+        : info.name === template ||
+          info.templateId === template ||
+          (!!info.name && template.endsWith(`/${info.name}`))) ||
       info.lifecycle?.onTimeout !== "pause" ||
       info.lifecycle.autoResume
     )
@@ -447,10 +486,10 @@ export class E2BDesktopComputer {
           "root",
         )) !== 0
       )
-        throw new AppError("Computer workspace could not be prepared", 503);
+        throw new AppError("작업 공간을 준비하지 못했어요", 503);
       await box.writeRootFile(scriptPath, script);
       if ((await box.setup(sessionScript, user)) !== 0)
-        throw new AppError("Computer desktop session did not start", 503);
+        throw new AppError("데스크톱 세션이 시작되지 않았어요", 503);
     });
   }
   async stop(labels: Record<string, string>) {
@@ -503,10 +542,7 @@ export class E2BDesktopComputer {
     const box = await this.control(() => this.driver.connect(id, this.awake(info, keepMs)));
     if ((await this.control(() => box.setup("pgrep -x xfce4-session >/dev/null", user))) !== 0) {
       this.forget(id);
-      throw new AppError(
-        "The desktop session is unavailable. Start the computer to restore it.",
-        409,
-      );
+      throw new AppError("데스크톱 세션을 쓸 수 없어요. 컴퓨터를 켜서 다시 연결해 주세요.", 409);
     }
     const handle: Handle = { box };
     this.handles.set(id, handle);
@@ -552,14 +588,14 @@ export class E2BDesktopComputer {
       }
     }
     const warning = uncertain
-      ? "The desktop input outcome is unknown: it may already have been performed. Inspect a fresh screenshot before repeating the action; do not automatically retry it."
+      ? "데스크톱 입력 결과를 알 수 없어요. 이미 실행됐을 수도 있어요. 같은 동작을 반복하기 전에 새 스크린샷을 확인하고, 자동으로 다시 시도하지 마세요."
       : undefined;
     const screen = { mimeType: "image/jpeg" as const, width: resolution[0], height: resolution[1] };
     try {
       const code = await this.control(() =>
         box.setup(actionScript(input ? "sleep 0.5" : undefined), user),
       );
-      if (code !== 0) throw new AppError("The desktop screenshot failed", 502);
+      if (code !== 0) throw new AppError("데스크톱 스크린샷을 찍지 못했어요", 502);
       const image = await this.control(() => box.readFile(screenshotFile));
       return { ...screen, image, uncertain, warning };
     } catch (error) {
@@ -570,7 +606,7 @@ export class E2BDesktopComputer {
         uncertain,
         warning:
           warning ??
-          "Action performed; the screenshot could not be taken. Take a screenshot before retrying the action.",
+          "동작은 실행했지만 스크린샷을 찍지 못했어요. 다시 시도하기 전에 스크린샷을 찍어 주세요.",
       };
     }
   }
@@ -604,15 +640,16 @@ export class E2BDesktopComputer {
         void handle?.kill().catch(() => {});
       }
     };
-    const { CommandExitError, InvalidArgumentError, TimeoutError } = await sdk();
+    const { CommandExitError, InvalidArgumentError, TimeoutError } = await (
+      this.driver.errors ?? sdk
+    )();
     let box: DesktopBox;
     try {
       ({ box } = await this.attach(labels, idleMs, undefined, options.verified));
     } catch (error) {
       if (options.propagateAttachError) throw error;
       // Nothing started, so this is a plain failure and the box keeps running.
-      result.stderr =
-        error instanceof AppError ? error.message : "The computer could not be reached.";
+      result.stderr = error instanceof AppError ? error.message : "컴퓨터에 연결하지 못했어요.";
       return result;
     }
     const abort = () => {
@@ -638,7 +675,7 @@ export class E2BDesktopComputer {
         if (error instanceof InvalidArgumentError) {
           // A missing working directory is rejected before the command starts.
           result.exitCode = 126;
-          output.stderr("The working directory does not exist.");
+          output.stderr("작업 폴더가 없어요.");
           return finish();
         }
         throw error;
@@ -663,7 +700,7 @@ export class E2BDesktopComputer {
       options.signal?.removeEventListener("abort", abort);
     }
     finish();
-    if (overflowed) result.stderr += "\nOutput exceeded the limit; the command was stopped.";
+    if (overflowed) result.stderr += "\n출력이 한도를 넘어서 명령을 멈췄어요.";
     return result;
   }
 }

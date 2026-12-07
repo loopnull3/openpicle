@@ -100,7 +100,8 @@ export function retryChoiceAvailable(
 }
 
 export function selectionText(panel: JevPanel, optionId: string): string {
-  if (!panel.options.some((option) => option.id === optionId)) throw new Error("Unknown choice");
+  if (!panel.options.some((option) => option.id === optionId))
+    throw new Error("알 수 없는 선택이에요");
   return encodeJevAction({
     panelId: panel.id,
     threadId: panel.threadId,
@@ -148,11 +149,11 @@ function panelForAction(messages: readonly unknown[], action: JevAction): JevPan
 export function displayJevUserMessage(text: string, precedingMessages: readonly unknown[]): string {
   if (jevActionPrefixOf(text) === undefined) return text;
   const action = actionFromText(text);
-  if (!action) return "Choice unavailable";
+  if (!action) return "선택을 불러올 수 없어요";
   const option = panelForAction(precedingMessages, action)?.options.find(
     (candidate) => candidate.id === action.optionId,
   );
-  return option ? `Selected: ${option.label}` : "Choice unavailable";
+  return option ? `선택: ${option.label}` : "선택을 불러올 수 없어요";
 }
 
 export function confirmedJevSelection(

@@ -1,23 +1,24 @@
-# OpenFuse documentation
+# 오이 문서
 
-## Watch OpenFuse
+## 시작하기
 
-[Recording notes and reproduction](DEMO.md)
+- [소개와 빠른 시작](../README.md)
+- [자체 호스팅 (docker compose)](SELF-HOSTING.md)
+- [에이전트의 컴퓨터: 우분투 데스크톱, 터미널, 파일](COMPUTER.md)
+- [MCP 연결](MCP.md)
+- [한국 서비스 연결: 정부24, 공공데이터, 네이버, 카카오, 전자공시 …](KOREA.md)
+- [기능 목록](FEATURES.md)
+- [모바일 앱(iOS / Android / 웹) 설정](../apps/mobile/README.md)
+- [브라우저 작업자와 네트워크 경계](../apps/worker/README.md)
 
-The demos follow a request from chat to the agent's inline browser, then show how to take control of that session. The composer uses one control for sending and stopping a reply.
+## 참고 (원본 OpenFuse 문서, 영어)
 
-## Guides
+아래 문서는 원본 프로젝트에서 가져온 영어 참고 자료입니다. 제품 이름만 오이로 바꿨어요.
 
-- [Quick start and architecture](../README.md)
-- [Native iOS / Android / web setup](../apps/mobile/README.md)
-- [Browser worker, API, persistence, and network boundary](../apps/worker/README.md)
-- [Linux computer, terminal, and workspace files](COMPUTER.md)
 - [CopilotKit Rich Threads](RICH-THREADS.md)
-- [Interaction design and conversation behavior](EXPERIENCE.md)
-- [OpenBot integration contract](OPENBOT-INTEGRATION.md)
-- [Feature inventory](FEATURES.md)
-- [Verification and limitations](VERIFICATION.md)
-- [Demo reproduction](DEMO.md)
-- [Roadmap](../ROADMAP.md)
-- [Contributing](../CONTRIBUTING.md)
-- [Security](../SECURITY.md)
+- [원격 측정(텔레메트리)](TELEMETRY.md)
+- [대화 동작과 상호작용 설계](EXPERIENCE.md)
+- [OpenBot 연동 계약](OPENBOT-INTEGRATION.md)
+- [검증과 한계](VERIFICATION.md)
+- [데모 재현](DEMO.md)
+- [로드맵](../ROADMAP.md) · [기여](../CONTRIBUTING.md) · [보안](../SECURITY.md)

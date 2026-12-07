@@ -329,7 +329,7 @@ test("a resume during outcome publication is not paused again by the failure rec
       state: {
         ...task.state,
         failures: 5,
-        notice: { title: "Watch needs attention", body: "Page unavailable", key: "race-paused" },
+        notice: { title: "지켜보기를 확인해 주세요", body: "Page unavailable", key: "race-paused" },
       },
     },
   );

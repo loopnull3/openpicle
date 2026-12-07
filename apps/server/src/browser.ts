@@ -34,7 +34,7 @@ const BROWSER_SESSION_ID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function assertSessionId(id: string): void {
-  if (!BROWSER_SESSION_ID.test(id)) throw new AppError("Browser session not found", 404);
+  if (!BROWSER_SESSION_ID.test(id)) throw new AppError("브라우저 세션을 찾을 수 없어요", 404);
 }
 
 export class BrowserService {
@@ -73,7 +73,7 @@ export class BrowserService {
   private async request(path: string, body?: unknown, signal?: AbortSignal) {
     signal?.throwIfAborted();
     if (!this.config.workerUrl || !this.config.workerToken)
-      throw new AppError("Browser worker is not configured. Start it using the setup guide.", 503);
+      throw new AppError("브라우저 워커가 설정되지 않았어요. 설치 안내에 따라 실행해 주세요.", 503);
     let response: Response;
     try {
       response = await fetch(`${this.config.workerUrl}${path}`, {
@@ -90,7 +90,7 @@ export class BrowserService {
     } catch {
       signal?.throwIfAborted();
       throw new AppError(
-        "Browser worker is unavailable. Check that its container is running.",
+        "브라우저 워커에 연결할 수 없어요. 워커 컨테이너가 실행 중인지 확인해 주세요.",
         503,
       );
     }
@@ -99,7 +99,7 @@ export class BrowserService {
       throw new AppError(
         typeof payload?.error?.message === "string"
           ? payload.error.message
-          : "Browser request failed",
+          : "브라우저 요청에 실패했어요",
         502,
       );
     }
@@ -108,7 +108,7 @@ export class BrowserService {
   async get(owner: string, id: string) {
     assertSessionId(id);
     const value = await this.db.get<BrowserSession>(owner, "browsers", id);
-    if (!value) throw new AppError("Browser session not found", 404);
+    if (!value) throw new AppError("브라우저 세션을 찾을 수 없어요", 404);
     return value;
   }
   decorate(owner: string, session: BrowserSession) {
@@ -121,7 +121,7 @@ export class BrowserService {
   private async save(owner: string, payload: unknown, expectedId: string) {
     const session = sessionSchema.parse(payload);
     if (session.id !== expectedId)
-      throw new AppError("Browser worker returned a different session", 502);
+      throw new AppError("브라우저 워커가 다른 세션을 돌려줬어요", 502);
     await this.db.put(owner, "browsers", session);
     return this.decorate(owner, session);
   }
@@ -131,7 +131,7 @@ export class BrowserService {
     await this.db.put(owner, "browsers", {
       id,
       url,
-      title: "New browser session",
+      title: "새 브라우저 세션",
       status: "idle",
       updatedAt: new Date().toISOString(),
     });
@@ -202,12 +202,12 @@ export class BrowserService {
         sessionId: randomUUID(),
       })) ??
       (await this.db.get<ChatBrowser>(owner, "chat-browsers", threadId));
-    if (!association) throw new AppError("Could not reserve the chat browser session", 500);
+    if (!association) throw new AppError("대화에 쓸 브라우저 세션을 준비하지 못했어요", 500);
     const id = association.sessionId;
     await this.db.insertIfAbsent(owner, "browsers", {
       id,
       url,
-      title: "New browser session",
+      title: "새 브라우저 세션",
       status: "idle",
       updatedAt: new Date().toISOString(),
     });
@@ -241,7 +241,7 @@ export class BrowserService {
   }
   async input(owner: string, id: string, value: unknown) {
     if (!value || typeof value !== "object" || Array.isArray(value))
-      throw new AppError("A JSON object is required for browser input", 422);
+      throw new AppError("브라우저 입력은 JSON 객체로 보내 주세요", 422);
     return this.serial(id, async () => {
       await this.get(owner, id);
       return this.save(

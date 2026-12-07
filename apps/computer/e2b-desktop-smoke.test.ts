@@ -151,7 +151,7 @@ test("real E2B desktop runs commands, opens GUI apps, streams, acts, persists fi
     assert.equal((await fetch(current.url)).status, 200);
     // A runaway writer is stopped before its temporary output fills the disk.
     const runaway = await post("/commands", { command: "yes" });
-    assert.match(runaway.stderr, /Output exceeded the limit/);
+    assert.match(runaway.stderr, /출력이 한도를 넘어서 명령을 멈췄어요/);
     assert.equal(runaway.truncated, true);
     const pdf = await PDFDocument.create();
     pdf.addPage();

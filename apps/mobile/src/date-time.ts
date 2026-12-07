@@ -2,16 +2,19 @@ import { localDateTime } from "../../../packages/domain/src/date-time.ts";
 
 export { localDateTime };
 
+/** A wall-clock time skipped by a daylight-saving transition in the selected zone. */
+class MissingLocalTimeError extends Error {}
+
 /** Resolve a local wall-clock time, rejecting gaps at daylight-saving transitions. */
 export function zonedInstant(date: string, time: string, timeZone: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time))
-    throw new Error("Enter a complete date and time.");
+    throw new Error("날짜와 시간을 모두 입력해 주세요.");
   const desired = Date.parse(`${date}T${time}:00Z`);
   if (
     !Number.isFinite(desired) ||
     new Date(desired).toISOString().slice(0, 16) !== `${date}T${time}`
   )
-    throw new Error("Choose a valid date and time.");
+    throw new Error("올바른 날짜와 시간을 선택해 주세요.");
   let candidate = desired;
   for (let pass = 0; pass < 4; pass++) {
     const local = localDateTime(new Date(candidate).toISOString(), timeZone);
@@ -20,7 +23,7 @@ export function zonedInstant(date: string, time: string, timeZone: string): stri
     if (delta === 0) return new Date(candidate).toISOString();
     candidate += delta;
   }
-  throw new Error("This time does not exist in the selected time zone. Choose another time.");
+  throw new MissingLocalTimeError("선택한 시간대에는 없는 시간이에요. 다른 시간을 선택해 주세요.");
 }
 
 /**
@@ -33,7 +36,7 @@ export function startOfZonedDay(date: string, timeZone: string): string {
   try {
     return zonedInstant(date, "00:00", timeZone);
   } catch (error) {
-    if (!(error instanceof Error) || !error.message.includes("does not exist")) throw error;
+    if (!(error instanceof MissingLocalTimeError)) throw error;
   }
   for (let minutes = 1; minutes < 24 * 60; minutes++) {
     const time = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
@@ -43,7 +46,7 @@ export function startOfZonedDay(date: string, timeZone: string): string {
       // Still inside the gap; keep walking toward the first existing time.
     }
   }
-  throw new Error("This day has no existing local time in the selected time zone.");
+  throw new Error("선택한 시간대에서는 이 날짜에 존재하는 시간이 없어요.");
 }
 
 /** Only fully serialized instants may reset a date editor's local text. */

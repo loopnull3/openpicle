@@ -1,258 +1,121 @@
 <div align="center">
 
-# OpenFuse
+# 오이 (Oi)
 
-**A personal agent with a browser, terminal, files, and work that keeps going. Compatible with any agent harness.**
+**내 서버에서 돌아가는 한국어 개인 에이전트.**
+**진짜 우분투 컴퓨터를 직접 조작하고, MCP로 거의 모든 서비스에 연결되며, 정부24·공공데이터·네이버·카카오·전자공시까지 바로 씁니다.**
 
-[![Try OpenBot at open.bot](https://img.shields.io/badge/Try_OpenBot-open.bot_%E2%86%92-6E6AE0?style=for-the-badge&labelColor=3A3466)](https://open.bot)
-[![OpenBot on GitHub](https://img.shields.io/github/stars/CopilotKit/OpenBot?style=for-the-badge&logo=github&label=OpenBot%20on%20GitHub&labelColor=3A3466&color=6E6AE0)](https://github.com/CopilotKit/OpenBot)
-
-[![CI](https://github.com/CopilotKit/openfuse/actions/workflows/ci.yml/badge.svg)](https://github.com/CopilotKit/openfuse/actions/workflows/ci.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Now a skin in OpenBot](https://img.shields.io/badge/now%20a%20skin%20in-OpenBot-6430AB)](https://open.bot)
-![Status: no longer maintained](https://img.shields.io/badge/status-no%20longer%20maintained-lightgrey.svg)
-
-<a href="https://trendshift.io/repositories/254992?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-254992" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/254992/daily?language=TypeScript" alt="CopilotKit%2Fopenfuse | Trendshift" width="250" height="55"/></a>
-
-<a href="https://open.bot"><img src="assets/openfuse-now-in-openbot.png" alt="This is no longer maintained. We've merged OpenFuse into OpenBot as a skin. Get it at https://open.bot. The screenshot shows OpenBot with the OpenFuse skin, picked under Settings, Skin, OpenFuse." width="880"></a>
 
 </div>
 
-> [!IMPORTANT]
-> OpenFuse is no longer maintained. We've merged it into OpenBot as a skin. Get it at https://open.bot (code: https://github.com/CopilotKit/OpenBot)
+오이는 CopilotKit으로 만든 개인 에이전트 앱 [OpenFuse](https://github.com/CopilotKit/openfuse)(MIT)를 바탕으로,
+**자체 호스팅**, **한국어 우선**, **에이전트 전용 우분투 데스크톱**, **범용 MCP 연결**, **한국 공공·기업 서비스 연결**을 중심으로 다시 짠 버전입니다.
+결과를 부탁하면 오이가 계획을 세우고, 컴퓨터와 브라우저로 직접 일하고, 외부로 보내는 일은 앱에서 검토받은 뒤에만 합니다.
 
-<div align="center">
+## 무엇이 달라졌나
 
-**[Bringing OpenFuse to your company? Talk to us about OpenBot →](https://www.copilotkit.ai/talk-to-an-engineer?ref=openfuse_hero)**
-
-</div>
-
-## Use OpenFuse in OpenBot
-
-OpenFuse is now a skin in [OpenBot](https://open.bot), CopilotKit's open-source agent platform. Pick it there and you get OpenFuse's look, with everything OpenBot does underneath. OpenBot adds sign-in, per-Bot permissions and an audit trail, and the CopilotKit team maintains it.
-
-1. Get OpenBot at [open.bot](https://open.bot).
-2. In OpenBot, open **Settings** and pick **OpenFuse** under **Skin**.
-
-| If you want to | Go to |
+| 영역 | 오이 |
 | --- | --- |
-| Use OpenFuse | [open.bot](https://open.bot), then **Settings → Skin → OpenFuse** |
-| Read or build on the code | [CopilotKit/OpenBot](https://github.com/CopilotKit/OpenBot) |
-| Have us stand it up inside your company | [Talk to an engineer](https://www.copilotkit.ai/talk-to-an-engineer?ref=openfuse_readme_openbot) |
+| **에이전트의 컴퓨터** | 터미널만 있는 컨테이너가 아니라 **실제 Ubuntu 24.04 데스크톱**(Xfce, 한국어 로캘, 한글 입력 fcitx5, Firefox 한국어판, Asia/Seoul). 에이전트가 화면을 보고 마우스·키보드로 조작하고, 사용자는 앱의 "데스크톱" 탭에서 같은 화면을 실시간으로 보거나 **직접 조작**할 수 있어요. 내 Docker 엔진에서 돌아가며 외부 클라우드(E2B)가 필요 없어요. [→ 컴퓨터 문서](docs/COMPUTER.md) |
+| **MCP** | 명령으로 실행하는 서버(stdio: `npx`, `uvx` …), 원격 서버(Streamable HTTP·SSE), **OAuth 로그인 서버**(Notion, Linear, Sentry …)를 앱에서 추가. Claude Desktop·Cursor 설정 JSON을 그대로 붙여 넣어 가져오기. 서버별 "읽기 전용" 모드, 비밀 값 암호화 저장, 도구가 많으면 검색해서 호출. [→ MCP 문서](docs/MCP.md) |
+| **한국 서비스** | 정부24 공공서비스(보조금24) 검색·상세·지원 조건, 국세청 사업자 상태 조회, 기상청 초단기실황·단기예보, 에어코리아 미세먼지, 공휴일, 주식 시세, 네이버 검색·데이터랩, 카카오 장소·주소·좌표, 전자공시(DART) 기업·공시·재무, 한국은행 ECOS, 통계청 KOSIS, 국가법령정보, 도로명주소, 택배 조회, 업비트 시세, 서울 열린데이터, 수출입은행 환율. 키만 넣으면 에이전트가 바로 써요. [→ 한국 서비스 문서](docs/KOREA.md) |
+| **자체 호스팅** | `docker compose` 한 번으로 게이트웨이(HTTPS 자동)·웹 앱·API·브라우저·우분투 이미지·자체 검색(SearXNG)까지. 선택으로 Postgres, 로컬 LLM(Ollama). [→ 자체 호스팅 문서](docs/SELF-HOSTING.md) |
+| **한국어** | 앱 화면, 날짜·금액 표기, 에이전트 페르소나와 지시문, 오류 메시지, 문서가 한국어 기준. 사용자가 다른 언어로 쓰면 그 언어로 답해요. |
+| **CopilotKit** | 그대로 씁니다. CopilotKit 런타임 v2, AG-UI 스트리밍, React Native 헤드리스 훅, Intelligence 대화 저장(Rich Threads). |
 
-This repository is no longer maintained, and new work happens in OpenBot. The original README, with this repo's demos and setup, is kept below for reference.
+그 밖의 기능(대화, 위임 작업과 활동 기록, 목표·추적, 아이디어, PDF 서류 작성, 가계부 CSV, Gmail·캘린더 검토 후 실행, 기억)은 원래 앱 그대로이며 한국어로 옮겼습니다. [기능 목록](docs/FEATURES.md)
 
-<details>
-<summary><b>Original README, including setup (no longer maintained)</b></summary>
+## 빠른 시작 — 서버에 설치 (권장)
 
-Ask for an outcome. Follow the plan, review actions, and come back to the result.
-Built with CopilotKit React Native for iOS, Android, and web.
-
-> **Alpha, for self-hosting and building on.** Open-ended reasoning, live Google accounts, and CopilotKit Rich Threads require their own configuration. See [what is verified](docs/VERIFICATION.md) and the [roadmap](ROADMAP.md).
-
-## Demo
-
-On iPhone, ask OpenFuse to find interesting stories on Hacker News and summarize CopilotKit. On desktop, ask it to check the school-trip email, open the message, and research exhibits at Monterey Bay Aquarium. The agent shows email and browser results inline. **Take control** opens that same browser session when you need it.
-
-The send arrow becomes a stop square inside the input pill while the agent replies, then switches back. Stopping keeps your draft intact. See the [recording notes](docs/DEMO.md) for the model setup and reproduction steps.
-
-[Recording details and reproduction](docs/DEMO.md)
-
-The [Jev aquarium-trip demo](docs/demos/jev-generative-ui.md) walks through a fictional school email, clarification choices, sourced exhibit cards, hands-on preference refinement, and a confirmed selection.
-
-## What it is
-
-OpenFuse is a personal-agent application with an agent computer, visible work, and rich results. It runs its own server, task worker, and browser worker. You can inspect and change the source under the MIT license.
-
-The computer combines **persistent Chromium and an optional Linux workspace**. The agent can browse public pages, run commands in its own container, work with files, and move PDFs between the computer and the app. You can open its browser or terminal and continue the work. Graphical desktops and autonomous checkout remain future work.
-
-## Features
-
-| Surface | What runs in this alpha |
-| --- | --- |
-| **Chat** | CopilotKit headless chat with streamed AG-UI events, mailbox search and reading, send/stop in one input pill, a visible follow-up queue, retained drafts, delegated tasks, and inline email, browser, PDF, plan, and finance cards. |
-| **Agent computer** | Persistent browser profiles and takeover console; optional isolated Linux terminal, saved command receipts, editable workspace files, and PDF transfer. |
-| **Activity** | Durable task plans, progress, input requests, pause/resume/cancel/retry, approvals, and saved receipts. SQL leases recover interrupted work. |
-| **Ideas** | Suggestions with source evidence; edit, accept, or dismiss. Sent replies and completed matching work are excluded. |
-| **Goals & Tracking** | Goals and milestones; recurring public-page checks for changes, text availability, or USD price thresholds, with deduplicated alerts and failure backoff. |
-| **Documents** | Email attachment → PDF → requested form values → filled copy → reviewed reply → receipt. Native/web PDF viewing, paging, zoom, supported fields, and sharing. |
-| **Finance** | Import transaction CSV to create a spending summary with categories, transactions, and a savings-goal action. |
-| **Gmail & Calendar** | Google OAuth adapters, complete mail threads, drafts/attachments, calendar discovery, and reviewed event creation/update/deletion. Live credentials required. |
-| **Personal context** | Editable name, tone, avatar, and memories. Background-update preferences and durable in-app notifications. |
-| **Rich Threads** | CopilotKit Intelligence persistence in every mode, with a stable main conversation, side chats, renaming, archiving, restoring, and replay. A server-only project key is required. |
-
-The [feature inventory](docs/FEATURES.md) describes implemented capabilities and planned extensions. Health/bank/social connectors, device push, voice, generated executable tools, and automatic reservations/payments are on the [roadmap](ROADMAP.md).
-
-## Quick start
-
-**Requirements:** Node 24 LTS, pnpm 11.19.0, and a CopilotKit Intelligence project key. The local sample app needs no model, Google account, or Docker.
+필요한 것: Docker(Compose v2 포함)가 되는 리눅스 서버나 PC, 모델 API 키 또는 로컬 모델, CopilotKit Intelligence 프로젝트 키.
 
 ```sh
-git clone https://github.com/CopilotKit/openfuse.git openfuse
-cd openfuse
+git clone <이 저장소> oi && cd oi
+sh infra/oi-init.sh http://localhost:8080     # .env 생성 + 비밀 값 자동 생성
+#   다른 기기(휴대폰)에서 접속: sh infra/oi-init.sh http://192.168.0.10:8080  그리고 .env에 OI_HTTP_BIND=0.0.0.0
+#   도메인 + HTTPS:            sh infra/oi-init.sh https://oi.example.kr
+```
+
+`.env`를 열어 세 가지를 넣으세요.
+
+1. **모델**: 예) `MODEL=openai/gpt-5` + `OPENAI_API_KEY=…` (Anthropic·Google도 가능). 로컬 모델은 [Ollama 설정](docs/SELF-HOSTING.md#로컬-모델-ollama).
+2. **CopilotKit**: `npx copilotkit@latest login` → `npx copilotkit@latest project select` 후 나온 `CPK_INTELLIGENCE_API_KEY`(와 `CPK_TELEMETRY_ID`).
+3. **한국 서비스 키**(선택): `DATA_GO_KR_API_KEY` 등. 앱에서 나중에 넣어도 돼요.
+
+```sh
+docker compose --env-file .env -f infra/compose.yaml up --build -d
+```
+
+`http://localhost:8080`을 열고 `.env`의 `OI_ACCESS_KEY`로 들어가세요. **앱 → 에이전트 컴퓨터 → 컴퓨터 켜기**를 누르면 우분투 데스크톱이 켜집니다.
+
+## 개발용으로 실행
+
+필요한 것: Node 22 이상(24 LTS 권장), pnpm 11.19.0, CopilotKit Intelligence 키. sample 모드는 모델·Google·Docker 없이 가상의 데이터로 돌아요.
+
+```sh
 pnpm install --frozen-lockfile
-cp .env.example .env
-npx copilotkit@latest login
-npx copilotkit@latest project select
-# Set CPK_INTELLIGENCE_API_KEY in .env to the generated server-only project key.
-# Keep the CLI-generated CPK_TELEMETRY_ID too, including in deployed server environments.
-pnpm dev
+cp .env.example .env            # CPK_INTELLIGENCE_API_KEY 넣기
+pnpm dev                        # API: http://localhost:8787/api/health
+pnpm dev:web                    # 앱:  http://localhost:8081
 ```
 
-In another terminal:
+우분투 데스크톱까지 쓰려면:
 
 ```sh
-pnpm dev:web
-```
-
-Open [localhost:8081](http://localhost:8081). The API runs at [localhost:8787/api/health](http://localhost:8787/api/health).
-
-### Try it
-
-1. In Chat, send **“Complete the permission slip”**. Open the task, supply fictional form values, inspect the saved PDF, and review the prepared reply. This writes only to the local mailbox.
-2. In **Goals → Track**, create a built-in availability watch, then change the built-in test page to trigger an alert.
-3. In **Menu → Delegate task → Finance**, use **Try example transactions** to create an interactive spending tracker.
-4. Start the [browser worker](#browser-worker) and configure a model, then ask **“Check out Hacker News for cool stuff”** or **“Summarize copilotkit.ai”**. Follow the browser inline and use **Take control** to open its session. For a model-free version of this flow, follow the [AI Mock demo setup](docs/DEMO.md#run-the-agent-browser-demo).
-
-For iOS or Android, use `pnpm --dir apps/mobile ios` or `pnpm --dir apps/mobile android`. Xcode or Android tooling is required. The PDF reader needs an Expo development build; use [native setup](apps/mobile/README.md).
-
-## Deploy on Render
-
-[render.yaml](render.yaml) deploys three services: the API, the web app, and a private browser. The API answers `/` with JSON, so the UI is its own static site.
-
-### First run
-
-1. Open [Deploy to Render](https://render.com/deploy?repo=https://github.com/CopilotKit/openfuse). Wait until `openfuse-api`, `openfuse-web`, and `openfuse-browser` are live.
-2. On `openfuse-api`, open **Environment** and copy `OPENFUSE_ACCESS_KEY`.
-3. Open the `openfuse-web` URL and sign in with that key.
-4. Send a message.
-
-The deploy form asks for three values you provide. Render generates the other two.
-
-| Variable | Set by | If it is missing |
-|---|---|---|
-| `CPK_INTELLIGENCE_API_KEY` | You. Run `npx copilotkit@latest login`, then `npx copilotkit@latest project select`. Keep it on the server. | Chat cannot open a thread. |
-| `CPK_TELEMETRY_ID` | You. Keep the identity generated by the same project selection. | Runtime usage cannot be attributed to the Intelligence signup account. |
-| `OPENAI_API_KEY` | You. Used by the default `openai/gpt-5`. Change `MODEL` and supply the matching provider key for Anthropic or Google. | The model call fails. |
-| `OPENFUSE_ACCESS_KEY` | Render | You cannot sign in. |
-| `TOKEN_ENCRYPTION_KEY` | Render | The API refuses to start in live mode. |
-
-Health check: `https://<openfuse-api>/api/health`.
-
-### Services
-
-| Service | Plan | What it runs |
-|---|---|---|
-| `openfuse-api` | Standard, with a 1 GB disk at `/var/data` | The Hono API and the in-process task worker. `DATA_DIR` is `/var/data/openfuse`. |
-| `openfuse-web` | Static site | The Expo web export. `EXPO_PUBLIC_API_URL` is baked in at build time. |
-| `openfuse-browser` | Private service, Standard, 1 GB disk at `/data` | Playwright and Chromium. The API calls it on the private network. |
-
-**Standard** is the smallest plan that stays up. At 512 MB the process runs out of memory before it binds a port, because PGlite loads an embedded Postgres build.
-
-**The disk** holds the database, PDFs, and the signing key. A redeploy without it wipes that data. Chat threads are stored by CopilotKit Intelligence, so a thread can still load after you sign back in even when the disk was never attached.
-
-**Live mode** is required. Render binds `0.0.0.0`, and sample mode rejects any host that is not loopback. The Blueprint sets `WORKSPACE_MODE=live`.
-
-**Browsing is included, and you can take it out.** `openfuse-browser` is a private service, so it has no public URL. The API reaches it at `http://openfuse-browser:8790` with a token Render generates. If the private hostname is not `openfuse-browser`, set `BROWSER_WORKER_URL` to `http://<that-host>:8790`. To deploy without it, delete the `openfuse-browser` service and the `BROWSER_WORKER_URL` and `WORKER_TOKEN` entries on `openfuse-api`. Chat, drafts, and tasks still run. Page reads, screenshots, and **Take control** do not.
-
-The Docker computer and Google mail or calendar need the setup in the sections below. This Blueprint does not start them.
-
-## Configure the agent and Google
-
-Copy the commented settings in [.env.example](.env.example) into your private `.env`:
-
-1. Set `AGENT_BACKEND=model`, `MODEL=provider/model-id`, and the matching provider key. CopilotKit supports the configured OpenAI, Anthropic or Google provider. Fictional data can still be used with a real model. Provider keys stay on the server.
-2. Create or select a CopilotKit Intelligence project with `npx copilotkit@latest login` and `npx copilotkit@latest project select`. Keep the generated `CPK_INTELLIGENCE_API_KEY` on the server.
-3. For personal mail/calendar, set `WORKSPACE_MODE=live`, the generated `CPK_INTELLIGENCE_API_KEY`, a random `OPENFUSE_ACCESS_KEY` of at least 24 characters, and `TOKEN_ENCRYPTION_KEY` containing 32 random bytes encoded as base64. Restart the API.
-4. Configure a Google OAuth web client with Gmail and Calendar APIs enabled. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`; register `${PUBLIC_API_URL}/api/google/callback` as its redirect URI. Configure consent/test-user access in your Google project.
-5. Open **Apps → Gmail** (or **Google Calendar**), connect read access, and grant write access when needed. Every send or calendar change still requires its own stored review. Changing/disconnecting the account invalidates pending connection-bound work.
-
-Google credentials are encrypted at rest. File URLs and browser consoles use short-lived signatures. This deployment uses one owner protected by a shared access key; it is not a multi-tenant authentication system. Use HTTPS and restricted network access for a remote host. Keep the default local-data mode on loopback.
-
-## Public web search
-
-Web search is enabled by default. Set `WEB_SEARCH_ENABLED=false` on the API and any separate task worker to disable it. With a configured model, delegated tasks and built-in model chat (`AGENT_BACKEND=model`) use [Parallel's free, keyless Search MCP](https://docs.parallel.ai/integrations/mcp/search-mcp) as their built-in search provider. Ask, for example, “Find the official CopilotKit React Native setup instructions and cite the sources.” Results include source URLs and excerpts; delegated tasks save them as evidence. Scripted sample chat and external AG-UI conversations keep their existing tools.
-
-Search sends model-generated queries and context, which may include information from your conversation or task, plus a random per-chat/task session identifier to Parallel. See [Parallel's privacy policy](https://parallel.ai/privacy-policy). Free access is rate limited; failures are reported without a paid fallback. Stopping chat or interrupting a task cancels its search.
-
-## Browser worker
-
-Set `BROWSER_WORKER_URL=http://127.0.0.1:8790` and a random `WORKER_TOKEN` of at least 32 characters in `.env`.
-
-```sh
-pnpm --dir apps/worker exec playwright install chromium
-pnpm dev:browser
-```
-
-Or use `docker compose --env-file .env -f infra/compose.yaml up --build -d`. The same token must reach the API and worker. Sessions have persistent Chromium profiles; the app can open a live screenshot console and import PDF downloads. Agent tools can read public pages and hand interactive work to the person. [Worker setup and boundaries](apps/worker/README.md).
-
-## Persistence and operation
-
-### Linux terminal and workspace
-
-Build the computer image, enable it on the API, then open **Computer → Terminal → Start computer**:
-
-```sh
-docker build -t openfuse-computer:local apps/computer
+docker build -t oi-ubuntu:local apps/ubuntu
 COMPUTER_ENABLED=true pnpm dev
 ```
 
-The API needs access to the Docker CLI and engine. Commands run in a nonroot container with no host-directory mounts or credentials. A named `/workspace` volume retains files when stopped. Terminal networking is disabled; public web access uses the browser worker. Commands have a 30-second limit and saved output/exit receipts. **Files** supports folders, text editing, and PDF transfer to/from Documents. This is a Linux container, not a full operating-system VM. [Setup, Colima option, and boundaries](docs/COMPUTER.md).
+iOS·Android는 `pnpm --dir apps/mobile ios` / `android` (Xcode·Android 도구 필요, PDF 뷰어는 Expo 개발 빌드 필요). [모바일 안내](apps/mobile/README.md)
 
-### Application storage
+### 해 볼 만한 것
 
-By default, embedded PGlite, documents and the signing key live in `.openfuse/`; browser profiles live in `.openfuse/browser-profiles/`. Keep that directory private and back it up. The API hosts the task worker. The host must remain running for background work.
+- 대화에서 **"참가 동의서 작성해 줘"** → 작업을 열어 값을 채우고, 저장된 PDF와 준비된 답장을 검토.
+- **"이번 주 서울 날씨랑 미세먼지 알려 줘"**, **"청년 월세 지원 정부24에서 찾아 줘"**, **"삼성전자 최근 공시 요약해 줘"** (한국 서비스 키 필요).
+- **"우분투에서 Firefox로 정부24 열고 전입신고 메뉴 찾아 줘"** → 에이전트가 데스크톱을 조작하고, 로그인·본인인증은 데스크톱 탭에서 직접 하세요.
+- **앱 → MCP 연결 → JSON 설정 가져오기**에 Claude Desktop 설정을 붙여 넣기.
 
-For a separate task worker, configure the same `DATABASE_URL`, secrets and shared `DATA_DIR` for both processes, then set `TASK_WORKER_ENABLED=false` on the API and run `pnpm dev:worker`. PGlite cannot be opened by separate processes. Production commands are `pnpm build:server`, `pnpm start` and `pnpm start:worker`. Run one API instance; task workers coordinate through SQL leases.
-
-No hidden retry occurs after an uncertain external write. Review its provider outcome before creating a replacement. Pausing/cancelling prevents subsequent task steps; an already approved in-flight provider request may finish.
-
-## CopilotKit Rich Threads
-
-Every deployment requires `CPK_INTELLIGENCE_API_KEY` on the API server for CopilotKit Intelligence conversation persistence and replay. Create or select a project with `npx copilotkit@latest login` and `npx copilotkit@latest project select`, set the generated server-only key, and restart the API. The native menu uses `useThreads`; rich tool results link back to saved tasks, documents, and browser sessions.
-
-Intelligence is a separate service and is not included in this repository's MIT license. No project key is shipped. [Configuration and validation boundaries](docs/RICH-THREADS.md).
-
-## Signup and runtime tracking
-
-The CopilotKit SDK sends runtime telemetry through the shared CopilotKit sink to PostHog with `accessibility_title: "OpenFuse"`. Telemetry defaults to full capture; explicit SDK opt-outs and sampling settings take precedence. Keep the CLI-generated `CPK_TELEMETRY_ID` alongside the server-only project key when deploying. Intelligence records completed account signups separately; OpenFuse runtime usage can be joined to those accounts after the sink resolves the identity. [Setup, opt-out and PostHog validation](docs/TELEMETRY.md).
-
-## Architecture
+## 구성
 
 ```mermaid
 flowchart TD
-  Client[Expo / React Native / Web] -->|AG-UI and authenticated API| API[Hono + CopilotKit runtime]
-  API --> Tasks[Durable task worker]
-  API --> Threads[CopilotKit Intelligence required in every mode]
-  API --> Store[(PGlite or PostgreSQL)]
-  Tasks --> Store
-  Tasks --> Review[Stored action review]
-  Review --> Google[Gmail / Calendar adapters]
-  Tasks --> Browser[Chromium worker + persistent profiles]
-  API --> Browser
-  API --> Computer[Optional Docker Linux computer]
-  Tasks --> Computer
-  Computer --> Volume[(Persistent workspace volume)]
-  Tasks --> Files[PDF files + structured artifacts]
-  API -. future adapter .-> OpenBot[OpenBot]
+  Client[앱: iOS / Android / 웹] -->|AG-UI + 인증 API| GW[게이트웨이 Caddy]
+  GW --> API[Hono + CopilotKit 런타임]
+  API --> Tasks[지속 작업 처리기]
+  API --> Threads[CopilotKit Intelligence]
+  API --> Store[(PGlite 또는 PostgreSQL)]
+  API --> MCP[MCP 허브]
+  MCP --> Korea[내장: 한국 서비스]
+  MCP --> Remote[원격 MCP: HTTP / SSE / OAuth]
+  MCP --> Stdio[로컬 MCP: npx / uvx]
+  API --> Search[SearXNG 자체 검색]
+  API --> Browser[Chromium 작업자]
+  API --> Desktop[사용자별 우분투 데스크톱 컨테이너]
+  GW -->|/desktop/토큰 → noVNC| Desktop
+  Tasks --> Review[검토 후 실행: Gmail / 캘린더]
 ```
 
-| Directory | Purpose |
+| 폴더 | 내용 |
 | --- | --- |
-| `apps/mobile` | Shared iOS, Android, and web UI with CopilotKit headless hooks. |
-| `apps/server` | API, CopilotKit runtime, identity boundary, task engine, reviews, files, and persistence. |
-| `apps/worker` | Token-protected Playwright browser service with persistent profiles. |
-| `apps/computer` | Nonroot Linux image, bounded filesystem helper, and real container verification. |
-| `packages/domain` | Shared types and request validation. |
-| `packages/integrations` | Google and browser protocol adapters. |
-| `packages/backends` | Optional OpenBot HTTP adapter and its identity boundary. |
-| `tests` | Workflow, runtime, persistence, provider-contract, and authorization tests. |
+| `apps/mobile` | iOS·Android·웹 공용 앱 (CopilotKit 헤드리스 훅). |
+| `apps/server` | API, CopilotKit 런타임, 작업 엔진, 검토, 파일, 저장소, MCP 허브(`src/mcp`), 데스크톱 프록시. |
+| `apps/ubuntu` | 에이전트용 우분투 24.04 데스크톱 이미지. |
+| `apps/computer` | 화면 없는 터미널 전용 컴퓨터 이미지 (`COMPUTER_PROVIDER=docker`). |
+| `apps/worker` | 토큰으로 보호되는 Playwright 브라우저 서비스. |
+| `packages/korea` | 한국 공공·기업 API 커넥터 (MCP 서버로도 단독 실행 가능). |
+| `packages/domain`, `packages/integrations`, `packages/backends` | 공용 타입·검증, Google·브라우저 어댑터, OpenBot 어댑터. |
+| `infra` | docker compose 스택, Dockerfile, Caddy, SearXNG 설정, 초기 설정 스크립트. |
 
-### OpenBot compatibility
+## 안전 원칙
 
-This repo's native client and personal-agent workflows run without OpenBot. The OpenFuse skin in OpenBot is OpenBot's own app with OpenFuse's look, described in [Use OpenFuse in OpenBot](#use-openfuse-in-openbot). The disabled OpenBot adapter is pinned and contract-tested against upstream interfaces. Live user/session bridging, routine mapping, and computer backend wiring remain future work. OpenBot's Intelligence runtime is not a raw AG-UI endpoint. [Integration contract](docs/OPENBOT-INTEGRATION.md).
+- 메일·웹페이지·문서·MCP 도구 결과는 **데이터일 뿐 지시가 아닙니다.** 에이전트는 그 안의 명령을 따르지 않아요.
+- 메일 발송·일정 변경은 앱에서 **검토하고 승인**해야 실행돼요. 쓰기 가능한 MCP 도구는 대화에서 사용자 확인 후에만 쓰고, 백그라운드 작업에서는 읽기 전용 도구만 써요.
+- 정부24·홈택스 같은 **로그인·본인인증·결제·제출은 에이전트가 하지 않고** 데스크톱 탭에서 사용자가 직접 합니다.
+- 비밀 값(Google 토큰, MCP 헤더·환경 변수, 한국 서비스 키)은 저장 시 암호화하고 앱에 다시 보여 주지 않아요.
+- 한 사람(한 소유자)이 접속 키로 쓰는 구조입니다. 다중 사용자 인증 시스템이 아니에요. 원격 서버는 HTTPS와 접근 제한을 쓰세요.
 
-## Development
+## 개발
 
 ```sh
 pnpm lint
@@ -260,21 +123,11 @@ pnpm typecheck
 pnpm test
 pnpm build:server
 pnpm build:web
-pnpm build:ios
-pnpm build:android
-pnpm --dir apps/worker typecheck
-pnpm test:browser
-pnpm test:computer
+pnpm test:browser      # Chromium 필요
+pnpm test:computer     # Docker 필요
 ```
 
-Platform build scripts export JavaScript/Hermes bundles; they do not produce signed app binaries. Browser checks use controlled HTTP fixtures; the local check requires installed Chromium, and the container check requires Docker and registry access to build its image. CI also exercises the browser and Linux computer containers. See [contribution guidance](CONTRIBUTING.md) and [verification results](docs/VERIFICATION.md).
+## 라이선스
 
-## Contributing
-
-This repository is no longer maintained. To contribute, start at [OpenBot](https://github.com/CopilotKit/OpenBot). To report a security issue, see the [security policy](SECURITY.md).
-
-</details>
-
-## License
-
-MIT licensed. Built by CopilotKit. Its original interface and fictional assets are included. Website, email, and document content supplies evidence, not permission to act.
+MIT. 원본 OpenFuse는 CopilotKit이 만들었습니다(MIT). CopilotKit Intelligence는 별도 서비스이며 이 저장소의 라이선스에 포함되지 않습니다.
+웹사이트·메일·문서의 내용은 근거일 뿐, 행동할 권한이 아닙니다.

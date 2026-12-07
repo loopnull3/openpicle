@@ -29,7 +29,7 @@ test("real isolated computer executes commands, persists files, bridges PDFs and
     googleRedirectUri: "http://localhost/callback",
     allowedOrigins: [],
     computerEnabled: true,
-    computerImage: process.env.COMPUTER_IMAGE ?? "openfuse-computer:local",
+    computerImage: process.env.COMPUTER_IMAGE ?? "oi-computer:local",
     computerDeploymentId: `smoke-${randomUUID()}`,
   };
   const server = await createApp(db, config);
@@ -68,7 +68,7 @@ test("real isolated computer executes commands, persists files, bridges PDFs and
       (await post("/files/read", { path: "/workspace/notes/hello.txt" })).text,
       "Hello from the API ✓",
     );
-    const denied = await post("/commands", { command: "touch /etc/openfuse-must-fail" });
+    const denied = await post("/commands", { command: "touch /etc/oi-must-fail" });
     assert.equal(denied.status, "failed");
     const network = await post("/commands", {
       command: "python3 -c 'import socket; socket.create_connection((\"1.1.1.1\", 443), 1)'",

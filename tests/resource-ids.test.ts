@@ -78,8 +78,8 @@ test("file lookups reject malformed IDs instead of probing storage", async (t) =
   };
   const files = new Files(store, config, new Auth(store, config, "test-signing-key"));
   for (const id of ["", "not-a-uuid", "../secret", "..\\secret", "a/b", `${"a".repeat(36)}`]) {
-    await assert.rejects(files.get("owner", id), { message: /File not found/ });
-    await assert.rejects(files.bytes("owner", id), { message: /File not found/ });
+    await assert.rejects(files.get("owner", id), { message: /파일을 찾을 수 없어요/ });
+    await assert.rejects(files.bytes("owner", id), { message: /파일을 찾을 수 없어요/ });
   }
   const sample = await createSamplePdf();
   const imported = await files.import("owner", "///", sample, "test");
@@ -95,12 +95,12 @@ test("browser sessions reject malformed IDs and non-object input locally", async
     return { data: {} };
   });
   for (const id of ["", "not-a-uuid", "../escape", "a/b", "00000000-0000-4000-8000-0000000000zz"]) {
-    await assert.rejects(service.get("owner", id), { message: /Browser session not found/ });
+    await assert.rejects(service.get("owner", id), { message: /브라우저 세션을 찾을 수 없어요/ });
   }
   const validId = "00000000-0000-4000-8000-000000000001";
   for (const value of [null, undefined, "click", 42, ["x"]]) {
     await assert.rejects((service as BrowserService).input("owner", validId, value), {
-      message: /JSON object/i,
+      message: /JSON 객체로 보내 주세요/,
     });
   }
   assert.equal(calls.length, 0, "validation happens before any worker request");

@@ -19,11 +19,14 @@ import { ComputerService, type DockerRunner, resolveComputerDeployment } from ".
 import { computerRoutes } from "./computer-routes.ts";
 import { assertApiDeploymentConfig, type Config } from "./config.ts";
 import type { Store } from "./db.ts";
+import { desktopRoutes } from "./desktop-proxy.ts";
 import { agentRoutes } from "./engine/routes.ts";
 import { AgentService } from "./engine/service.ts";
 import { AppError } from "./errors.ts";
 import { Files } from "./files.ts";
 import { GoogleAuth } from "./google-auth.ts";
+import { McpHub } from "./mcp/hub.ts";
+import { mcpRoutes } from "./mcp/routes.ts";
 import { rateLimit } from "./rate-limit.ts";
 import { WorkspaceService } from "./workspace.ts";
 
@@ -47,14 +50,15 @@ export async function createApp(
   });
   const browser = new BrowserService(db, config, auth, files);
   const computer = new ComputerService(db, config, options.docker);
-  const agent = new AgentService(db, config, workspace, files, actions, browser, computer);
+  const mcp = new McpHub(db, config);
+  const agent = new AgentService(db, config, workspace, files, actions, browser, computer, mcp);
   const intelligence = new CopilotKitIntelligence({ apiKey: config.intelligenceApiKey });
   const runtime = makeRuntime(config, agent, auth, intelligence);
   const app = new Hono<{ Variables: { owner: string } }>();
   const origins = new Set([...config.allowedOrigins, new URL(config.publicUrl).origin]);
   app.use("*", async (c, next) => {
     const origin = c.req.header("origin");
-    if (origin && !origins.has(origin)) return c.json({ error: "Origin is not allowed" }, 403);
+    if (origin && !origins.has(origin)) return c.json({ error: "허용되지 않은 출처예요" }, 403);
     c.header("X-Content-Type-Options", "nosniff");
     c.header("Referrer-Policy", "no-referrer");
     c.header("Cache-Control", "no-store");
@@ -73,7 +77,7 @@ export async function createApp(
     "*",
     bodyLimit({
       maxSize: 12 * 1024 * 1024,
-      onError: (c) => c.json({ error: "Request is too large; PDFs must be 10 MB or smaller" }, 413),
+      onError: (c) => c.json({ error: "요청이 너무 커요. PDF는 10MB 이하여야 해요" }, 413),
     }),
   );
   app.use("/api/*", rateLimit(Boolean(config.trustProxy)));
@@ -83,15 +87,16 @@ export async function createApp(
     if (error instanceof AppError) return c.json({ error: error.message }, error.status);
     if (error.name === "PdfError" || error.name === "RecurringEventError")
       return c.json({ error: error.message }, 422);
-    if (error instanceof SyntaxError) return c.json({ error: "Invalid request data" }, 400);
+    if (error instanceof SyntaxError)
+      return c.json({ error: "요청 데이터가 올바르지 않아요" }, 400);
     // Provider and document errors are useful, but raw stack traces and token-bearing responses are not.
-    console.error(`[OpenFuse] ${error.name}`);
+    console.error(`[오이] ${error.name}`);
     return c.json(
       {
         error:
           error.name === "PdfError" || error.name === "GoogleApiError"
             ? error.message
-            : "Request failed. Check the server setup and try again.",
+            : "요청을 처리하지 못했어요. 서버 설정을 확인한 뒤 다시 시도해 주세요.",
       },
       502,
     );
@@ -104,6 +109,8 @@ export async function createApp(
       browserConfigured: Boolean(config.workerUrl && config.workerToken),
     }),
   );
+  // Ubuntu desktop screen (noVNC) for viewers holding a token from GET /api/computer/desktop.
+  desktopRoutes(app, computer);
   let loginWindow = 0,
     loginAttempts = 0;
   app.post("/api/session", async (c) => {
@@ -112,7 +119,7 @@ export async function createApp(
       loginAttempts = 0;
     }
     if (++loginAttempts > 30)
-      throw new AppError("Too many sign-in attempts. Try again in a minute.", 429);
+      throw new AppError("로그인 시도가 너무 많아요. 1분 뒤에 다시 시도해 주세요.", 429);
     const body = z.object({ accessKey: z.string().optional() }).parse(await c.req.json());
     const session = await auth.session(body.accessKey);
     await workspace.ensureSample("local-user", actions);
@@ -120,16 +127,45 @@ export async function createApp(
     if (config.mode === "sample") await agent.refreshIdeas("local-user");
     return c.json(session);
   });
+  // Fixed text only: nothing from the request is written into these pages.
+  const googlePage = (title: string, body: string) =>
+    `<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title}</title><body style="font-family:sans-serif;padding:32px"><h1>${title}</h1><p>${body}</p></body></html>`;
   app.get("/api/google/callback", async (c) => {
     if (c.req.query("error"))
-      return c.html("<h1>Google connection cancelled</h1><p>You can return to OpenFuse.</p>", 400);
+      return c.html(
+        googlePage("Google 연결을 취소했어요", "이 창을 닫고 오이로 돌아가면 돼요."),
+        400,
+      );
     const state = c.req.query("state"),
       code = c.req.query("code");
-    if (!state || !code) throw new AppError("Google callback is incomplete");
+    if (!state || !code) throw new AppError("Google 로그인 응답이 완전하지 않아요");
     await google.callback(state, code);
     return c.html(
-      "<h1>Google is connected</h1><p>Return to OpenFuse and refresh your workspace.</p>",
+      googlePage("Google을 연결했어요", "오이로 돌아가 작업 공간을 새로고침해 주세요."),
     );
+  });
+  app.get("/api/mcp/oauth/callback", async (c) => {
+    const page = (title: string, body: string, status: 200 | 400 = 200) =>
+      c.html(
+        `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title}</title><body style="font-family:sans-serif;padding:32px"><h1>${title}</h1><p>${body}</p></body>`,
+        status,
+      );
+    if (c.req.query("error"))
+      return page("MCP 로그인이 취소되었습니다", "오이로 돌아가 다시 시도할 수 있습니다.", 400);
+    const state = c.req.query("state"),
+      code = c.req.query("code");
+    if (!state || !code)
+      return page("MCP 로그인 응답이 올바르지 않습니다", "앱에서 다시 시도하세요.", 400);
+    try {
+      const name = await mcp.finishLogin(state, code);
+      return page(`${name} 연결 완료`, "이 창을 닫고 오이로 돌아가세요.");
+    } catch (error) {
+      return page(
+        "MCP 로그인을 마치지 못했습니다",
+        error instanceof AppError ? error.message : "앱에서 다시 시도하세요.",
+        400,
+      );
+    }
   });
   app.use("/api/*", async (c, next) => {
     // A signed URL grants only the requests its page makes: reads, and the console's input.
@@ -167,6 +203,7 @@ export async function createApp(
   });
   app.route("/api/agent", agentRoutes(agent));
   app.route("/api/computer", computerRoutes(computer, files));
+  app.route("/api/mcp", mcpRoutes(mcp));
   app.get("/api/calendars", async (c) => c.json(await workspace.calendars(c.get("owner"))));
   app.get("/api/calendar/events", async (c) => {
     const query = z
@@ -204,7 +241,7 @@ export async function createApp(
     const existing = body.id
       ? await db.get<{ createdAt: string }>(c.get("owner"), "drafts", body.id)
       : null;
-    if (body.id && !existing) throw new AppError("Draft not found", 404);
+    if (body.id && !existing) throw new AppError("임시 저장한 메일을 찾을 수 없어요", 404);
     return c.json(
       await db.put(c.get("owner"), "drafts", {
         ...body,
@@ -222,7 +259,7 @@ export async function createApp(
       existing: false,
     });
     const main = await db.get<{ threadId: string }>(owner, "conversation-settings", "main");
-    if (!main) throw new AppError("Main conversation could not be loaded", 503);
+    if (!main) throw new AppError("기본 대화를 불러오지 못했어요", 503);
     try {
       await intelligence.getOrCreateThread({
         threadId: main.threadId,
@@ -231,7 +268,7 @@ export async function createApp(
       });
     } catch {
       throw new AppError(
-        "Main conversation is unavailable. Check the Rich Threads connection and try again.",
+        "기본 대화를 쓸 수 없어요. Rich Threads 연결을 확인한 뒤 다시 시도해 주세요.",
         502,
       );
     }
@@ -250,13 +287,13 @@ export async function createApp(
   app.post("/api/files", async (c) => {
     const data = await c.req.parseBody();
     const file = data.file;
-    if (!(file instanceof File)) throw new AppError("Choose a PDF file");
+    if (!(file instanceof File)) throw new AppError("PDF 파일을 골라 주세요");
     return c.json(
       await files.import(
         c.get("owner"),
         file.name,
         new Uint8Array(await file.arrayBuffer()),
-        "Uploaded by you",
+        "직접 올린 파일",
       ),
       201,
     );
@@ -341,7 +378,7 @@ export async function createApp(
   app.all("/api/copilotkit/*", async (c) => {
     if (!agentConfigured(config))
       throw new AppError(
-        "Configure a model and provider API key, or a valid AG-UI endpoint, to start chat",
+        "대화를 시작하려면 모델과 제공자 API 키, 또는 올바른 AG-UI 엔드포인트를 설정해 주세요",
         503,
       );
     const response = await runtime.fetch(c.req.raw);
@@ -357,7 +394,7 @@ export async function createApp(
     return new Response(body, { status: response.status, headers: response.headers });
   });
   app.get("/", (c) =>
-    c.json({ name: "OpenFuse", app: "http://localhost:8081", health: "/api/health" }),
+    c.json({ name: "오이", app: "http://localhost:8081", health: "/api/health" }),
   );
-  return { app, auth, files, actions, workspace, agent, computer };
+  return { app, auth, files, actions, workspace, agent, computer, origins, mcp };
 }

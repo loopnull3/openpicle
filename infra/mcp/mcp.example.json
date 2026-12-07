@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "fetch": {
+      "command": "uvx",
+      "args": ["mcp-server-fetch"]
+    },
+    "memory": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-memory"]
+    },
+    "github": {
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": { "Authorization": "Bearer ghp_여기에_토큰" },
+      "disabled": true
+    },
+    "notion": {
+      "url": "https://mcp.notion.com/mcp",
+      "oauth": true,
+      "disabled": true
+    }
+  }
+}

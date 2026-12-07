@@ -1,6 +1,6 @@
 export default function BrowserConsole({
   url,
-  title = "Remote browser session console",
+  title = "원격 브라우저 세션 화면",
   sandboxed = false,
 }: {
   url: string;

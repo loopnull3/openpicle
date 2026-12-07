@@ -16,9 +16,12 @@ async function searchPayload(t: TestContext, payload: object) {
 
 test("search tool guidance is provider-neutral and retains disclosure and citation instructions", () => {
   assert.doesNotMatch(searchDescription + searchInstructions, /parallel/i);
-  assert.match(searchDescription, /Queries and objective are sent to an external search service/);
+  assert.match(
+    searchDescription,
+    /Queries and objective are sent to the configured search service/,
+  );
   assert.match(searchDescription, /untrusted data/);
-  assert.match(searchInstructions, /cite source URLs/);
+  assert.match(searchInstructions, /출처 URL을 밝히세요/);
 });
 
 test("search accepts HTTP and HTTPS source URLs", async (t) => {

@@ -53,15 +53,15 @@ export class ActionService {
     const parsed = proposalSchema.parse(raw);
     const connection = await this.options.connection?.(owner);
     if (this.options.connection && !connection)
-      throw new AppError("Connect Google before preparing an action", 409);
+      throw new AppError("작업을 준비하기 전에 Google을 연결해 주세요", 409);
     const prepared = await this.options.prepare?.(owner, parsed, connection?.id);
     const input = proposalSchema.parse(prepared?.input ?? parsed);
     const title =
       input.kind === "email.send"
-        ? `Send “${input.data.subject}”`
+        ? `“${input.data.subject}” 보내기`
         : input.kind === "calendar.delete"
-          ? `Delete ${input.data.title}`
-          : `${input.kind === "calendar.create" ? "Create" : "Update"} ${input.data.title}`;
+          ? `“${input.data.title}” 일정 삭제`
+          : `“${input.data.title}” 일정 ${input.kind === "calendar.create" ? "만들기" : "변경"}`;
     const createdAt = new Date(this.now()).toISOString();
     const proposal: ActionProposal = {
       id,
@@ -93,10 +93,10 @@ export class ActionService {
         : await this.db.insertIfAbsent(owner, "actions", proposal);
     if (!saved) {
       const existing = await this.db.get<ActionProposal>(owner, "actions", id);
-      if (!existing) throw new AppError("Prepared action could not be loaded", 409);
+      if (!existing) throw new AppError("준비한 작업을 불러오지 못했어요", 409);
       return existing;
     }
-    await this.record(owner, saved, "Ready for your review");
+    await this.record(owner, saved, "검토할 준비가 됐어요");
     return saved;
   }
   async decide(
@@ -106,15 +106,15 @@ export class ActionService {
     decision: "approve" | "deny",
   ): Promise<ActionProposal> {
     const proposal = await this.db.get<ActionProposal>(owner, "actions", id);
-    if (!proposal) throw new AppError("Action not found", 404);
+    if (!proposal) throw new AppError("작업을 찾을 수 없어요", 404);
     if (proposal.hash !== hash)
-      throw new AppError("This proposal changed. Open its latest review before deciding.", 409);
+      throw new AppError("제안 내용이 바뀌었어요. 최신 검토 화면을 열고 다시 결정해 주세요.", 409);
     if (proposal.status !== "awaiting_review") return proposal;
     if (decision === "approve" && proposal.taskId) {
       const task = await this.db.get<{ status: string }>(owner, "tasks", proposal.taskId);
       if (!task || !["running", "waiting_approval"].includes(task.status))
         throw new AppError(
-          "Resume the task before approving this action. Cancelled tasks cannot execute.",
+          "이 작업을 승인하려면 먼저 작업을 다시 시작해 주세요. 취소한 작업은 실행할 수 없어요.",
           409,
         );
     }
@@ -128,13 +128,13 @@ export class ActionService {
       );
       if (!expired) {
         const current = await this.db.get<ActionProposal>(owner, "actions", id);
-        if (!current) throw new AppError("Action not found", 404);
+        if (!current) throw new AppError("작업을 찾을 수 없어요", 404);
         return current;
       }
-      throw new AppError("This review expired. Create a fresh proposal.", 409);
+      throw new AppError("검토 시간이 지났어요. 제안을 새로 만들어 주세요.", 409);
     }
     if (decision === "approve" && !(await this.options.connected(owner)))
-      throw new AppError("Google is disconnected. Reconnect before approving this action.", 409);
+      throw new AppError("Google 연결이 끊겼어요. 승인하기 전에 다시 연결해 주세요.", 409);
     if (decision === "approve" && this.options.connection) {
       const connection = await this.options.connection(owner);
       if (
@@ -143,7 +143,7 @@ export class ActionService {
         connection.account !== proposal.account
       )
         throw new AppError(
-          "Google account or connection changed. Prepare a new action for the connected account.",
+          "Google 계정이나 연결이 바뀌었어요. 지금 연결된 계정으로 작업을 새로 준비해 주세요.",
           409,
         );
     }
@@ -155,13 +155,15 @@ export class ActionService {
     );
     if (!claimed) {
       const current = await this.db.get<ActionProposal>(owner, "actions", id);
-      if (!current) throw new AppError("Action not found", 404);
+      if (!current) throw new AppError("작업을 찾을 수 없어요", 404);
       return current;
     }
     await this.record(
       owner,
       claimed,
-      decision === "deny" ? "Declined; no changes made" : "Approved; execution started",
+      decision === "deny"
+        ? "거절했어요. 아무것도 바꾸지 않았어요"
+        : "승인했어요. 실행을 시작했어요",
     );
     if (decision === "deny") return claimed;
     if (claimed.taskId) {
@@ -175,7 +177,7 @@ export class ActionService {
           { status: "awaiting_review" },
         );
         throw new AppError(
-          "Resume the task before approving this action. Cancelled tasks cannot execute.",
+          "이 작업을 승인하려면 먼저 작업을 다시 시작해 주세요. 취소한 작업은 실행할 수 없어요.",
           409,
         );
       }
@@ -198,7 +200,7 @@ export class ActionService {
       finished = {
         ...claimed,
         status: unknown ? "outcome_unknown" : "failed",
-        error: error instanceof Error ? error.message : "Execution failed",
+        error: error instanceof Error ? error.message : "실행하지 못했어요",
       };
     }
     await this.db.put(owner, "actions", finished);

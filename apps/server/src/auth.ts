@@ -19,7 +19,7 @@ export class Auth {
         !this.config.accessKey ||
         !timingSafeEqual(digest(accessKey), digest(this.config.accessKey)))
     )
-      throw new AppError("Access key is incorrect", 401);
+      throw new AppError("접근 키가 맞지 않아요", 401);
     const token = randomBytes(32).toString("base64url");
     await this.db.put("system", "sessions", {
       id: digest(token).toString("hex"),
@@ -29,7 +29,7 @@ export class Auth {
     return { token, mode: this.config.mode };
   }
   async owner(authorization?: string) {
-    if (!authorization?.startsWith("Bearer ")) throw new AppError("Sign in to OpenFuse", 401);
+    if (!authorization?.startsWith("Bearer ")) throw new AppError("오이에 로그인해 주세요", 401);
     const id = digest(authorization.slice(7)).toString("hex");
     const session = await this.db.get<{ owner: string; expiresAt: number }>(
       "system",
@@ -40,7 +40,7 @@ export class Auth {
       // Expired sessions can never be valid again, so drop the row instead of keeping it forever.
       // Best-effort: a failed cleanup must not turn the rejection into a 5xx.
       if (session) await this.db.remove("system", "sessions", id).catch(() => {});
-      throw new AppError("Session expired. Sign in again.", 401);
+      throw new AppError("로그인 세션이 만료됐어요. 다시 로그인해 주세요.", 401);
     }
     return session.owner;
   }
@@ -65,12 +65,12 @@ export class Auth {
       Number(expires) < Date.now() ||
       !/^\w{64}$/.test(signature)
     )
-      throw new AppError("Document link expired; refresh the workspace", 401);
+      throw new AppError("문서 링크가 만료됐어요. 작업 공간을 새로고침해 주세요", 401);
     const expected = createHmac("sha256", this.signingKey)
       .update(`${owner}\n${url.pathname}\n${expires}`)
       .digest("hex");
     if (!timingSafeEqual(Buffer.from(expected), Buffer.from(signature)))
-      throw new AppError("Invalid access link", 403);
+      throw new AppError("올바르지 않은 접근 링크예요", 403);
     return owner;
   }
 }

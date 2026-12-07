@@ -149,9 +149,7 @@ test("CopilotKit model worker executes server tools and persists the confirmed o
     assert.equal(result.task.status, "succeeded", result.task.error ?? result.task.question);
     assert.equal(result.task.result, "Saved your weekend plan with two steps.");
     assert.ok(result.artifacts.some((a) => a.title === "Weekend plan"));
-    assert.ok(
-      result.events.some((event) => event.title === "Read the authorized workspace sources"),
-    );
+    assert.ok(result.events.some((event) => event.title === "허락된 작업 공간 자료 읽기"));
     assert.ok(requests.length >= 4 && requests.length <= 6);
     assert.ok(requests.every((request) => request.path === "/v1/responses"));
     assert.ok(requests[0].body.includes('"name":"prepare_email"'));
@@ -241,7 +239,8 @@ test("the model worker keeps the text a model replies with when it calls no tool
     assert.ok(
       result.events.some(
         (event) =>
-          event.title === "Agent update" && /Find cool stuff on Hacker News/.test(event.detail),
+          event.title === "에이전트 진행 상황" &&
+          /Find cool stuff on Hacker News/.test(event.detail),
       ),
       "the reply is recorded in the task timeline",
     );

@@ -26,7 +26,7 @@ export interface ComputerBackend {
   running(owner: string): Promise<ComputerSession>;
 }
 const controlTimeout = 10000;
-const stopped = () => new AppError("Start the computer before using its terminal or files", 409);
+const stopped = () => new AppError("터미널이나 파일을 쓰려면 먼저 컴퓨터를 켜 주세요", 409);
 const inspectionSchema = z.object({
   Id: z.string(),
   Name: z.string(),
@@ -80,15 +80,18 @@ export class DockerComputer implements ComputerBackend {
     private readonly docker: DockerRunner,
   ) {}
   private image() {
-    const image = this.config.computerImage ?? "openfuse-computer:local";
+    // An install created under an earlier name keeps the image it already built.
+    const image =
+      this.config.computerImage ??
+      (computerBrand(this.config) === "oi" ? "oi-computer:local" : "openfuse-computer:local");
     if (!/^[a-zA-Z0-9][a-zA-Z0-9._/:@-]{0,250}$/.test(image))
-      throw new AppError("COMPUTER_IMAGE is invalid", 503);
+      throw new AppError("COMPUTER_IMAGE 값이 올바르지 않아요", 503);
     return image;
   }
   /** Images an existing computer may run. Without COMPUTER_IMAGE, an install created before
    * the rename also keeps the default image its computers were created from. */
   private images() {
-    if (this.config.computerImage !== undefined || computerBrand(this.config) === "openfuse")
+    if (this.config.computerImage !== undefined || computerBrand(this.config) !== "openmuse")
       return [this.image()];
     // Legacy name, kept so existing installs keep working.
     return [this.image(), "openmuse-computer:local"];
@@ -96,10 +99,13 @@ export class DockerComputer implements ComputerBackend {
   private async checked(args: string[]) {
     const result = await this.docker(args, { timeoutMs: controlTimeout });
     if (result.timedOut)
-      throw new AppError("Docker did not respond within 10 seconds. Check the Docker engine.", 503);
+      throw new AppError(
+        "Docker 엔진이 10초 안에 응답하지 않았어요. 엔진 상태를 확인해 주세요.",
+        503,
+      );
     if (result.interrupted || result.exitCode !== 0 || result.truncated)
       throw new AppError(
-        "Docker operation failed. Check that the engine is running and the computer image is built locally.",
+        "Docker 작업에 실패했어요. 엔진이 켜져 있는지, 컴퓨터 이미지가 로컬에 빌드되어 있는지 확인해 주세요(docker build -t oi-computer:local apps/computer).",
         503,
       );
     return result.stdout;
@@ -121,7 +127,7 @@ export class DockerComputer implements ComputerBackend {
     const raw = JSON.parse(await this.checked(["container", "inspect", identity.container]));
     const result = z.array(inspectionSchema).length(1).safeParse(raw);
     if (!result.success)
-      throw new AppError("Computer isolation inspection failed; refusing to attach", 409);
+      throw new AppError("컴퓨터 격리 상태를 확인하지 못해서 연결하지 않았어요", 409);
     const c = result.data[0],
       h = c.HostConfig;
     const empty = (list: unknown[] | null) => !list?.length;
@@ -168,7 +174,7 @@ export class DockerComputer implements ComputerBackend {
       Object.keys(c.NetworkSettings.Networks).every((network) => network === "none");
     if (!safe)
       throw new AppError(
-        "Computer ownership or isolation does not match this deployment; refusing to attach",
+        "컴퓨터의 소유자나 격리 설정이 이 서버와 맞지 않아서 연결하지 않았어요",
         409,
       );
     await this.verifyVolume(owner);
@@ -188,7 +194,7 @@ export class DockerComputer implements ComputerBackend {
       )
       .length(1)
       .safeParse(JSON.parse(await this.checked(["volume", "inspect", identity.volume])));
-    if (!parsed.success) throw new AppError("Computer workspace ownership inspection failed", 409);
+    if (!parsed.success) throw new AppError("작업 공간의 소유자를 확인하지 못했어요", 409);
     const v = parsed.data[0];
     if (
       v.Name !== identity.volume ||
@@ -197,7 +203,7 @@ export class DockerComputer implements ComputerBackend {
       Object.keys(v.Options ?? {}).length ||
       !Object.entries(identity.labels).every(([key, value]) => v.Labels?.[key] === value)
     )
-      throw new AppError("Computer workspace ownership or isolation does not match", 409);
+      throw new AppError("작업 공간의 소유자나 격리 설정이 맞지 않아요", 409);
   }
 
   async state(owner: string): Promise<ComputerState> {
@@ -334,12 +340,12 @@ export class DockerComputer implements ComputerBackend {
 }
 
 export class DesktopComputerBackend implements ComputerBackend {
-  readonly provider = "e2b-desktop";
   readonly receipts = "computer-desktop-commands";
   readonly network = "enabled";
   constructor(
     private readonly config: Config,
     private readonly desktop: E2BDesktopComputer,
+    readonly provider: ComputerProvider = "e2b-desktop",
   ) {}
   private labels(owner: string) {
     return computerIdentity(this.config, owner).labels;

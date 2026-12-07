@@ -69,7 +69,7 @@ pnpm --dir apps/mobile exec expo export --platform all --output-dir dist/release
 pnpm --dir apps/worker exec playwright install chromium
 pnpm test:browser
 # Requires a responsive Docker daemon; use DOCKER_CONTEXT if needed:
-docker build -t openfuse-computer:local apps/computer
+docker build -t oi-computer:local apps/computer
 pnpm test:computer
 # Separate browser-container acceptance (not run locally for this release):
 pnpm --dir apps/worker test:docker

@@ -28,7 +28,7 @@ export function SearchToolCard({ result, loading }: { result: unknown; loading: 
   const failure = error.success
     ? error.data.error
     : !loading && !parsed.success
-      ? "Search did not return readable results."
+      ? "검색 결과를 읽을 수 없어요."
       : "";
   const sources = parsed.success
     ? [...new Map(parsed.data.results.map((source) => [source.url, source])).values()]
@@ -46,14 +46,14 @@ export function SearchToolCard({ result, loading }: { result: unknown; loading: 
         )}
         <Text style={s.text}>
           {failure
-            ? "Search failed"
+            ? "검색하지 못했어요"
             : working
-              ? "Searching the web…"
+              ? "웹에서 찾는 중…"
               : loading
-                ? "Search stopped"
+                ? "검색을 멈췄어요"
                 : count
-                  ? `Found ${count} ${count === 1 ? "source" : "sources"}`
-                  : "No sources found"}
+                  ? `출처 ${count}개를 찾았어요`
+                  : "출처를 찾지 못했어요"}
         </Text>
       </View>
       {!loading && parsed.success && (
@@ -66,7 +66,7 @@ export function SearchToolCard({ result, loading }: { result: unknown; loading: 
               onPress={() => {
                 setLinkError("");
                 void Linking.openURL(source.url).catch(() =>
-                  setLinkError("Could not open this source."),
+                  setLinkError("이 출처를 열 수 없어요."),
                 );
               }}
             >
@@ -74,7 +74,7 @@ export function SearchToolCard({ result, loading }: { result: unknown; loading: 
             </Text>
           ))}
           {parsed.data.truncated && (
-            <Text style={s.small}>Some search results or excerpts were omitted.</Text>
+            <Text style={s.small}>일부 검색 결과나 발췌문은 생략했어요.</Text>
           )}
           {[...new Set(parsed.data.warnings)].map((warning) => (
             <Text key={warning} style={s.small}>

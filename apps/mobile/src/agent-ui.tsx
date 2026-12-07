@@ -34,6 +34,7 @@ import type {
   RunEvent,
 } from "../../../packages/domain/src/agent";
 import { useAgentWorkspace } from "./agent-workspace";
+import { McpSection } from "./mcp";
 import { ActivityScreen, ConnectionsScreen } from "./screens";
 import {
   Button,
@@ -53,18 +54,54 @@ import {
 } from "./ui";
 import { useWorkspace } from "./workspace";
 
+// Display labels for enum values that come from the server. The keys stay in English.
+const statusLabels = new Map<string, string>([
+  ["queued", "대기 중"],
+  ["running", "진행 중"],
+  ["waiting_approval", "승인 대기"],
+  ["waiting_input", "답변 대기"],
+  ["scheduled", "예약됨"],
+  ["paused", "일시정지됨"],
+  ["succeeded", "완료"],
+  ["failed", "실패"],
+  ["cancelled", "취소됨"],
+  ["pending", "대기"],
+  ["waiting", "기다리는 중"],
+  ["active", "진행 중"],
+  ["completed", "달성"],
+  ["stopped", "중지됨"],
+  ["step", "진행"],
+  ["observation", "확인"],
+  ["approval", "승인"],
+  ["result", "결과"],
+  ["error", "오류"],
+  ["status", "상태"],
+  ["plan", "계획"],
+  ["document", "문서"],
+  ["finance", "가계부"],
+  ["monitor", "지켜보기"],
+  ["agent", "일반 작업"],
+  ["comparison", "비교"],
+  ["report", "보고서"],
+  ["warm", "다정하게"],
+  ["concise", "간결하게"],
+  ["thoughtful", "신중하게"],
+  ["sky", "하늘색"],
+  ["sand", "모래색"],
+  ["lilac", "라일락색"],
+]);
 export function statusLabel(value: string) {
-  return value.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+  return statusLabels.get(value) ?? value.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 }
 function stamp(value?: string) {
   return value
-    ? new Date(value).toLocaleString(undefined, {
+    ? new Date(value).toLocaleString("ko-KR", {
         month: "short",
         day: "numeric",
         hour: "numeric",
         minute: "2-digit",
       })
-    : "Not checked yet";
+    : "아직 없어요";
 }
 function errorText(e: unknown) {
   return e instanceof Error ? e.message : String(e);
@@ -77,15 +114,17 @@ export function AgentStatus() {
   if (data?.worker.running && !error) return null;
   return (
     <View style={{ gap: 8 }}>
-      <ErrorNotice error={error ? `Agent updates unavailable. ${error}` : ""} />
+      <ErrorNotice error={error ? `에이전트 소식을 불러오지 못했어요. ${error}` : ""} />
       {!!error && (
         <Button small onPress={() => void refresh().catch(() => {})}>
-          Reconnect agent
+          에이전트 다시 연결
         </Button>
       )}
       {!data && !error && <ActivityIndicator color={colors.blueDark} />}
       {data && !data.worker.running && (
-        <Text style={s.small}>Worker is offline. Saved work will continue when it reconnects.</Text>
+        <Text style={s.small}>
+          작업 서버와 연결이 끊겼어요. 다시 연결되면 저장된 작업을 이어서 진행해요.
+        </Text>
       )}
     </View>
   );
@@ -106,7 +145,7 @@ export function TaskCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Open task: ${task.title}`}
+      accessibilityLabel={`작업 열기: ${task.title}`}
       onPress={() => {
         onOpen?.();
         open({ type: "task", taskId: task.id });
@@ -133,7 +172,7 @@ export function TaskCard({
             <Text style={s.heading}>{task.title}</Text>
             <Text style={s.small}>
               {statusLabel(task.status)}
-              {task.plan.length ? ` · ${done}/${task.plan.length} steps` : ""}
+              {task.plan.length ? ` · ${done}/${task.plan.length} 완료` : ""}
             </Text>
           </View>
           <ChevronRight size={17} color={colors.muted} />
@@ -157,7 +196,7 @@ export function TaskCard({
         )}
         {waiting && (
           <Text style={[s.small, { color: colors.blueDark, fontWeight: "600" }]}>
-            {task.status === "waiting_approval" ? "Review requested" : "Your input is needed"}
+            {task.status === "waiting_approval" ? "검토를 기다리고 있어요" : "답변이 필요해요"}
           </Text>
         )}
       </Card>
@@ -181,20 +220,25 @@ export function ChatWork() {
 }
 export function AgentActivityScreen() {
   const { data } = useAgentWorkspace();
-  const [filter, setFilter] = useState("All");
+  const [filter, setFilter] = useState<"all" | "active" | "done">("all");
   const tasks = [...(data?.tasks || [])]
     .filter(
-      (task) =>
-        filter === "All" || (filter === "In progress" ? activeTask(task) : !activeTask(task)),
+      (task) => filter === "all" || (filter === "active" ? activeTask(task) : !activeTask(task)),
     )
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   return (
     <View style={{ gap: 20 }}>
       <AgentStatus />
       <View style={[s.row, { gap: 8 }]}>
-        {["All", "In progress", "Finished"].map((item) => (
-          <Button key={item} small primary={filter === item} onPress={() => setFilter(item)}>
-            {item}
+        {(
+          [
+            ["all", "전체"],
+            ["active", "진행 중"],
+            ["done", "완료"],
+          ] as const
+        ).map(([key, label]) => (
+          <Button key={key} small primary={filter === key} onPress={() => setFilter(key)}>
+            {label}
           </Button>
         ))}
       </View>
@@ -204,11 +248,11 @@ export function AgentActivityScreen() {
       {!tasks.length && (
         <Empty
           icon={ListChecks}
-          title="A place for the work"
-          detail="Delegate a task in Chat. Its plan, progress and results stay here."
+          title="작업이 여기 모여요"
+          detail="대화에서 작업을 맡겨 보세요. 계획과 진행 상황, 결과가 여기에 남아요."
         />
       )}
-      <SectionHeading title="Reviews & receipts" />
+      <SectionHeading title="검토와 기록" />
       <ActivityScreen />
     </View>
   );
@@ -234,7 +278,7 @@ export function EvidenceList({ items }: { items: Evidence[] }) {
                 void Linking.openURL(item.url || "").catch((e) => setError(errorText(e)))
               }
             >
-              Open source
+              출처 열기
             </Button>
           )}
           {item.kind === "mail" && workspace.mail.some((mail) => mail.id === item.id) && (
@@ -245,7 +289,7 @@ export function EvidenceList({ items }: { items: Evidence[] }) {
                 if (mail) open({ type: "mail", mail });
               }}
             >
-              View email
+              메일 보기
             </Button>
           )}
           {item.kind === "file" && workspace.files.some((file) => file.id === item.id) && (
@@ -256,7 +300,7 @@ export function EvidenceList({ items }: { items: Evidence[] }) {
                 if (file) open({ type: "file", file });
               }}
             >
-              View file
+              파일 보기
             </Button>
           )}
         </View>
@@ -336,11 +380,11 @@ export function TaskDetail({ taskId }: { taskId: string }) {
             (value) => typeof value !== "string" && typeof value !== "boolean",
           )
         )
-          throw new Error("Form fields must be a JSON object with text or true/false values.");
+          throw new Error("양식 값은 텍스트나 true/false 값을 담은 JSON 객체여야 해요.");
         parsed = raw as Record<string, string | boolean>;
       }
       await act("input", {
-        answer: answer.trim() || "Provided the requested fields.",
+        answer: answer.trim() || "요청하신 항목을 입력했어요.",
         fields: parsed,
       });
     } catch (e) {
@@ -354,7 +398,7 @@ export function TaskDetail({ taskId }: { taskId: string }) {
       await refreshWorkspace();
       const snapshot = await api.request<typeof workspace>("/api/workspace");
       const action = snapshot.actions.find((item) => item.id === task?.actionId);
-      if (!action) throw new Error("This review is not available yet. Refresh and try again.");
+      if (!action) throw new Error("아직 검토할 수 없어요. 새로고침한 뒤 다시 시도해 주세요.");
       open({ type: "review", action });
     } catch (e) {
       setError(errorText(e));
@@ -374,9 +418,11 @@ export function TaskDetail({ taskId }: { taskId: string }) {
     .filter(Boolean);
   return (
     <Sheet
-      title={task?.title || "Task"}
+      title={task?.title || "작업"}
       subtitle={
-        task ? `${statusLabel(task.status)} · ${stamp(task.updatedAt)}` : "Loading saved progress…"
+        task
+          ? `${statusLabel(task.status)} · ${stamp(task.updatedAt)}`
+          : "저장된 진행 상황을 불러오는 중…"
       }
       onClose={close}
     >
@@ -391,8 +437,8 @@ export function TaskDetail({ taskId }: { taskId: string }) {
           {task.milestoneId && data && (
             <Text style={s.muted}>
               {milestone?.title
-                ? `Milestone: ${milestone.title}. Completion is tracked manually in Goals.`
-                : "The linked milestone is no longer available. This task and its results are still accessible."}
+                ? `단계: ${milestone.title}. 완료 여부는 목표에서 직접 체크해요.`
+                : "연결된 단계가 더 이상 없어요. 이 작업과 결과는 계속 볼 수 있어요."}
             </Text>
           )}
           <View style={[s.row, { gap: 8, flexWrap: "wrap" }]}>
@@ -405,7 +451,7 @@ export function TaskDetail({ taskId }: { taskId: string }) {
                 busy={busy}
                 onPress={() => void act("control", { action: "pause" })}
               >
-                Pause
+                일시정지
               </Button>
             )}
             {task.status === "paused" && (
@@ -415,7 +461,7 @@ export function TaskDetail({ taskId }: { taskId: string }) {
                 busy={busy}
                 onPress={() => void act("control", { action: "resume" })}
               >
-                Resume
+                재개
               </Button>
             )}
             {task.status === "failed" && (
@@ -425,7 +471,7 @@ export function TaskDetail({ taskId }: { taskId: string }) {
                 busy={busy}
                 onPress={() => void act("control", { action: "retry" })}
               >
-                Retry task
+                다시 시도
               </Button>
             )}
             {activeTask(task) && (
@@ -436,22 +482,22 @@ export function TaskDetail({ taskId }: { taskId: string }) {
                 busy={busy}
                 onPress={() => void act("control", { action: "cancel" })}
               >
-                Cancel task
+                작업 취소
               </Button>
             )}
           </View>
           {task.status === "waiting_approval" && (
             <Card style={{ backgroundColor: colors.lavender, gap: 12 }}>
-              <Text style={s.heading}>Ready for your review</Text>
-              <Text style={s.muted}>Review the exact action and account before it proceeds.</Text>
+              <Text style={s.heading}>검토할 준비가 됐어요</Text>
+              <Text style={s.muted}>진행하기 전에 정확한 작업 내용과 계정을 확인해 주세요.</Text>
               <Button primary busy={busy} onPress={() => void review()}>
-                Review action
+                검토하기
               </Button>
             </Card>
           )}
           {task.status === "waiting_input" && (
             <Card style={{ backgroundColor: colors.sky, gap: 10 }}>
-              <Text style={s.heading}>{task.question || "A detail from you will help"}</Text>
+              <Text style={s.heading}>{task.question || "알려 주실 내용이 있어요"}</Text>
               {fieldNames.map((name) =>
                 missing.some(
                   (f) => typeof f === "object" && f && f.name === name && f.type === "checkbox",
@@ -475,26 +521,26 @@ export function TaskDetail({ taskId }: { taskId: string }) {
               )}
               {!fieldNames.length && (
                 <Field
-                  label="Your answer"
+                  label="답변"
                   value={answer}
                   onChangeText={setAnswer}
                   multiline
-                  placeholder="Add the missing details…"
+                  placeholder="빠진 내용을 알려 주세요…"
                 />
               )}
               {task.kind === "document" && !fieldNames.length && (
                 <>
                   <Button small onPress={() => setShowFieldJson(!showFieldJson)}>
-                    Form field values
+                    양식 값 직접 입력
                   </Button>
                   {showFieldJson && (
                     <Field
-                      label="Fields (JSON: field name to value)"
+                      label="항목 (JSON: 항목 이름과 값)"
                       value={fieldJson}
                       onChangeText={setFieldJson}
                       multiline
                       autoCapitalize="none"
-                      placeholder={'{"full_name":"Your name","consent":true}'}
+                      placeholder={'{"full_name":"홍길동","consent":true}'}
                     />
                   )}
                 </>
@@ -505,13 +551,13 @@ export function TaskDetail({ taskId }: { taskId: string }) {
                 disabled={!answer.trim() && !Object.keys(fields).length && !fieldJson.trim()}
                 onPress={() => void submitInput()}
               >
-                Continue task
+                작업 계속하기
               </Button>
             </Card>
           )}
           {!!task.plan.length && (
             <Card style={{ gap: 15 }}>
-              <Text style={s.heading}>Plan</Text>
+              <Text style={s.heading}>계획</Text>
               {task.plan.map((step, index) => (
                 <View key={step.id} style={[s.row, { gap: 10, alignItems: "flex-start" }]}>
                   <Text
@@ -543,11 +589,11 @@ export function TaskDetail({ taskId }: { taskId: string }) {
           <ErrorNotice error={task.error ?? undefined} />
           {detail?.browsers?.map((browser) => (
             <Card key={browser.id} style={{ gap: 10 }}>
-              <Text style={s.heading}>{browser.title || "Agent browser"}</Text>
+              <Text style={s.heading}>{browser.title || "에이전트 브라우저"}</Text>
               <Text style={s.small}>{browser.url}</Text>
               {browser.status === "active" && browser.previewUrl && (
                 <Image
-                  accessibilityLabel="Agent browser preview"
+                  accessibilityLabel="에이전트 브라우저 미리보기"
                   source={{ uri: api.url(browser.previewUrl) }}
                   style={{ width: "100%", aspectRatio: 1.6, borderRadius: 12 }}
                 />
@@ -571,8 +617,8 @@ export function TaskDetail({ taskId }: { taskId: string }) {
                 }}
               >
                 {["running", "scheduled", "queued"].includes(task.status)
-                  ? "Pause and open browser"
-                  : "Open browser"}
+                  ? "일시정지하고 브라우저 열기"
+                  : "브라우저 열기"}
               </Button>
             </Card>
           ))}
@@ -580,7 +626,7 @@ export function TaskDetail({ taskId }: { taskId: string }) {
             <LinkRow
               key={file.id}
               title={file.name}
-              detail={`${file.pageCount} pages · PDF`}
+              detail={`${file.pageCount}쪽 · PDF`}
               icon={FileText}
               onPress={() => open({ type: "file", file })}
             />
@@ -594,11 +640,11 @@ export function TaskDetail({ taskId }: { taskId: string }) {
           ))}
           {!!task.evidence.length && (
             <View style={{ gap: 14 }}>
-              <Text style={s.heading}>Sources</Text>
+              <Text style={s.heading}>출처</Text>
               <EvidenceList items={task.evidence} />
             </View>
           )}
-          <Text style={s.heading}>Timeline</Text>
+          <Text style={s.heading}>진행 기록</Text>
           {detail?.events.map((event) => (
             <View
               key={event.id}
@@ -614,7 +660,7 @@ export function TaskDetail({ taskId }: { taskId: string }) {
             </View>
           ))}
           {!detail?.events.length && (
-            <Text style={s.muted}>The worker will record each step here.</Text>
+            <Text style={s.muted}>진행되는 단계마다 여기에 기록돼요.</Text>
           )}
         </View>
       )}
@@ -690,7 +736,7 @@ export function ArtifactCard({ artifact }: { artifact: AgentArtifact }) {
         </View>
       ))}
       <Button small onPress={() => setExpanded(!expanded)}>
-        {expanded ? "Show summary" : "Explore full result"}
+        {expanded ? "요약만 보기" : "전체 결과 보기"}
       </Button>
     </Card>
   );
@@ -709,9 +755,9 @@ function FinanceArtifact({ artifact }: { artifact: AgentArtifact }) {
     try {
       await mutate("/goals", {
         title: goalTitle.trim(),
-        category: "Finances",
-        description: `Inspired by ${artifact.title}: ${artifact.summary}`,
-        milestones: ["Choose a savings target", "Review spending each week"],
+        category: "돈 관리",
+        description: `${artifact.title}에서 시작한 목표예요. ${artifact.summary}`,
+        milestones: ["저축 목표 금액 정하기", "매주 지출 점검하기"],
       });
       setGoalSaved(true);
     } catch (error) {
@@ -721,8 +767,8 @@ function FinanceArtifact({ artifact }: { artifact: AgentArtifact }) {
     }
   };
   const amount = (value: unknown) =>
-    Number(value ?? 0).toLocaleString(undefined, {
-      minimumFractionDigits: 2,
+    Number(value ?? 0).toLocaleString("ko-KR", {
+      minimumFractionDigits: 0,
       maximumFractionDigits: 2,
     });
   const categories = Array.isArray(artifact.data.categories) ? artifact.data.categories : [];
@@ -735,7 +781,7 @@ function FinanceArtifact({ artifact }: { artifact: AgentArtifact }) {
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Open finance tracker: ${artifact.title}`}
+        accessibilityLabel={`가계부 열기: ${artifact.title}`}
         accessibilityState={{ expanded: details }}
         onPress={() => setDetails(!details)}
       >
@@ -761,17 +807,17 @@ function FinanceArtifact({ artifact }: { artifact: AgentArtifact }) {
             </Svg>
           </View>
           <Text style={{ color: "#D4DCFC", fontSize: 11, lineHeight: 18, marginBottom: 20 }}>
-            Read from your imported transactions.{"\n"}
+            가져온 거래 내역을 읽었어요.{"\n"}
             {String(period?.from ?? "")} — {String(period?.to ?? "")}
             {"\n"}
-            {transactions.length} transactions, categorized and summarized.
+            거래 {transactions.length}건을 분류하고 요약했어요.
           </Text>
           <View style={[s.row, { gap: 7 }]}>
             {(
               [
-                ["Income", "income"],
-                ["Spending", "spending"],
-                ["Remaining", "saved"],
+                ["수입", "income"],
+                ["지출", "spending"],
+                ["남은 돈", "saved"],
               ] as const
             ).map(([label, key]) => (
               <View
@@ -793,7 +839,7 @@ function FinanceArtifact({ artifact }: { artifact: AgentArtifact }) {
                 >
                   {amount(artifact.data[key])}
                 </Text>
-                <Text style={{ color: "#7E8289", fontSize: 8, marginTop: 4 }}>source currency</Text>
+                <Text style={{ color: "#7E8289", fontSize: 8, marginTop: 4 }}>원래 통화</Text>
               </View>
             ))}
           </View>
@@ -801,15 +847,15 @@ function FinanceArtifact({ artifact }: { artifact: AgentArtifact }) {
         <View style={[s.row, { gap: 11, paddingHorizontal: 8, paddingTop: 13, paddingBottom: 4 }]}>
           <Text style={{ fontSize: 25 }}>💸</Text>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={[s.text, { fontWeight: "600" }]}>Finance tracker</Text>
-            <Text style={s.small}>Spending, savings, and a plan for what’s next.</Text>
+            <Text style={[s.text, { fontWeight: "600" }]}>가계부</Text>
+            <Text style={s.small}>지출과 저축, 다음 계획까지 정리했어요.</Text>
           </View>
           <ChevronRight size={17} color={colors.muted} />
         </View>
       </Pressable>
       {details && (
         <View style={{ gap: 16, padding: 10 }}>
-          <Text style={s.label}>Where your money went</Text>
+          <Text style={s.label}>돈이 나간 곳</Text>
           {categories.map((category) => {
             const row = record(category);
             if (!row) return null;
@@ -832,18 +878,16 @@ function FinanceArtifact({ artifact }: { artifact: AgentArtifact }) {
               </View>
             );
           })}
-          <Text style={s.small}>
-            Amounts use your source currency. This summary covers the imported dates.
-          </Text>
+          <Text style={s.small}>금액은 원래 통화 기준이에요. 가져온 기간만 요약했어요.</Text>
           {goalSaved ? (
-            <Text style={s.text}>Your savings goal is saved in Goals.</Text>
+            <Text style={s.text}>저축 목표를 목표에 저장했어요.</Text>
           ) : (
             <View style={{ gap: 10 }}>
               <Field
-                label="Turn this into a savings goal"
+                label="저축 목표로 만들기"
                 value={goalTitle}
                 onChangeText={setGoalTitle}
-                placeholder="What would you like to save for?"
+                placeholder="무엇을 위해 모으고 싶나요?"
               />
               <ErrorNotice error={goalError} />
               <Button
@@ -852,12 +896,12 @@ function FinanceArtifact({ artifact }: { artifact: AgentArtifact }) {
                 disabled={!goalTitle.trim()}
                 onPress={() => void saveGoal()}
               >
-                Create savings goal
+                저축 목표 만들기
               </Button>
             </View>
           )}
           <Button small onPress={() => setExpanded(!expanded)}>
-            {expanded ? "Hide transactions" : "View transactions"}
+            {expanded ? "거래 내역 접기" : "거래 내역 보기"}
           </Button>
           {expanded &&
             transactions.slice(0, 100).map((transaction) => {
@@ -875,9 +919,7 @@ function FinanceArtifact({ artifact }: { artifact: AgentArtifact }) {
               ) : null;
             })}
           {expanded && transactions.length > 100 && (
-            <Text style={s.small}>
-              Showing the first 100 transactions. The totals include every row.
-            </Text>
+            <Text style={s.small}>처음 100건만 보여 드려요. 합계에는 모든 거래가 포함돼요.</Text>
           )}
         </View>
       )}
@@ -895,7 +937,7 @@ export function DelegateSheet({ goalId, milestoneId }: { goalId?: string; milest
   const [title] = useState(milestone?.title);
   const [prompt, setPrompt] = useState(
     milestone && goal
-      ? `Help with this milestone: ${milestone.title}\nGoal: ${goal.title}\n${goal.description}`
+      ? `이 단계를 도와주세요: ${milestone.title}\n목표: ${goal.title}\n${goal.description}`
       : "",
   );
   const [messageId, setMessageId] = useState("");
@@ -933,40 +975,40 @@ export function DelegateSheet({ goalId, milestoneId }: { goalId?: string; milest
   }
   return (
     <Sheet
-      title="Hand over an outcome"
-      subtitle="OpenFuse saves a plan and keeps working on the server."
+      title="작업 맡기기"
+      subtitle="오이가 계획을 세우고 서버에서 계속 작업해요."
       onClose={close}
     >
       {milestoneId && (
         <Text style={[s.muted, { marginBottom: 16 }]}>
           {milestone
-            ? `${goal?.title} · ${milestone.title}. Mark this milestone complete when you are satisfied with the result.`
-            : "This milestone is no longer available."}
+            ? `${goal?.title} · ${milestone.title}. 결과가 마음에 들면 이 단계를 완료로 표시해 주세요.`
+            : "이 단계는 더 이상 없어요."}
         </Text>
       )}
       <View style={[s.row, { flexWrap: "wrap", gap: 8, marginBottom: 20 }]}>
         {(["plan", "document", "finance", "agent"] as const).map((item) => (
           <Button small primary={kind === item} key={item} onPress={() => setKind(item)}>
-            {item === "agent" ? "General task" : statusLabel(item)}
+            {statusLabel(item)}
           </Button>
         ))}
       </View>
       <Field
-        label="What would you like done?"
+        label="무엇을 맡길까요?"
         value={prompt}
         onChangeText={setPrompt}
         multiline
         placeholder={
           kind === "document"
-            ? "Fill the attached form and prepare a reply for my review"
+            ? "첨부된 양식을 작성하고 답장 초안을 준비해 주세요"
             : kind === "finance"
-              ? "Summarize my spending and suggest a savings plan"
-              : "Make a practical plan for my week"
+              ? "내 지출을 정리하고 저축 계획을 추천해 주세요"
+              : "이번 주 실천 계획을 세워 주세요"
         }
       />
       {kind === "document" && (
         <View style={{ gap: 8, marginBottom: 18 }}>
-          <Text style={s.heading}>Choose the email with the PDF</Text>
+          <Text style={s.heading}>PDF가 첨부된 메일을 골라 주세요</Text>
           {workspace.mail
             .filter((mail) => mail.attachments.length)
             .map((mail) => (
@@ -978,43 +1020,40 @@ export function DelegateSheet({ goalId, milestoneId }: { goalId?: string; milest
               />
             ))}
           {!workspace.mail.some((mail) => mail.attachments.length) && (
-            <Text style={s.muted}>
-              Connect mail in Apps and select a message with a PDF attachment.
-            </Text>
+            <Text style={s.muted}>앱에서 메일을 연결한 뒤 PDF가 첨부된 메일을 골라 주세요.</Text>
           )}
         </View>
       )}
       {kind === "finance" && (
         <>
           <Field
-            label="Transaction CSV"
+            label="거래 내역 CSV"
             value={csv}
             onChangeText={setCsv}
             multiline
             autoCapitalize="none"
-            placeholder={"date,description,amount,category\n2026-09-01,Groceries,54.20,Food"}
+            placeholder={"date,description,amount,category\n2026-09-01,장보기,54200,식비"}
           />
           {workspace.mode === "sample" && (
             <Button
               onPress={() =>
                 setCsv(
-                  "date,description,amount,category\n2026-09-01,Salary,-4200,Income\n2026-09-02,Groceries,84.50,Food\n2026-09-03,Subscription,19.99,Subscriptions\n2026-09-04,Coffee,6.50,Food",
+                  "date,description,amount,category\n2026-09-01,월급,-4200000,수입\n2026-09-02,장보기,84500,식비\n2026-09-03,음악 구독,10900,구독\n2026-09-04,커피,4500,식비",
                 )
               }
             >
-              Try example transactions
+              예시 거래 내역 넣어 보기
             </Button>
           )}
           <Text style={[s.small, { marginVertical: 12 }]}>
-            Positive amounts are expenses; negative amounts are income. Imported data only. No bank
-            connection is implied.
+            양수는 지출, 음수는 수입이에요. 가져온 데이터만 사용하고 은행 계좌와 연결되지는 않아요.
           </Text>
         </>
       )}
       {kind === "agent" && !workspace.runtime.configured && (
         <Text style={[s.muted, { marginBottom: 16 }]}>
-          General tasks and plans require a configured model. Document jobs, page watches and
-          spending summaries have guided workflows.
+          일반 작업과 계획에는 모델 설정이 필요해요. 문서 작업, 페이지 지켜보기, 지출 요약은 정해진
+          흐름대로 진행돼요.
         </Text>
       )}
       <ErrorNotice error={error} />
@@ -1029,7 +1068,7 @@ export function DelegateSheet({ goalId, milestoneId }: { goalId?: string; milest
         }
         onPress={() => void submit()}
       >
-        Delegate task
+        작업 맡기기
       </Button>
     </Sheet>
   );
@@ -1054,9 +1093,9 @@ export function IdeasScreen() {
     <View style={{ gap: 20 }}>
       <AgentStatus />
       <View style={s.between}>
-        <Text style={s.small}>Inspired by your connected apps</Text>
+        <Text style={s.small}>연결한 앱에서 찾은 아이디어예요</Text>
         <Button small icon={RefreshCw} busy={busy} onPress={() => void refreshIdeas()}>
-          Find ideas
+          아이디어 찾기
         </Button>
       </View>
       <ErrorNotice error={error} />
@@ -1066,8 +1105,8 @@ export function IdeasScreen() {
       {!ideas.length && (
         <Empty
           icon={Lightbulb}
-          title="Room for a good idea"
-          detail="Find ideas from the sources you have granted access to. Each suggestion includes its evidence."
+          title="좋은 아이디어가 들어올 자리예요"
+          detail="허용한 출처에서 아이디어를 찾아 드려요. 제안마다 근거가 함께 있어요."
         />
       )}
       {(data?.ideas || [])
@@ -1075,7 +1114,7 @@ export function IdeasScreen() {
         .map((idea) => (
           <Card key={idea.id} style={{ gap: 7 }}>
             <Text style={s.heading}>{idea.title}</Text>
-            <Chip tint={colors.green}>Started</Chip>
+            <Chip tint={colors.green}>시작함</Chip>
             {!!idea.taskId && <TaskLink taskId={idea.taskId} />}
           </Card>
         ))}
@@ -1093,7 +1132,7 @@ function TaskLink({ taskId, onOpen }: { taskId: string; onOpen?: () => void }) {
         open({ type: "task", taskId });
       }}
     >
-      View task
+      작업 보기
     </Button>
   );
 }
@@ -1121,19 +1160,19 @@ function IdeaCard({ idea }: { idea: Idea }) {
     <View style={{ paddingVertical: 18, borderBottomWidth: 1, borderBottomColor: colors.line }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`View idea: ${idea.title}`}
+        accessibilityLabel={`아이디어 보기: ${idea.title}`}
         accessibilityState={{ expanded }}
         onPress={() => setExpanded(!expanded)}
         style={{ flexDirection: "row", gap: 14 }}
       >
         <Text style={{ fontSize: 27, width: 34, paddingTop: 3 }}>
-          {/document|permission|form/i.test(idea.title)
+          {/document|permission|form|문서|서류|양식|동의/i.test(idea.title)
             ? "📋"
-            : /money|spend|saving/i.test(idea.title)
+            : /money|spend|saving|돈|지출|저축|소비/i.test(idea.title)
               ? "💸"
-              : /goal|plan|training/i.test(idea.title)
+              : /goal|plan|training|목표|계획|운동|훈련/i.test(idea.title)
                 ? "👟"
-                : /dinner|table/i.test(idea.title)
+                : /dinner|table|저녁|식사|식당|예약/i.test(idea.title)
                   ? "🍽️"
                   : "💡"}
         </Text>
@@ -1147,7 +1186,7 @@ function IdeaCard({ idea }: { idea: Idea }) {
           <EvidenceList items={idea.evidence} />
           {editing && (
             <Field
-              label="What should OpenFuse do?"
+              label="오이가 무엇을 하면 좋을까요?"
               value={prompt}
               onChangeText={setPrompt}
               multiline
@@ -1161,13 +1200,13 @@ function IdeaCard({ idea }: { idea: Idea }) {
               disabled={!prompt.trim()}
               onPress={() => void act("accept")}
             >
-              Start this
+              시작하기
             </Button>
             <Button disabled={busy} onPress={() => setEditing(!editing)}>
-              {editing ? "Keep edits" : "Edit"}
+              {editing ? "수정 완료" : "수정"}
             </Button>
             <Button disabled={busy} onPress={() => void act("dismiss")}>
-              Dismiss
+              넘기기
             </Button>
           </View>
         </View>
@@ -1200,17 +1239,17 @@ export function GoalsScreen() {
                 backgroundColor: "#24A46B",
               }}
             />
-            <Text style={[s.heading, { color: "#189A58" }]}>Tracking</Text>
+            <Text style={[s.heading, { color: "#189A58" }]}>지켜보는 중</Text>
           </View>
           <Button small icon={Plus} onPress={() => setAdding("Tracking")}>
-            Track
+            지켜보기
           </Button>
         </View>
         {(showAll ? monitors : monitors.slice(0, 3)).map((item) => (
           <Pressable
             key={item.id}
             accessibilityRole="button"
-            accessibilityLabel={`Open tracking: ${item.title}`}
+            accessibilityLabel={`지켜보기 열기: ${item.title}`}
             onPress={() => setSelectedMonitor(item.id)}
             style={[s.row, { gap: 12, paddingVertical: 13 }]}
           >
@@ -1219,7 +1258,7 @@ export function GoalsScreen() {
               <Text style={s.text}>{item.title}</Text>
               <Text numberOfLines={1} style={s.muted}>
                 {item.status === "active"
-                  ? `Checking every ${item.intervalMinutes} minutes`
+                  ? `${item.intervalMinutes}분마다 확인 중`
                   : statusLabel(item.status)}
               </Text>
             </View>
@@ -1228,12 +1267,12 @@ export function GoalsScreen() {
         ))}
         {!monitors.length && (
           <Text style={[s.muted, { paddingVertical: 10 }]}>
-            Ticket prices, a reservation, a page you’re watching.
+            티켓 가격, 식당 예약, 자주 보는 페이지를 대신 지켜봐 드려요.
           </Text>
         )}
         {monitors.length > 3 && (
           <Button small onPress={() => setShowAll(!showAll)}>
-            {showAll ? "Show less" : `Show ${monitors.length - 3} more`}
+            {showAll ? "접기" : `${monitors.length - 3}개 더 보기`}
           </Button>
         )}
       </View>
@@ -1250,13 +1289,13 @@ export function GoalsScreen() {
               backgroundColor: "#3D9BDE",
             }}
           />
-          <Text style={[s.heading, { color: colors.blueDark }]}>Goals</Text>
+          <Text style={[s.heading, { color: colors.blueDark }]}>목표</Text>
         </View>
         {data?.goals.map((item) => (
           <Pressable
             key={item.id}
             accessibilityRole="button"
-            accessibilityLabel={`Open goal: ${item.title}`}
+            accessibilityLabel={`목표 열기: ${item.title}`}
             onPress={() => setSelectedGoal(item.id)}
             style={[s.row, { gap: 12, paddingVertical: 13 }]}
           >
@@ -1276,22 +1315,22 @@ export function GoalsScreen() {
         ))}
         {!data?.goals.length && (
           <Text style={[s.muted, { paddingVertical: 10 }]}>
-            Big plans start with one small step.
+            큰 계획도 작은 한 걸음부터 시작해요.
           </Text>
         )}
       </View>
       <View style={{ height: 1, backgroundColor: colors.line }} />
-      <Text style={s.heading}>Create a goal</Text>
+      <Text style={s.heading}>목표 만들기</Text>
       {[
-        { name: "Health", icon: Heart },
-        { name: "Relationships", icon: Users },
-        { name: "Finances", icon: CircleDollarSign },
-        { name: "Something else", icon: Target },
+        { name: "건강", icon: Heart },
+        { name: "관계", icon: Users },
+        { name: "돈 관리", icon: CircleDollarSign },
+        { name: "기타", icon: Target },
       ].map((item) => (
         <Pressable
           key={item.name}
           accessibilityRole="button"
-          accessibilityLabel={`Create ${item.name.toLowerCase()} goal`}
+          accessibilityLabel={`${item.name} 목표 만들기`}
           onPress={() => setAdding(item.name)}
           style={[s.row, { gap: 12, minHeight: 38 }]}
         >
@@ -1302,7 +1341,7 @@ export function GoalsScreen() {
       ))}
       {adding && (
         <Sheet
-          title={adding === "Tracking" ? "Track something" : "Create a goal"}
+          title={adding === "Tracking" ? "지켜볼 것 추가" : "목표 만들기"}
           onClose={() => setAdding(undefined)}
         >
           {adding === "Tracking" ? (
@@ -1355,26 +1394,26 @@ function GoalForm({ onDone, category }: { onDone: () => void; category?: string 
   return (
     <Card>
       <Field
-        label="Your goal"
+        label="목표"
         value={title}
         onChangeText={setTitle}
-        placeholder="Build a three-month emergency fund"
+        placeholder="3개월 치 비상금 모으기"
       />
       <Field
-        label="What does success look like?"
+        label="어떻게 되면 성공일까요?"
         value={description}
         onChangeText={setDescription}
         multiline
       />
       <Field
-        label="Milestones (one per line)"
+        label="단계 (한 줄에 하나씩)"
         value={milestones}
         onChangeText={setMilestones}
         multiline
       />
       <ErrorNotice error={error} />
       <Button primary disabled={!title.trim()} busy={busy} onPress={() => void save()}>
-        Create goal
+        목표 만들기
       </Button>
     </Card>
   );
@@ -1401,8 +1440,8 @@ function GoalCard({ goal, onOpenTask }: { goal: Goal; onOpenTask?: () => void })
     setError("");
     try {
       const task = await delegate({
-        title: `Plan: ${goal.title}`,
-        prompt: `Create a practical plan for this goal: ${goal.title}. ${goal.description}`,
+        title: `계획: ${goal.title}`,
+        prompt: `이 목표를 위한 실천 계획을 세워 주세요: ${goal.title}. ${goal.description}`,
         kind: "plan",
         goalId: goal.id,
         input: {},
@@ -1425,7 +1464,7 @@ function GoalCard({ goal, onOpenTask }: { goal: Goal; onOpenTask?: () => void })
       </View>
       <Text style={s.muted}>{goal.description}</Text>
       <Text style={s.small}>
-        {done} of {goal.milestones.length} milestones
+        단계 {goal.milestones.length}개 중 {done}개 완료
       </Text>
       {goal.milestones.map((milestone) => (
         <View key={milestone.id} style={{ gap: 8 }}>
@@ -1445,7 +1484,7 @@ function GoalCard({ goal, onOpenTask }: { goal: Goal; onOpenTask?: () => void })
                 open({ type: "delegate", goalId: goal.id, milestoneId: milestone.id });
               }}
             >
-              Delegate
+              맡기기
             </Button>
           )}
           {data?.tasks
@@ -1462,15 +1501,15 @@ function GoalCard({ goal, onOpenTask }: { goal: Goal; onOpenTask?: () => void })
           busy={busy}
           onPress={() => void update({ status: goal.status === "active" ? "paused" : "active" })}
         >
-          {goal.status === "active" ? "Pause" : "Resume"}
+          {goal.status === "active" ? "일시정지" : "재개"}
         </Button>
         {goal.status !== "completed" && (
           <Button small busy={busy} onPress={() => void update({ status: "completed" })}>
-            Complete goal
+            목표 달성
           </Button>
         )}
         <Button small primary busy={busy} onPress={() => void plan()}>
-          Plan next steps
+          다음 단계 계획하기
         </Button>
       </View>
       {data?.tasks
@@ -1502,9 +1541,9 @@ function MonitorForm({ onDone }: { onDone: () => void }) {
     try {
       const minutes = Number(interval);
       if (!Number.isInteger(minutes) || minutes < 1 || minutes > 10080)
-        throw new Error("Use a check interval from 1 to 10080 minutes.");
+        throw new Error("확인 간격은 1분에서 10080분 사이로 정해 주세요.");
       if (!sample && !/^https?:\/\//i.test(url.trim()))
-        throw new Error("Enter an http or https address for a public page.");
+        throw new Error("공개 페이지의 http 또는 https 주소를 입력해 주세요.");
       await mutate("/monitors", {
         title: title.trim(),
         url: sample ? "sample://availability" : url.trim(),
@@ -1522,56 +1561,56 @@ function MonitorForm({ onDone }: { onDone: () => void }) {
   return (
     <Card>
       <Field
-        label="What are you watching?"
+        label="무엇을 지켜볼까요?"
         value={title}
         onChangeText={setTitle}
-        placeholder="A table at my favorite restaurant"
+        placeholder="좋아하는 식당의 예약 자리"
       />
       {workspace.mode === "sample" && (
         <CheckRow
           checked={sample}
-          label="Try the built-in availability page"
+          label="기본 제공 예약 현황 페이지로 해 보기"
           onPress={() => setSample(!sample)}
         />
       )}
       {!sample && (
         <Field
-          label="Public page URL"
+          label="공개 페이지 URL"
           value={url}
           onChangeText={setUrl}
           autoCapitalize="none"
           placeholder="https://example.com/product"
         />
       )}
-      <Text style={[s.small, { marginBottom: 10 }]}>Notify me when</Text>
+      <Text style={[s.small, { marginBottom: 10 }]}>이럴 때 알려 주세요</Text>
       <View style={[s.row, { gap: 7, flexWrap: "wrap", marginBottom: 16 }]}>
         {(["change", "contains", "price_below"] as const).map((item) => (
           <Button small primary={condition === item} key={item} onPress={() => setCondition(item)}>
             {item === "change"
-              ? "Page changes"
+              ? "페이지가 바뀌면"
               : item === "contains"
-                ? "Text appears"
-                : "Price drops below"}
+                ? "특정 문구가 보이면"
+                : "가격이 내려가면"}
           </Button>
         ))}
       </View>
       {condition !== "change" && (
         <Field
-          label={condition === "contains" ? "Text to look for" : "Target price"}
+          label={condition === "contains" ? "찾을 문구" : "목표 가격"}
           value={value}
           onChangeText={setValue}
         />
       )}
       <Field
-        label="Check every (minutes)"
+        label="확인 간격 (분)"
         value={interval}
         onChangeText={setInterval}
         keyboardType="number-pad"
       />
       <Text style={[s.small, { marginBottom: 14 }]}>
         {sample
-          ? "Changes to this built-in page stay in your workspace."
-          : "OpenFuse checks this public page on the server and saves meaningful changes in Notifications."}
+          ? "기본 제공 페이지의 변화는 내 워크스페이스 안에만 남아요."
+          : "오이가 서버에서 이 공개 페이지를 확인하고, 의미 있는 변화가 생기면 알림에 남겨요."}
       </Text>
       <ErrorNotice error={error} />
       <Button
@@ -1582,7 +1621,7 @@ function MonitorForm({ onDone }: { onDone: () => void }) {
         }
         onPress={() => void save()}
       >
-        Start tracking
+        지켜보기 시작
       </Button>
     </Card>
   );
@@ -1607,7 +1646,7 @@ function MonitorCard({ monitor, onOpenTask }: { monitor: Monitor; onOpenTask?: (
     setError("");
     try {
       await mutate("/sample-page", {
-        text: `Availability: a table is available. Updated ${new Date().toISOString()}`,
+        text: `예약 현황: 빈자리가 생겼어요. ${new Date().toISOString()} 기준`,
       });
       await mutate(`/monitors/${monitor.id}/control`, { action: "check" });
     } catch (e) {
@@ -1623,21 +1662,21 @@ function MonitorCard({ monitor, onOpenTask }: { monitor: Monitor; onOpenTask?: (
         <Chip tint={colors.sky}>{statusLabel(monitor.status)}</Chip>
       </View>
       <Text selectable style={s.small}>
-        {monitor.url.startsWith("sample:") ? "Built-in availability page" : monitor.url}
+        {monitor.url.startsWith("sample:") ? "기본 제공 예약 현황 페이지" : monitor.url}
       </Text>
       <Text style={s.text}>
         {monitor.condition === "change"
-          ? "Watch for a page change"
+          ? "페이지 변화 지켜보기"
           : monitor.condition === "contains"
-            ? `Watch for “${monitor.value}”`
-            : `Price below ${monitor.value}`}
+            ? `“${monitor.value}” 문구 지켜보기`
+            : `가격이 ${monitor.value}보다 낮아지는지 지켜보기`}
       </Text>
       <Text style={s.small}>
-        Every {monitor.intervalMinutes} min · {monitor.checks} checks
+        {monitor.intervalMinutes}분마다 확인 · 지금까지 {monitor.checks}번 확인
       </Text>
       <Text style={s.small}>
-        Last check: {stamp(monitor.lastCheckedAt)}
-        {monitor.status === "active" ? `\nNext check: ${stamp(monitor.nextCheckAt)}` : ""}
+        마지막 확인: {stamp(monitor.lastCheckedAt)}
+        {monitor.status === "active" ? `\n다음 확인: ${stamp(monitor.nextCheckAt)}` : ""}
       </Text>
       {!!monitor.lastValue && (
         <Text selectable numberOfLines={5} style={s.muted}>
@@ -1652,19 +1691,19 @@ function MonitorCard({ monitor, onOpenTask }: { monitor: Monitor; onOpenTask?: (
             busy={busy}
             onPress={() => void act(monitor.status === "active" ? "pause" : "resume")}
           >
-            {monitor.status === "active" ? "Pause" : "Resume"}
+            {monitor.status === "active" ? "일시정지" : "재개"}
           </Button>
           <Button small busy={busy} onPress={() => void act("check")}>
-            Check now
+            지금 확인
           </Button>
           <Button small danger busy={busy} onPress={() => void act("stop")}>
-            Stop tracking
+            그만 지켜보기
           </Button>
         </View>
       )}
       {monitor.url.startsWith("sample:") && monitor.status !== "stopped" && (
         <Button small busy={busy} onPress={() => void changeSample()}>
-          Change availability
+          예약 현황 바꿔 보기
         </Button>
       )}
       <TaskLink taskId={monitor.taskId} onOpen={onOpenTask} />
@@ -1684,11 +1723,7 @@ export function NotificationsSheet() {
     }
   }
   return (
-    <Sheet
-      title="Notifications"
-      subtitle="Results and decisions that need your attention."
-      onClose={close}
-    >
+    <Sheet title="알림" subtitle="확인이 필요한 결과와 결정이에요." onClose={close}>
       <View style={{ gap: 14 }}>
         <ErrorNotice error={error} />
         {data?.notifications.map((item) => (
@@ -1698,20 +1733,20 @@ export function NotificationsSheet() {
           >
             <View style={s.between}>
               <Text style={s.heading}>{item.title}</Text>
-              {!item.read && <Chip>New</Chip>}
+              {!item.read && <Chip>새 알림</Chip>}
             </View>
             <Text style={s.muted}>{item.body}</Text>
             <Text style={s.small}>{stamp(item.createdAt)}</Text>
             <Button small onPress={() => void read(item.id, item.taskId)}>
-              {item.taskId ? "View task" : item.read ? "Read" : "Mark read"}
+              {item.taskId ? "작업 보기" : item.read ? "읽음" : "읽음으로 표시"}
             </Button>
           </Card>
         ))}
         {!data?.notifications.length && (
           <Empty
             icon={Bell}
-            title="You're all caught up"
-            detail="Results, meaningful changes and requests for your input will appear here."
+            title="모두 확인했어요"
+            detail="작업 결과, 의미 있는 변화, 답변 요청이 여기에 표시돼요."
           />
         )}
       </View>
@@ -1723,7 +1758,7 @@ export function AppsScreen() {
   const { data, mutate } = useAgentWorkspace();
   const [query, setQuery] = useState("");
   const [settings, setSettings] = useState(false);
-  const [name, setName] = useState(data?.identity.name || "OpenFuse");
+  const [name, setName] = useState(data?.identity.name || "오이");
   const [tone, setTone] = useState(data?.identity.tone || "warm");
   const [avatar, setAvatar] = useState(data?.identity.avatar || "sky");
   const [showChatUpdates, setShowChatUpdates] = useState(data?.identity.showChatUpdates !== false);
@@ -1758,40 +1793,36 @@ export function AppsScreen() {
   const shortcuts = [
     {
       section: "mail" as const,
-      title: "Mail",
-      detail: "Read messages and prepare replies",
+      title: "메일",
+      detail: "메일을 읽고 답장을 준비해요",
       icon: Mail,
     },
     {
       section: "calendar" as const,
-      title: "Calendar",
-      detail: "Events and reviewed invitations",
+      title: "캘린더",
+      detail: "일정과 검토한 초대",
       icon: CalendarDays,
     },
     {
       section: "browser" as const,
-      title: "Agent computer",
-      detail: "Persistent browser sessions",
+      title: "에이전트 컴퓨터",
+      detail: "우분투 데스크톱과 브라우저",
       icon: Globe2,
     },
     {
       section: "files" as const,
-      title: "Files",
-      detail: "PDFs, forms and filled copies",
+      title: "파일",
+      detail: "PDF, 양식, 작성한 사본",
       icon: FileText,
     },
   ];
   return (
     <View style={{ gap: 22 }}>
       <AgentStatus />
-      <Field
-        label="Search apps"
-        value={query}
-        onChangeText={setQuery}
-        placeholder="Search connectors"
-      />
+      <Field label="앱 검색" value={query} onChangeText={setQuery} placeholder="연결할 앱 찾기" />
       <ConnectionsScreen query={query} />
-      <Text style={s.heading}>On your computer</Text>
+      <McpSection query={query} />
+      <Text style={s.heading}>내 컴퓨터</Text>
       <Card style={{ paddingVertical: 3, backgroundColor: "#F4F5F6" }}>
         {shortcuts
           .filter((item) =>
@@ -1810,18 +1841,18 @@ export function AppsScreen() {
           ))}
       </Card>
       <Button onPress={() => setSettings(!settings)}>
-        {settings ? "Close agent settings" : "Personality & memory"}
+        {settings ? "에이전트 설정 닫기" : "성격과 기억"}
       </Button>
       {settings && (
         <>
           <Card style={{ gap: 10 }}>
-            <SectionHeading title="Your agent" />
+            <SectionHeading title="내 에이전트" />
             <View style={[s.row, { gap: 16, justifyContent: "center", marginBottom: 12 }]}>
               {(["sky", "sand", "lilac"] as const).map((item) => (
                 <Pressable
                   key={item}
                   accessibilityRole="radio"
-                  accessibilityLabel={`${statusLabel(item)} avatar`}
+                  accessibilityLabel={`${statusLabel(item)} 아바타`}
                   accessibilityState={{ checked: avatar === item }}
                   onPress={() => setAvatar(item)}
                   style={{
@@ -1834,7 +1865,7 @@ export function AppsScreen() {
                 </Pressable>
               ))}
             </View>
-            <Field label="Name" value={name} onChangeText={setName} />
+            <Field label="이름" value={name} onChangeText={setName} />
             <View style={[s.row, { gap: 8 }]}>
               {(["warm", "concise", "thoughtful"] as const).map((item) => (
                 <Button key={item} small primary={tone === item} onPress={() => setTone(item)}>
@@ -1843,14 +1874,11 @@ export function AppsScreen() {
               ))}
             </View>
             <CheckRow
-              label="Show background updates in chat"
+              label="백그라운드 소식을 대화에 보여 주기"
               checked={showChatUpdates}
               onPress={() => setShowChatUpdates(!showChatUpdates)}
             />
-            <Text style={s.small}>
-              Activity and notifications always keep the full record, including requests for
-              approval.
-            </Text>
+            <Text style={s.small}>승인 요청을 포함한 전체 기록은 언제나 활동과 알림에 남아요.</Text>
             <Button
               busy={busy}
               disabled={!name.trim()}
@@ -1858,29 +1886,31 @@ export function AppsScreen() {
                 void save("/identity", { name: name.trim(), tone, avatar, showChatUpdates })
               }
             >
-              Save preferences
+              설정 저장
             </Button>
           </Card>
           <Card style={{ gap: 12 }}>
-            <SectionHeading title="Memory" />
-            <Text style={s.muted}>Context you can inspect, correct or forget.</Text>
+            <SectionHeading title="기억" />
+            <Text style={s.muted}>
+              오이가 기억하는 내용이에요. 직접 보고, 고치고, 지울 수 있어요.
+            </Text>
             {data?.memories.map((item) => (
               <MemoryRow key={item.id} memory={item} />
             ))}
             <Field
-              label="Remember something about me"
+              label="나에 대해 기억할 것"
               value={memory}
               onChangeText={setMemory}
-              placeholder="I prefer morning meetings"
+              placeholder="회의는 오전이 좋아요"
             />
             <Button
               busy={busy}
               disabled={!memory.trim()}
               onPress={() =>
-                void save("/memories", { text: memory.trim(), source: "User added in Apps" })
+                void save("/memories", { text: memory.trim(), source: "앱에서 직접 추가" })
               }
             >
-              Remember
+              기억하기
             </Button>
           </Card>
         </>
@@ -1912,7 +1942,7 @@ function MemoryRow({ memory }: { memory: AgentMemory }) {
       style={{ gap: 8, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: colors.line }}
     >
       {editing ? (
-        <Field label="Memory" value={text} onChangeText={setText} />
+        <Field label="기억" value={text} onChangeText={setText} />
       ) : (
         <Text style={s.text}>{memory.text}</Text>
       )}
@@ -1922,15 +1952,15 @@ function MemoryRow({ memory }: { memory: AgentMemory }) {
       <View style={[s.row, { gap: 8 }]}>
         {editing ? (
           <Button small busy={busy} disabled={!text.trim()} onPress={() => void act(false)}>
-            Save correction
+            수정 저장
           </Button>
         ) : (
           <Button small onPress={() => setEditing(true)}>
-            Edit
+            수정
           </Button>
         )}
         <Button small danger busy={busy} onPress={() => void act(true)}>
-          Forget
+          잊기
         </Button>
       </View>
       <ErrorNotice error={error} />

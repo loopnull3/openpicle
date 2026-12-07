@@ -293,7 +293,7 @@ test("reviewed sample email persists a receipt, then revocation blocks another p
   });
   const saved: ActionProposal = await result.json();
   assert.equal(saved.status, "succeeded");
-  assert.match(saved.result ?? "", /local sent mail/);
+  assert.match(saved.result ?? "", /로컬 보낸편지함에 저장했어요/);
   const pending: ActionProposal = await (await propose()).json();
   await app.request("/api/google/disconnect", { method: "POST", headers: headers(), body: "{}" });
   const revoked = await app.request(`/api/actions/${pending.id}/decide`, {
@@ -310,7 +310,7 @@ test("missing browser setup is explicit rather than a fictional browser session"
     body: JSON.stringify({ url: "https://example.com" }),
   });
   assert.equal(response.status, 503);
-  assert.match((await response.json()).error, /not configured/);
+  assert.match((await response.json()).error, /브라우저 워커가 설정되지 않았어요/);
 });
 test("calendar ranges and complete sample mail threads survive navigation", async () => {
   await app.request("/api/google/connect", {
@@ -363,7 +363,7 @@ test("sample agent streams actual AG-UI events without a model key", async () =>
   assert.match(stream, /RUN_STARTED/);
   assert.match(stream, /TEXT_MESSAGE_CONTENT/);
   assert.match(stream, /RUN_FINISHED/);
-  assert.match(stream, /Your local calendar has/);
+  assert.match(stream, /캘린더에 일정이 3개 있어요/);
 });
 
 test("guided document delegation streams a rich tool result bound to its saved task", async () => {
