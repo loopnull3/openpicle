@@ -17,7 +17,7 @@ import { createAuth } from "./auth.ts";
 import { BrowserService } from "./browser.ts";
 import { ComputerService, type DockerRunner, resolveComputerDeployment } from "./computer.ts";
 import { computerRoutes } from "./computer-routes.ts";
-import { assertApiDeploymentConfig, type Config } from "./config.ts";
+import type { Config } from "./config.ts";
 import type { Store } from "./db.ts";
 import { desktopRoutes } from "./desktop-proxy.ts";
 import { agentRoutes } from "./engine/routes.ts";
@@ -35,7 +35,6 @@ export async function createApp(
   config: Config,
   options: { docker?: DockerRunner } = {},
 ) {
-  assertApiDeploymentConfig(config);
   await resolveComputerDeployment(config);
   const auth = await createAuth(db, config),
     files = new Files(db, config, auth),
@@ -52,7 +51,10 @@ export async function createApp(
   const computer = new ComputerService(db, config, options.docker);
   const mcp = new McpHub(db, config);
   const agent = new AgentService(db, config, workspace, files, actions, browser, computer, mcp);
-  const intelligence = new CopilotKitIntelligence({ apiKey: config.intelligenceApiKey });
+  // 키가 없으면 CopilotKit 클라우드를 쓰지 않고, 대화는 오이 DB(/api/conversation)에 저장해요.
+  const intelligence = config.intelligenceApiKey
+    ? new CopilotKitIntelligence({ apiKey: config.intelligenceApiKey })
+    : undefined;
   const runtime = makeRuntime(config, agent, auth, intelligence);
   const app = new Hono<{ Variables: { owner: string } }>();
   const origins = new Set([...config.allowedOrigins, new URL(config.publicUrl).origin]);
@@ -252,6 +254,7 @@ export async function createApp(
     );
   });
   app.get("/api/main-thread", async (c) => {
+    if (!intelligence) throw new AppError("이 서버는 대화를 한 곳에 모아 저장해요.", 404);
     const owner = c.get("owner");
     await db.insertIfAbsent(owner, "conversation-settings", {
       id: "main",
@@ -267,10 +270,7 @@ export async function createApp(
         agentId: "default",
       });
     } catch {
-      throw new AppError(
-        "기본 대화를 쓸 수 없어요. Rich Threads 연결을 확인한 뒤 다시 시도해 주세요.",
-        502,
-      );
+      throw new AppError("대화 목록 서비스에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.", 502);
     }
     return c.json({ threadId: main.threadId, existing: true });
   });

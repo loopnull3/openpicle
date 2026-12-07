@@ -1,5 +1,10 @@
 # Intelligence signup and Oi usage tracking
 
+> **기본은 꺼짐.** `CPK_INTELLIGENCE_API_KEY`도 `CPK_TELEMETRY_ID`도 없는 직접 호스팅 서버는
+> `COPILOTKIT_TELEMETRY_DISABLED=true`를 기본값으로 써서 아무 통계도 보내지 않아요.
+> 아래 내용은 CopilotKit 프로젝트를 연결한 배포에만 해당해요.
+> (Off by default: with neither variable set, Oi defaults `COPILOTKIT_TELEMETRY_DISABLED=true`.)
+
 Oi uses the CopilotKit SDK's existing telemetry transport. There is no
 separate PostHog SDK or PostHog key to configure in this application.
 

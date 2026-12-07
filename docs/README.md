@@ -3,6 +3,7 @@
 ## 시작하기
 
 - [소개와 빠른 시작](../README.md)
+- [처음부터 끝까지 따라 하기](GETTING-STARTED.md)
 - [자체 호스팅 (docker compose)](SELF-HOSTING.md)
 - [로컬 모델 (llama.cpp · Gemma 4)](LOCAL-MODEL.md)
 - [에이전트의 컴퓨터: 우분투 데스크톱, 터미널, 파일](COMPUTER.md)

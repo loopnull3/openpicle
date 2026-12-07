@@ -33,7 +33,10 @@ await new Promise(resolve => setImmediate(resolve));
 console.log(JSON.stringify(requests));
 `;
 
-async function captureRuntime(envOverrides: Record<string, string> = {}) {
+async function captureRuntime(
+  envOverrides: Record<string, string> = {},
+  identity: Record<string, string> = { CPK_TELEMETRY_ID: "test-project-identity" },
+) {
   const directory = await mkdtemp(join(tmpdir(), "openfuse-telemetry-test-"));
   const env = { ...process.env };
   for (const key of [
@@ -42,6 +45,8 @@ async function captureRuntime(envOverrides: Record<string, string> = {}) {
     "COPILOTKIT_TELEMETRY_SAMPLE_RATE",
     "COPILOTKIT_LICENSE_TOKEN",
     "COPILOTKIT_TELEMETRY_URL",
+    "CPK_TELEMETRY_ID",
+    "CPK_INTELLIGENCE_API_KEY",
   ])
     delete env[key];
   try {
@@ -50,7 +55,7 @@ async function captureRuntime(envOverrides: Record<string, string> = {}) {
       ["--import", tsxUrl, "--input-type=module", "--eval", probe],
       {
         cwd: directory,
-        env: { ...env, CPK_TELEMETRY_ID: "test-project-identity", ...envOverrides },
+        env: { ...env, ...identity, ...envOverrides },
         timeout: 60000,
       },
     );
@@ -80,4 +85,8 @@ test("each SDK opt-out prevents telemetry with a configured project identity", a
 
 test("an explicit zero sample rate prevents telemetry", async () => {
   assert.deepEqual(await captureRuntime({ COPILOTKIT_TELEMETRY_SAMPLE_RATE: "0" }), []);
+});
+
+test("a self-hosted server without a CopilotKit project sends no telemetry", async () => {
+  assert.deepEqual(await captureRuntime({}, {}), []);
 });

@@ -1,6 +1,7 @@
 name: Android APK
-# 오이 안드로이드 앱(apps/mobile)을 설치용 APK로 빌드해 Actions 아티팩트로 올립니다.
-# 앱은 첫 실행 때 오이 서버 주소와 접근 키를 물어보고 휴대폰에 저장해요.
+# 오이 안드로이드 앱(apps/mobile)을 설치용 APK로 빌드해 Actions 아티팩트로 올리고,
+# 휴대폰에서 바로 받을 수 있게 "android-latest" 릴리스에 oi.apk로도 올립니다.
+# 앱은 첫 실행 때 오이 서버 주소와 접속 비밀번호를 물어보고 휴대폰에 저장해요.
 on:
   push:
     branches: [main, ccr-1020f238-v29810]
@@ -23,6 +24,8 @@ concurrency:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -62,3 +65,20 @@ jobs:
           path: dist/*.apk
           if-no-files-found: error
           retention-days: 30
+      # 서버 주소를 미리 넣은 APK(api_url)는 공개 릴리스에 올리지 않고 아티팩트로만 남겨요.
+      - name: Publish oi.apk on the android-latest release
+        if: inputs.api_url == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          cp "dist/oi-${SHA::7}.apk" dist/oi.apk
+          notes="오이 안드로이드 앱 (커밋 ${SHA::7}). 휴대폰에서 oi.apk를 눌러 받은 뒤 설치하세요."
+          if gh release view android-latest --repo "$REPO" >/dev/null 2>&1; then
+            gh release edit android-latest --repo "$REPO" --notes "$notes"
+          else
+            gh release create android-latest --repo "$REPO" --prerelease \
+              --title "오이 안드로이드 앱" --notes "$notes" --target "$SHA"
+          fi
+          gh release upload android-latest dist/oi.apk --repo "$REPO" --clobber

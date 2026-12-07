@@ -22,26 +22,28 @@
 | **한국 서비스** | 정부24 공공서비스(보조금24) 검색·상세·지원 조건, 국세청 사업자 상태 조회, 기상청 초단기실황·단기예보, 에어코리아 미세먼지, 공휴일, 주식 시세, 네이버 검색·데이터랩, 카카오 장소·주소·좌표, 전자공시(DART) 기업·공시·재무, 한국은행 ECOS, 통계청 KOSIS, 국가법령정보, 도로명주소, 택배 조회, 업비트 시세, 서울 열린데이터, 수출입은행 환율. 키만 넣으면 에이전트가 바로 써요. [→ 한국 서비스 문서](docs/KOREA.md) |
 | **자체 호스팅** | `docker compose` 한 번으로 게이트웨이(HTTPS 자동)·웹 앱·API·브라우저·우분투 이미지·자체 검색(SearXNG)까지. 선택으로 Postgres, 로컬 LLM(Ollama). [→ 자체 호스팅 문서](docs/SELF-HOSTING.md) |
 | **한국어** | 앱 화면, 날짜·금액 표기, 에이전트 페르소나와 지시문, 오류 메시지, 문서가 한국어 기준. 사용자가 다른 언어로 쓰면 그 언어로 답해요. |
-| **CopilotKit** | 그대로 씁니다. CopilotKit 런타임 v2, AG-UI 스트리밍, React Native 헤드리스 훅, Intelligence 대화 저장(Rich Threads). |
+| **CopilotKit** | 오픈소스 라이브러리를 그대로 씁니다(런타임 v2, AG-UI 스트리밍, React Native 헤드리스 훅). **CopilotKit 클라우드 키는 필요 없어요** — 대화는 오이 DB에 저장되고, 원하면 Intelligence(Rich Threads)를 켤 수 있어요. |
 
 그 밖의 기능(대화, 위임 작업과 활동 기록, 목표·추적, 아이디어, PDF 서류 작성, 가계부 CSV, Gmail·캘린더 검토 후 실행, 기억)은 원래 앱 그대로이며 한국어로 옮겼습니다. [기능 목록](docs/FEATURES.md)
 
 ## 빠른 시작 — 서버에 설치 (권장)
 
-필요한 것: Docker(Compose v2 포함)가 되는 리눅스 서버나 PC, 모델 API 키 또는 로컬 모델, CopilotKit Intelligence 프로젝트 키.
+> 처음이라면 **[처음부터 끝까지 따라 하기](docs/GETTING-STARTED.md)** 를 보세요 (설치 → 로컬 모델 → 휴대폰 앱 → 사용법).
+
+필요한 것: Docker(Compose v2 포함)가 되는 리눅스 서버나 PC, 모델 API 키 또는 로컬 모델.
 
 ```sh
 git clone <이 저장소> oi && cd oi
 sh infra/oi-init.sh http://localhost:8080     # .env 생성 + 비밀 값 자동 생성
-#   다른 기기(휴대폰)에서 접속: sh infra/oi-init.sh http://192.168.0.10:8080  그리고 .env에 OI_HTTP_BIND=0.0.0.0
+#   휴대폰에서 접속:            sh infra/oi-init.sh http://192.168.0.10:8080   (이 PC의 내부 IP)
 #   도메인 + HTTPS:            sh infra/oi-init.sh https://oi.example.kr
 ```
 
-`.env`를 열어 세 가지를 넣으세요.
+`.env`를 열어 아래를 넣으세요. CopilotKit 계정이나 클라우드 키는 **필요 없어요**.
 
 1. **모델**: 예) `MODEL=openai/gpt-5` + `OPENAI_API_KEY=…` (Anthropic·Google도 가능). 로컬 모델은 [llama.cpp · Gemma 4](docs/LOCAL-MODEL.md) 또는 [Ollama](docs/SELF-HOSTING.md#로컬-모델-ollama).
-2. **CopilotKit**: `npx copilotkit@latest login` → `npx copilotkit@latest project select` 후 나온 `CPK_INTELLIGENCE_API_KEY`(와 `CPK_TELEMETRY_ID`).
-3. **한국 서비스 키**(선택): `DATA_GO_KR_API_KEY` 등. 앱에서 나중에 넣어도 돼요.
+2. **한국 서비스 키**(선택): `DATA_GO_KR_API_KEY` 등. 앱에서 나중에 넣어도 돼요.
+3. **대화 목록 여러 개**(선택): CopilotKit Intelligence 키(`CPK_INTELLIGENCE_API_KEY`)를 넣으면 대화를 여러 개로 나눠 보관해요. 안 넣으면 대화 하나가 오이 데이터베이스에 저장되고, 밖으로 나가는 데이터가 없어요. [자세히](docs/RICH-THREADS.md)
 
 ```sh
 docker compose --env-file .env -f infra/compose.yaml up --build -d
@@ -51,11 +53,11 @@ docker compose --env-file .env -f infra/compose.yaml up --build -d
 
 ## 개발용으로 실행
 
-필요한 것: Node 22 이상(24 LTS 권장), pnpm 11.19.0, CopilotKit Intelligence 키. sample 모드는 모델·Google·Docker 없이 가상의 데이터로 돌아요.
+필요한 것: Node 22 이상(24 LTS 권장), pnpm 11.19.0. sample 모드는 모델·Google·Docker 없이 가상의 데이터로 돌아요.
 
 ```sh
 pnpm install --frozen-lockfile
-cp .env.example .env            # CPK_INTELLIGENCE_API_KEY 넣기
+cp .env.example .env
 pnpm dev                        # API: http://localhost:8787/api/health
 pnpm dev:web                    # 앱:  http://localhost:8081
 ```
@@ -67,7 +69,7 @@ docker build -t oi-ubuntu:local apps/ubuntu
 COMPUTER_ENABLED=true pnpm dev
 ```
 
-**안드로이드 APK**: GitHub Actions의 **Android APK** 워크플로가 빌드해요. 첫 실행 때 서버 주소와 접근 키를 넣으면 돼요. [설치 안내](docs/SELF-HOSTING.md#안드로이드-앱)
+**안드로이드 앱**: 휴대폰에서 **Releases → android-latest → `oi.apk`** 를 받아 설치하고, 첫 실행 때 서버 주소와 접속 비밀번호를 넣으면 돼요(GitHub Actions **Android APK** 워크플로가 자동으로 빌드). [설치 안내](docs/SELF-HOSTING.md#안드로이드-앱)
 
 개발 빌드: iOS·Android는 `pnpm --dir apps/mobile ios` / `android` (Xcode·Android 도구 필요, PDF 뷰어는 Expo 개발 빌드 필요). [모바일 안내](apps/mobile/README.md)
 

@@ -5,57 +5,28 @@ import { join } from "node:path";
 import { test } from "node:test";
 import {
   accessKeyFromEnv,
-  assertApiDeploymentConfig,
   browserWorkerUrl,
-  type Config,
   defaultDataDir,
+  optionalIntelligenceKey,
   readConfig,
   shadowedEnvKeys,
 } from "../apps/server/src/config.ts";
 
-const sampleConfig: Config = {
-  mode: "sample",
-  port: 8787,
-  host: "127.0.0.1",
-  publicUrl: "http://localhost:8787",
-  dataDir: ".oi",
-  agentBackend: "sample",
-  googleRedirectUri: "http://localhost:8787/api/google/callback",
-  allowedOrigins: ["http://localhost:8081"],
-};
-
-function liveConfig(intelligenceApiKey?: string): Config {
-  return {
-    ...sampleConfig,
-    mode: "live",
-    agentBackend: "model",
-    intelligenceApiKey,
-  };
-}
-
-const missingKeyMessage =
-  "오이를 실행하려면 CPK_INTELLIGENCE_API_KEY가 필요합니다. " +
-  "`npx copilotkit@latest login`과 `npx copilotkit@latest project select`를 실행한 뒤 " +
-  "만들어진 서버 전용 키를 설정하세요. " +
-  "안내: https://docs.copilotkit.ai/intelligence/connect-your-runtime";
-
-test("every API mode rejects a missing or blank Intelligence key", () => {
-  for (const mode of [sampleConfig, liveConfig()]) {
-    for (const key of [undefined, "", " \t\n"]) {
-      assert.throws(() => assertApiDeploymentConfig({ ...mode, intelligenceApiKey: key }), {
-        name: "Error",
-        message: missingKeyMessage,
-      });
-    }
-  }
-});
-
-test("every API mode accepts a non-empty Intelligence key", () => {
-  for (const mode of [sampleConfig, liveConfig()]) {
-    assert.doesNotThrow(() =>
-      assertApiDeploymentConfig({ ...mode, intelligenceApiKey: "test-project-key-never-sent" }),
-    );
-  }
+test("the CopilotKit Intelligence key is optional and trimmed", (t) => {
+  const previous = { ...process.env };
+  t.after(() => {
+    process.env = previous;
+  });
+  for (const value of [undefined, "", " \t\n"])
+    assert.equal(optionalIntelligenceKey(value), undefined);
+  assert.equal(optionalIntelligenceKey("  project-key  "), "project-key");
+  process.env.WORKSPACE_MODE = "sample";
+  process.env.AGENT_BACKEND = "sample";
+  process.env.HOST = "127.0.0.1";
+  delete process.env.CPK_INTELLIGENCE_API_KEY;
+  assert.equal(readConfig().intelligenceApiKey, undefined);
+  process.env.CPK_INTELLIGENCE_API_KEY = " test-project-key-never-sent ";
+  assert.equal(readConfig().intelligenceApiKey, "test-project-key-never-sent");
 });
 
 test("web search is enabled by default with an explicit opt-out", (t) => {

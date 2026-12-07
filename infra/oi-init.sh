@@ -1,8 +1,9 @@
 #!/bin/sh
 # 오이 자체 호스팅 초기 설정: 저장소 루트의 .env를 만들고 비밀 값을 채웁니다.
-# 이미 있는 값은 건드리지 않습니다. 사용법: sh infra/oi-init.sh [공개 주소]
-#   예) sh infra/oi-init.sh http://192.168.0.10:8080
-#       sh infra/oi-init.sh https://oi.example.kr
+# 이미 있는 값은 건드리지 않습니다. 사용법: sh infra/oi-init.sh [휴대폰에서 접속할 주소]
+#   예) sh infra/oi-init.sh http://192.168.0.10:8080   (집 와이파이, 이 PC의 내부 IP)
+#       sh infra/oi-init.sh http://100.64.0.5:8080     (Tailscale 주소: 밖에서도)
+#       sh infra/oi-init.sh https://oi.example.kr       (도메인 + HTTPS 자동)
 set -eu
 cd "$(dirname "$0")/.."
 command -v openssl >/dev/null 2>&1 || { echo "openssl이 필요합니다." >&2; exit 1; }
@@ -61,15 +62,24 @@ case "$public_url" in
     set_default OI_HTTP_PORT 80
     set_default OI_HTTPS_PORT 443
     ;;
+  http://localhost*|http://127.0.0.1*) ;;
+  http://*)
+    # 내부 IP나 Tailscale 주소를 넣었으면 휴대폰이 접속할 수 있게 모든 네트워크에서 받아요.
+    if grep -Eq '^OI_HTTP_BIND=127\.0\.0\.1' .env; then set_value OI_HTTP_BIND 0.0.0.0; fi
+    set_default OI_HTTP_BIND 0.0.0.0
+    ;;
 esac
 
 chmod 600 .env
 cat <<MSG
 
 다음 단계:
-  1. .env에서 MODEL과 모델 키(OPENAI_API_KEY 등)를 넣거나, 로컬 모델(Ollama) 설정을 넣으세요.
-  2. CPK_INTELLIGENCE_API_KEY를 넣으세요 (npx copilotkit@latest login → project select).
-  3. 한국 서비스 키(DATA_GO_KR_API_KEY 등)는 .env 또는 앱의 '앱 > 한국 서비스'에서 넣을 수 있어요.
-  4. 실행: docker compose --env-file .env -f infra/compose.yaml up --build -d
-  5. 접속: ${public_url}  (접속 키: .env의 OI_ACCESS_KEY)
+  1. .env에서 MODEL과 모델 키(OPENAI_API_KEY 등)를 넣거나, 로컬 모델 설정을 넣으세요.
+     (llama.cpp · Gemma 4: docs/LOCAL-MODEL.md)
+  2. 한국 서비스 키(DATA_GO_KR_API_KEY 등)는 .env 또는 앱의 '앱 > 한국 서비스'에서 넣을 수 있어요.
+  3. 실행: docker compose --env-file .env -f infra/compose.yaml up --build -d
+  4. 접속: ${public_url}
+     접속 비밀번호: $(sed -n 's/^OI_ACCESS_KEY=//p' .env | head -n 1)
+     (앱 첫 화면에 넣어요. 나중에 다시 보려면 .env의 OI_ACCESS_KEY 줄을 보면 돼요.)
+  CopilotKit 계정·키는 필요 없어요.
 MSG

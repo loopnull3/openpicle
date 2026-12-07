@@ -29,7 +29,7 @@ export function makeRuntime(
   config: Config,
   service: AgentService,
   auth: Auth,
-  intelligence: CopilotKitIntelligence,
+  intelligence?: CopilotKitIntelligence,
 ) {
   // Built on first use, then shared so live mode reuses one TypeSafe client across requests.
   let jevAdapter: JevAdapter | undefined;
@@ -55,16 +55,21 @@ export function makeRuntime(
               sharedJevAdapter(),
             ),
   });
-  const runtime = new CopilotRuntime({
-    agents,
-    intelligence,
-    // The shared CopilotKit sink carries this tag onto existing PostHog events.
-    telemetryProperties: { accessibility_title: "Oi" },
-    identifyUser: async (request) => ({
-      id: await auth.owner(request.headers.get("authorization") ?? undefined),
-      name: "오이 사용자",
-    }),
-    generateThreadNames: false,
-  });
+  // The shared CopilotKit sink carries this tag onto existing PostHog events.
+  const telemetryProperties = { accessibility_title: "Oi" };
+  // 키가 있을 때만 CopilotKit 클라우드 대화 목록(Intelligence)을 써요. 없으면 오픈소스 런타임이
+  // 서버 안에서만 돌고, 앱은 대화를 오이 DB(/api/conversation)에 저장해요.
+  const runtime = intelligence
+    ? new CopilotRuntime({
+        agents,
+        intelligence,
+        telemetryProperties,
+        identifyUser: async (request) => ({
+          id: await auth.owner(request.headers.get("authorization") ?? undefined),
+          name: "오이 사용자",
+        }),
+        generateThreadNames: false,
+      })
+    : new CopilotRuntime({ agents, telemetryProperties });
   return createCopilotHonoHandler({ runtime, basePath: "/api/copilotkit" });
 }

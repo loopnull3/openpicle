@@ -26,13 +26,11 @@ sh infra/oi-init.sh http://localhost:8080
 ```
 
 `infra/oi-init.sh`는 `.env.example`로 `.env`를 만들고 `OI_ACCESS_KEY`, `TOKEN_ENCRYPTION_KEY`, `WORKER_TOKEN`, `SEARXNG_SECRET`, `COMPUTER_DEPLOYMENT_ID`, `POSTGRES_PASSWORD`를 임의 값으로 채웁니다(이미 있는 값은 그대로).
-그다음 `.env`에 모델과 CopilotKit 키를 넣으세요.
+그다음 `.env`에 모델을 넣으세요. CopilotKit 계정이나 클라우드 키는 필요 없어요.
 
 ```dotenv
 MODEL=openai/gpt-5
 OPENAI_API_KEY=sk-...
-CPK_INTELLIGENCE_API_KEY=...      # npx copilotkit@latest login → project select
-CPK_TELEMETRY_ID=...
 # 선택: 한국 서비스 (앱에서 넣어도 됨) — docs/KOREA.md
 DATA_GO_KR_API_KEY=...
 ```
@@ -42,7 +40,7 @@ docker compose --env-file .env -f infra/compose.yaml up --build -d
 docker compose --env-file .env -f infra/compose.yaml logs -f api
 ```
 
-`http://localhost:8080`에 접속해 `.env`의 `OI_ACCESS_KEY`를 넣으면 됩니다.
+`http://localhost:8080`에 접속해 접속 비밀번호(`oi-init.sh`가 마지막에 보여 준 값, `.env`의 `OI_ACCESS_KEY`)를 넣으면 됩니다.
 
 ### 접속 주소 정하기
 
@@ -51,7 +49,7 @@ docker compose --env-file .env -f infra/compose.yaml logs -f api
 | 상황 | 설정 |
 | --- | --- |
 | 이 컴퓨터에서만 | `sh infra/oi-init.sh http://localhost:8080` |
-| 같은 와이파이의 휴대폰에서 | `sh infra/oi-init.sh http://192.168.0.10:8080` 후 `.env`에 `OI_HTTP_BIND=0.0.0.0` |
+| 같은 와이파이의 휴대폰에서 | `sh infra/oi-init.sh http://192.168.0.10:8080` (내부 IP를 넣으면 `OI_HTTP_BIND=0.0.0.0`도 자동으로 켜져요) |
 | 도메인 + HTTPS | DNS A 레코드를 서버로 → `sh infra/oi-init.sh https://oi.example.kr` (자동으로 `OI_SITE_ADDRESS`, 80/443 포트 설정) |
 | 이미 있는 리버스 프록시(Nginx 등) 뒤 | `OI_HTTP_PORT`로 받은 뒤 프록시에서 WebSocket 업그레이드와 긴 응답(SSE)을 허용 |
 | 외부 공개 없이 원격 접속 | Tailscale·WireGuard 등 VPN 주소를 `PUBLIC_API_URL`로 |
@@ -60,16 +58,18 @@ docker compose --env-file .env -f infra/compose.yaml logs -f api
 
 ### 안드로이드 앱
 
-웹 앱과 같은 화면의 안드로이드 앱(`apps/mobile`)이 있어요. 대화, 활동, MCP 연결, 우분투 데스크톱(앱 안에서 실시간 화면)까지 그대로 됩니다.
+웹 앱과 같은 화면의 안드로이드 앱(`apps/mobile`)이 있어요. 대화, 활동, 서비스 연결, 우분투 데스크톱(앱 안에서 실시간 화면)까지 그대로 됩니다.
 
-1. **APK 받기**: GitHub 저장소의 **Actions → Android APK** 에서 최신 실행을 열고 맨 아래 **Artifacts**의 `oi-android-apk`를 받아 압축을 풀면 `oi-…apk`가 나와요.
-   - `apps/mobile`이 바뀌어 푸시될 때마다 자동으로 빌드돼요. **Run workflow**로 직접 돌릴 수도 있고, 이때 서버 주소를 미리 넣어 둘 수 있어요.
+1. **APK 받기 (휴대폰에서)**: 저장소의 **Releases → 오이 안드로이드 앱(android-latest)** 에서 `oi.apk`를 누르세요.
+   바로 받는 주소: `https://github.com/<저장소>/releases/download/android-latest/oi.apk`
+   - `apps/mobile`이 바뀌어 푸시될 때마다 자동으로 새로 빌드돼 같은 자리에 올라가요.
+   - **Actions → Android APK → Run workflow**로 직접 돌릴 수도 있어요. 이때 서버 주소를 미리 넣으면 그 APK는 공개 릴리스에 올리지 않고 **Artifacts**(`oi-android-apk`, GitHub 로그인 필요, 압축 파일)로만 남아요.
 2. **설치**: 휴대폰에서 APK를 열고 "출처를 알 수 없는 앱 설치"를 허용하세요. (Play 스토어 앱이 아니라 경고가 떠요.)
-3. **첫 실행**: **오이 서버 주소**와 **접근 키**(`.env`의 `OI_ACCESS_KEY`)를 넣으세요. 휴대폰에만 저장되고, 앱 → **서버 연결 → 연결 해제**로 바꿀 수 있어요.
+3. **첫 실행**: **오이 서버 주소**와 **접속 비밀번호**(`oi-init.sh`가 마지막에 보여 준 값 = `.env`의 `OI_ACCESS_KEY`)를 넣으세요. 휴대폰에만 저장되고, 앱 → **서버 연결 → 연결 해제**로 바꿀 수 있어요.
 
 | 상황 | 서버 주소 | 서버 `.env` |
 | --- | --- | --- |
-| 같은 와이파이 | `http://192.168.0.10:8080` (서버 PC의 내부 IP) | `PUBLIC_API_URL=http://192.168.0.10:8080`, `OI_HTTP_BIND=0.0.0.0` |
+| 같은 와이파이 | `http://192.168.0.10:8080` (서버 PC의 내부 IP) | `sh infra/oi-init.sh http://192.168.0.10:8080` 한 번 (`PUBLIC_API_URL`, `OI_HTTP_BIND=0.0.0.0` 자동) |
 | 밖에서 (권장) | `https://oi.example.kr` 또는 Tailscale 주소 | `PUBLIC_API_URL`을 그 주소로 |
 
 - `PUBLIC_API_URL`은 **휴대폰에서 넣은 주소와 같아야** 데스크톱 화면이 열려요(화면 주소가 이 값으로 만들어져요).
@@ -137,14 +137,15 @@ docker run --rm -v oi_oi-data:/data -v "$PWD":/backup alpine tar czf /backup/oi-
 - **접속 키**: `OI_ACCESS_KEY` 하나로 한 소유자가 쓰는 구조입니다. 인터넷에 열 때는 HTTPS를 쓰고, 가능하면 VPN이나 IP 제한 뒤에 두세요.
 - **비밀 값**: Google 토큰, MCP 헤더·환경 변수·OAuth 토큰, 한국 서비스 키는 `TOKEN_ENCRYPTION_KEY`(없으면 `/data/secrets-key`)로 암호화해 저장합니다. 이 키를 잃으면 저장된 비밀 값을 못 읽어요.
 - **데스크톱 네트워크**: 데스크톱 컨테이너는 인터넷에 나가고, 같은 `oi-desktops` 네트워크의 API에도 닿습니다(API는 인증이 필요). 데스크톱 안에서 받은 것은 신뢰하지 마세요.
-- **원격 측정**: CopilotKit SDK는 런타임 이벤트를 CopilotKit으로 보냅니다(`Oi` 태그). 끄려면 `.env`에 `COPILOTKIT_TELEMETRY_DISABLED=true`. [자세히](TELEMETRY.md)
+- **CopilotKit 클라우드는 선택**: 기본은 CopilotKit 오픈소스 라이브러리만 서버 안에서 돌고, 대화는 오이 데이터베이스(PGlite/Postgres)에 저장돼요. `CPK_INTELLIGENCE_API_KEY`를 넣을 때만 CopilotKit Intelligence에 대화 목록을 보관합니다. [자세히](RICH-THREADS.md)
+- **원격 측정**: CopilotKit 키도 `CPK_TELEMETRY_ID`도 없으면 오이가 CopilotKit SDK 통계를 자동으로 꺼요. 키를 넣었는데 끄고 싶으면 `.env`에 `COPILOTKIT_TELEMETRY_DISABLED=true`. [자세히](TELEMETRY.md)
 - **검색**: compose 기본값은 자체 SearXNG(`SEARCH_PROVIDER=searxng`)라 검색어가 Parallel 같은 외부 검색 API로 가지 않아요. SearXNG가 각 검색 엔진에 대신 요청합니다.
 
 ## 문제 해결
 
 | 증상 | 확인 |
 | --- | --- |
-| `api`가 계속 재시작 | `docker compose … logs api`. 대부분 `CPK_INTELLIGENCE_API_KEY`, `MODEL`/모델 키, `OI_ACCESS_KEY`(24자 이상), `TOKEN_ENCRYPTION_KEY` 누락 |
+| `api`가 계속 재시작 | `docker compose … logs api`. 대부분 `MODEL`/모델 키, `OI_ACCESS_KEY`(24자 이상), `TOKEN_ENCRYPTION_KEY` 누락 |
 | 컴퓨터 켜기 실패 "이미지가 빌드되었는지 확인" | `docker images oi-ubuntu`가 있는지. `ubuntu-image` 서비스 로그 확인, 직접 `docker build -t oi-ubuntu:local apps/ubuntu` |
 | Firefox 설치 단계에서 빌드 실패 | 방화벽이 `packages.mozilla.org`를 막는 경우. `.env`에 `UBUNTU_INSTALL_FIREFOX=false` (브라우저 없는 데스크톱이 됨) |
 | 데스크톱 화면이 안 뜸 | `PUBLIC_API_URL`이 실제 접속 주소와 같은지, 프록시가 WebSocket을 통과시키는지 |

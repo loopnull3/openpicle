@@ -24,6 +24,9 @@ if (existsSync(".env")) {
 // Capture the full setup/activation funnel while preserving explicit SDK opt-outs
 // and any deployment-specific sampling rate. Config loads before runtime imports.
 process.env.COPILOTKIT_TELEMETRY_SAMPLE_RATE ??= "1";
+// 직접 호스팅(CopilotKit 클라우드 키도, 텔레메트리 ID도 없음)이면 사용 통계를 밖으로 보내지 않아요.
+if (!process.env.CPK_INTELLIGENCE_API_KEY?.trim() && !process.env.CPK_TELEMETRY_ID?.trim())
+  process.env.COPILOTKIT_TELEMETRY_DISABLED ??= "true";
 
 export interface Config {
   mode: "sample" | "live";
@@ -85,9 +88,8 @@ export const hasDesktop = (
 export const defaultJevModel = "jev-1.13.0";
 
 export const intelligenceKeyRequiredMessage =
-  "오이를 실행하려면 CPK_INTELLIGENCE_API_KEY가 필요합니다. " +
-  "`npx copilotkit@latest login`과 `npx copilotkit@latest project select`를 실행한 뒤 " +
-  "만들어진 서버 전용 키를 설정하세요. " +
+  "이 데모는 CPK_INTELLIGENCE_API_KEY가 필요합니다. " +
+  "오이 서버는 이 키 없이도 돌아가며, 대화는 오이 데이터베이스에 저장돼요. " +
   "안내: https://docs.copilotkit.ai/intelligence/connect-your-runtime";
 
 export function required(name: string, message: string, value = process.env[name]): string {
@@ -95,14 +97,9 @@ export function required(name: string, message: string, value = process.env[name
   return value.trim();
 }
 
-export function assertApiDeploymentConfig(
-  config: Config,
-): asserts config is Config & { intelligenceApiKey: string } {
-  required(
-    "CPK_INTELLIGENCE_API_KEY",
-    intelligenceKeyRequiredMessage,
-    config.intelligenceApiKey ?? "",
-  );
+/** CopilotKit Intelligence (클라우드 대화 목록)는 선택이에요. 키가 있으면 공백만 정리해요. */
+export function optionalIntelligenceKey(value = process.env.CPK_INTELLIGENCE_API_KEY) {
+  return value?.trim() || undefined;
 }
 
 /** Accept a full worker URL, or host:port from a platform that omits the scheme. */
@@ -197,7 +194,7 @@ export function readConfig(): Config {
     agentBackend: backend,
     agentUrl: process.env.AGENT_URL,
     agentToken: process.env.AGENT_TOKEN,
-    intelligenceApiKey: required("CPK_INTELLIGENCE_API_KEY", intelligenceKeyRequiredMessage),
+    intelligenceApiKey: optionalIntelligenceKey(),
     googleClientId: process.env.GOOGLE_CLIENT_ID,
     googleClientSecret: process.env.GOOGLE_CLIENT_SECRET,
     googleRedirectUri: `${publicUrl}/api/google/callback`,
