@@ -80,7 +80,7 @@ export function Details({ detail }: { detail: Detail }) {
   if (detail.type === "review") return <ReviewDetail initial={detail.action} />;
   if (detail.type === "browser") return <BrowserDetail initial={detail.browser} />;
   return (
-    <Sheet title="전체 메뉴" subtitle="모든 일을 한곳에서 챙겨요." onClose={close}>
+    <Sheet title="전체 메뉴" onClose={close}>
       {[
         { section: "mail" as const, title: "메일", icon: MailIcon },
         { section: "calendar" as const, title: "캘린더", icon: CalendarDays },
@@ -259,7 +259,7 @@ function EmailEditor({ draft }: { draft?: Partial<EmailDraft> & { id?: string } 
           ...(draft?.id ? { id: draft.id } : {}),
         });
         await refresh();
-        notify("초안을 오이에 저장했어요.");
+        notify("초안을 저장했어요.");
         close();
       }
     } catch (e) {
@@ -271,7 +271,7 @@ function EmailEditor({ draft }: { draft?: Partial<EmailDraft> & { id?: string } 
   return (
     <Sheet
       title={draft?.threadId ? "답장 쓰기" : "새 메일"}
-      subtitle={`보내는 사람 ${w.profile.email} · 오이에만 비공개로 저장돼요`}
+      subtitle={`보내는 사람 ${w.profile.email}`}
       onClose={close}
     >
       <Field
@@ -302,18 +302,13 @@ function EmailEditor({ draft }: { draft?: Partial<EmailDraft> & { id?: string } 
           />
         </View>
       </View>
-      <Field
-        label="제목"
-        value={subject}
-        onChangeText={setSubject}
-        placeholder="어떤 내용인가요?"
-      />
+      <Field label="제목" value={subject} onChangeText={setSubject} />
       <Field
         label="내용"
         value={body}
         onChangeText={setBody}
         multiline
-        placeholder="내용을 입력해 주세요…"
+        placeholder="내용 입력"
         style={{ minHeight: 210 }}
       />
       {w.files.length > 0 && (
@@ -355,9 +350,7 @@ function EmailEditor({ draft }: { draft?: Partial<EmailDraft> & { id?: string } 
           초안 저장
         </Button>
       </View>
-      <Text style={[s.small, { marginTop: 13 }]}>
-        보내기 전에 받는 사람, 내용, 첨부파일을 한 번 더 보여 드려요.
-      </Text>
+      <Text style={[s.small, { marginTop: 13 }]}>보내기 전에 한 번 더 확인해요.</Text>
     </Sheet>
   );
 }
@@ -435,17 +428,8 @@ function EventEditor({
     }
   }
   return (
-    <Sheet
-      title={e ? "일정 편집" : "새 일정"}
-      subtitle={e ? "고친 내용은 반영하기 전에 한 번 더 확인해요." : "캘린더에 새 일정을 만들어요."}
-      onClose={close}
-    >
-      <Field
-        label="일정 제목"
-        value={title}
-        onChangeText={setTitle}
-        placeholder="어떤 일정인가요?"
-      />
+    <Sheet title={e ? "일정 편집" : "새 일정"} onClose={close}>
+      <Field label="일정 제목" value={title} onChangeText={setTitle} placeholder="예: 팀 회의" />
       <CheckRow
         label="종일 일정"
         checked={allDay}
@@ -478,7 +462,7 @@ function EventEditor({
       <DateTimeEditor label="종료" value={end} onChange={setEnd} timeZone={zone} allDay={allDay} />
       {allDay && (
         <Text style={[s.small, { marginBottom: 15 }]}>
-          종료일에는 마지막 날의 다음 날을 넣어 주세요.
+          종료일은 마지막 날의 다음 날로 입력해요.
         </Text>
       )}
       <Field label="시간대" value={zone} onChangeText={setZone} placeholder="Asia/Seoul" />
@@ -492,14 +476,14 @@ function EventEditor({
         label="참석자"
         value={attendees}
         onChangeText={setAttendees}
-        placeholder="이메일 주소를 쉼표로 구분해 입력해 주세요"
+        placeholder="이메일 주소, 쉼표로 구분"
       />
       <Field
         label="메모"
         value={description}
         onChangeText={setDescription}
         multiline
-        placeholder="기억해 둘 내용이 있나요?"
+        placeholder="선택"
       />
       {!!conflicts.length && (
         <Card style={{ backgroundColor: colors.orange, padding: 16, marginBottom: 16 }}>
@@ -562,7 +546,7 @@ function ReviewDetail({ initial }: { initial: ActionProposal }) {
         if (action.kind === "calendar.update") {
           const eventId = action.data.eventId;
           if (typeof eventId !== "string" || !eventId)
-            throw new Error("일정 정보를 찾을 수 없어요. 캘린더에서 일정을 다시 열어 주세요.");
+            throw new Error("일정을 찾을 수 없어요. 캘린더에서 다시 열어 주세요.");
           next = { type: "event", event: { ...draft, id: eventId } };
         } else next = { type: "event", draft };
       }
@@ -581,11 +565,11 @@ function ReviewDetail({ initial }: { initial: ActionProposal }) {
   const email = action.kind === "email.send";
   return (
     <Sheet
-      title={pending ? "마지막으로 확인해 주세요" : action.title}
+      title={pending ? "실행 전 확인" : action.title}
       subtitle={
         w.mode === "sample"
           ? "체험용이라 실제 계정에는 반영되지 않아요."
-          : "실제 계정에 반영되기 전에 한 번 더 확인해 주세요."
+          : "승인하면 실제 계정에 반영돼요."
       }
       onClose={close}
     >
@@ -663,7 +647,7 @@ function ReviewDetail({ initial }: { initial: ActionProposal }) {
             <Text style={s.small}>
               {action.kind === "calendar.delete"
                 ? "일정이 삭제되고 참석자에게 알림이 갈 수 있어요."
-                : "연결된 캘린더에서 참석자에게 초대나 변경 알림이 갈 수 있어요."}
+                : "참석자에게 초대나 변경 알림이 갈 수 있어요."}
             </Text>
           </>
         )}
@@ -687,7 +671,7 @@ function ReviewDetail({ initial }: { initial: ActionProposal }) {
               minute: "2-digit",
               timeZoneName: "short",
             })}
-            까지 확인할 수 있어요. 승인하면 위에 보이는 내용 그대로 진행해요.
+            까지 승인할 수 있어요.
           </Text>
           <View style={[s.row, { gap: 10, flexWrap: "wrap" }]}>
             <Button primary icon={Check} busy={busy} onPress={() => void decide("approve")}>
@@ -741,7 +725,7 @@ function issuesText(issues: readonly { path: PropertyKey[]; code: string; messag
         issue.code === "invalid_format"
           ? "올바른 이메일 주소를 입력해 주세요."
           : issue.code === "too_small"
-            ? "입력이 필요해요."
+            ? "필수 항목이에요."
             : issue.code === "too_big"
               ? "너무 길거나 많아요."
               : issue.code !== "custom"
@@ -840,13 +824,11 @@ function FileDetail({ file: f }: { file: Artifact }) {
       {f.fields && f.fields.length > 0 && (
         <Card>
           <SectionHeading title="양식 채우기" />
-          <Text style={[s.muted, { marginBottom: 18 }]}>
-            아래에 내용을 입력해 주세요. 저장하면 원본은 그대로 두고 새 사본을 만들어요.
-          </Text>
+          <Text style={[s.muted, { marginBottom: 18 }]}>원본은 그대로 두고 사본으로 저장해요.</Text>
           {f.fields.map((field) =>
             field.type === "unsupported" ? (
               <Text key={field.name} style={s.muted}>
-                {field.name.replace(/_/g, " ")} · 여기서는 채울 수 없는 항목이에요
+                {field.name.replace(/_/g, " ")} · 앱에서 채울 수 없는 항목
               </Text>
             ) : field.type === "checkbox" ? (
               <CheckRow
@@ -1004,8 +986,8 @@ function BrowserDetail({ initial }: { initial: BrowserSession }) {
           title={browser.status === "closed" ? "닫힌 브라우저예요" : "미리보기를 볼 수 없어요"}
           detail={
             browser.status === "closed"
-              ? "로그인 상태와 받은 파일은 남아 있어요. 다시 열면 이어서 할 수 있어요."
-              : "다시 연결하면 로그인 상태 그대로 이어서 할 수 있어요."
+              ? "로그인 상태와 받은 파일은 남아 있어요."
+              : "다시 연결해도 로그인 상태는 유지돼요."
           }
         />
       )}

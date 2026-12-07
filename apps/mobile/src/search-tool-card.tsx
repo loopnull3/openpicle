@@ -73,9 +73,7 @@ export function SearchToolCard({ result, loading }: { result: unknown; loading: 
               {source.title || source.url}
             </Text>
           ))}
-          {parsed.data.truncated && (
-            <Text style={s.small}>일부 검색 결과나 발췌문은 생략했어요.</Text>
-          )}
+          {parsed.data.truncated && <Text style={s.small}>일부 결과는 생략됐어요.</Text>}
           {[...new Set(parsed.data.warnings)].map((warning) => (
             <Text key={warning} style={s.small}>
               {warning}

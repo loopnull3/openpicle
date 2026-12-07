@@ -645,7 +645,7 @@ export class McpHub {
           connection.status = "auth_required";
           connection.authUrl = provider?.pendingUrl;
           connection.error = server.oauth
-            ? "로그인이 필요해요. '로그인하고 허용하기'를 눌러 주세요."
+            ? "로그인이 필요해요."
             : "인증이 필요해요. 인증키를 넣거나 서비스 계정 로그인을 켜 주세요.";
           throw error;
         }
@@ -722,7 +722,7 @@ export class McpHub {
     if (!tool) throw new AppError(`${server.name}에는 ${name} 기능이 없어요`, 404);
     if ((options.readOnlyOnly || server.mode === "readonly") && !isReadOnlyTool(tool))
       throw new AppError(
-        `${name}은(는) 내용을 바꿀 수 있는 기능이라 ${server.mode === "readonly" ? "보기만 허용한 연결" : "백그라운드 작업"}에서는 쓸 수 없어요`,
+        `${name}은(는) 내용을 바꿀 수 있는 기능이라 ${server.mode === "readonly" ? "읽기 전용 연결" : "백그라운드 작업"}에서는 쓸 수 없어요`,
         403,
       );
     return (await connection.client.callTool({ name, arguments: args }, CallToolResultSchema, {

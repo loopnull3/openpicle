@@ -199,9 +199,7 @@ function ServerToolCard({
       {parsed.success && parsed.data.error ? (
         <ErrorNotice error={parsed.data.error} />
       ) : (
-        <Text style={s.muted}>
-          {loading ? "잠시만 기다려 주세요." : "저장했어요. 아래에서 언제든 다시 볼 수 있어요."}
-        </Text>
+        <Text style={s.muted}>{loading ? "잠시만 기다려 주세요." : "저장했어요."}</Text>
       )}
       <Button small onPress={() => navigate(target)}>
         {`${name} 보기`}
@@ -311,7 +309,7 @@ export function ChatScreen({
         if (active) {
           setLoaded(false);
           setHistoryError(
-            `대화를 불러오지 못했어요. 저장된 메시지는 바뀌지 않았어요. ${e instanceof Error ? e.message : String(e)}`,
+            `대화를 불러오지 못했어요. ${e instanceof Error ? e.message : String(e)}`,
           );
         }
       }
@@ -331,7 +329,7 @@ export function ChatScreen({
   const run = useCallback(
     async (message?: QueuedMessage): Promise<"held" | undefined> => {
       if (runLock.current || agent.isRunning || !isReady || !loaded || syncing)
-        throw new Error("아직 대화를 준비하고 있어요.");
+        throw new Error("대화를 불러오는 중이에요.");
       runLock.current = true;
       queuedTurn.current = Boolean(message);
       setBusy(true);
@@ -416,7 +414,7 @@ export function ChatScreen({
         return Promise.reject(new Error("아직 선택을 보낼 수 없어요. 잠시 후 다시 시도해 주세요."));
       if (retry) {
         if (runLock.current || agent.isRunning || snapshot.running || snapshot.pending.length)
-          return Promise.reject(new Error("지금 응답이 끝난 뒤에 다시 시도해 주세요."));
+          return Promise.reject(new Error("답변이 끝난 뒤에 다시 시도해 주세요."));
         if (snapshot.paused) queue.resume();
       }
       const id = `choice-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -539,22 +537,19 @@ export function ChatScreen({
                 maxWidth: 350,
               }}
             >
-              오늘은 뭘 도와드릴까요?
-            </Text>
-            <Text style={[s.muted, { maxWidth: 320, textAlign: "center", lineHeight: 23 }]}>
-              편하게 말해 주세요. 일정 정리부터 메일, 웹사이트 일까지 오이가 대신 해 둘게요.
+              무엇을 도와드릴까요?
             </Text>
             <View style={{ width: "100%", maxWidth: 360, marginTop: 14, gap: 8 }}>
               {[
                 {
-                  text: "정부24에서 받을 수 있는 지원금 찾기",
+                  text: "받을 수 있는 정부 지원금 찾기",
                   action: () => enqueue("정부24에서 내가 받을 수 있는 지원금을 찾아 줘"),
                 },
                 {
-                  text: "오이 컴퓨터에서 정부24 열기",
+                  text: "우분투에서 정부24 열기",
                   action: () => enqueue("우분투 데스크톱에서 Firefox로 정부24를 열어 줘"),
                 },
-                { text: "웹사이트 지켜보기", action: () => navigate("goals") },
+                { text: "웹페이지 변경 알림 받기", action: () => navigate("goals") },
               ].map((item) => (
                 <Button key={item.text} onPress={item.action}>
                   {item.text}
@@ -712,7 +707,7 @@ export function ChatScreen({
         {(!richThreads || selection.id === mainId) && <BackgroundUpdates />}
         {(busy || agent.isRunning) && (
           <View
-            accessibilityLabel="오이가 일하는 중이에요"
+            accessibilityLabel="답변 작성 중"
             style={[
               s.row,
               {
@@ -790,8 +785,7 @@ export function ChatScreen({
         {!!outbox.pending.length && (
           <View style={{ padding: 12, gap: 6 }}>
             <Text style={s.small}>
-              {outbox.paused ? "잠시 멈춘 메시지" : "곧 보낼 메시지"} · 다 보낼 때까지 앱을 켜
-              두세요
+              {outbox.paused ? "보내기 멈춤" : "보낼 메시지"} · 다 보낼 때까지 앱을 열어 두세요
             </Text>
             {outbox.pending.map((message) => (
               <View key={message.id} style={[s.row, { gap: 8 }]}>
@@ -804,9 +798,7 @@ export function ChatScreen({
                   hitSlop={10}
                   onPress={() => {
                     queue.remove(message.id);
-                    choiceCompletions.current
-                      .get(message.id)
-                      ?.reject(new Error("보낼 목록에서 뺐어요."));
+                    choiceCompletions.current.get(message.id)?.reject(new Error("삭제했어요."));
                     choiceCompletions.current.delete(message.id);
                   }}
                   style={{ padding: 8 }}
@@ -849,7 +841,7 @@ export function ChatScreen({
                   />
                 ))
               ) : (
-                <Text style={s.muted}>파일에서 PDF를 가져오면 대화에 첨부할 수 있어요.</Text>
+                <Text style={s.muted}>첨부할 PDF가 없어요.</Text>
               )}
             </ScrollView>
             <Button

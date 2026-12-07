@@ -73,9 +73,9 @@ export function BrowserThreadCard({ browser }: { browser: BrowserSession }) {
           <Text style={[s.text, { fontWeight: "600" }]}>브라우저</Text>
           <Text numberOfLines={1} style={s.small}>
             {browser.status === "closed"
-              ? "저장해 뒀어요"
+              ? "닫힘"
               : browser.status === "error"
-                ? "확인이 필요해요"
+                ? "오류"
                 : browser.title}
           </Text>
         </View>
@@ -100,7 +100,7 @@ export function BrowserThreadCard({ browser }: { browser: BrowserSession }) {
         >
           <Globe2 size={30} color={colors.muted} />
           <Text numberOfLines={2} style={[s.muted, { textAlign: "center" }]}>
-            {failed ? "미리보기를 볼 수 없어요. 브라우저를 열어 다시 연결해 주세요." : browser.url}
+            {failed ? "미리보기를 불러올 수 없어요. 브라우저를 다시 열어 주세요." : browser.url}
           </Text>
         </View>
       )}
@@ -174,11 +174,7 @@ export function ComputerSheet() {
     }
   }
   return (
-    <Sheet
-      title="오이의 컴퓨터"
-      subtitle="오이가 마우스와 키보드로 직접 쓰는 컴퓨터예요. 옆에서 지켜보다가 언제든 직접 다룰 수 있어요."
-      onClose={close}
-    >
+    <Sheet title="오이의 컴퓨터" subtitle="오이가 직접 조작하는 우분투 컴퓨터" onClose={close}>
       <View style={{ gap: 20 }}>
         {shown === "Browser" && (
           <View
@@ -191,8 +187,8 @@ export function ComputerSheet() {
               </Text>
               <Text style={s.muted}>
                 {available
-                  ? "오이가 쓰는 브라우저와 문서를 한곳에서 볼 수 있어요."
-                  : "서버에서 브라우저 기능을 켜면 쓸 수 있어요."}
+                  ? "웹사이트를 열고 파일을 받을 수 있어요."
+                  : "서버 설정에서 켤 수 있어요."}
               </Text>
             </View>
           </View>
@@ -240,22 +236,13 @@ export function ComputerSheet() {
               .map((browser) => (
                 <BrowserThreadCard key={browser.id} browser={browser} />
               ))}
-            {!workspace.browsers.length && (
-              <Text style={s.muted}>
-                여기서 웹사이트를 열거나 오이에게 찾아봐 달라고 해 보세요. 열어 둔 브라우저가 여기에
-                보여요.
-              </Text>
-            )}
-            <Text style={s.small}>
-              브라우저마다 로그인과 받은 파일이 따로 남아요. 직접 조작한 뒤 대화로 돌아오면 돼요.
-            </Text>
+            {!workspace.browsers.length && <Text style={s.muted}>열어 둔 웹사이트가 없어요.</Text>}
+            <Text style={s.small}>브라우저마다 로그인 상태와 받은 파일이 따로 저장돼요.</Text>
           </>
         ) : tab === "Files" ? (
           <>
             <Text style={s.heading}>문서</Text>
-            <Text style={s.small}>
-              메일에서 저장한 PDF, 브라우저에서 받은 파일, 직접 올린 파일이에요.
-            </Text>
+            <Text style={s.small}>메일·브라우저에서 받은 파일과 직접 올린 파일</Text>
             {workspace.files.map((file) => (
               <LinkRow
                 key={file.id}

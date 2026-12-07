@@ -11,6 +11,7 @@
 - [MCP 연결](MCP.md)
 - [한국 서비스 연결: 정부24, 공공데이터, 네이버, 카카오, 전자공시 …](KOREA.md)
 - [기능 목록](FEATURES.md)
+- [앱 문구 원칙](WRITING.md)
 - [모바일 앱(iOS / Android / 웹) 설정](../apps/mobile/README.md)
 - [브라우저 작업자와 네트워크 경계](../apps/worker/README.md)
 

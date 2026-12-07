@@ -481,13 +481,10 @@ test("a change watch alert lists the new and updated lines of the page", async (
   );
   assert.equal(
     alert?.body,
-    "sample://availability에서 바뀐 내용\nNew:\n• SAP · Working Student AI Engineer\nUpdated:\n• Siemens · Werkstudent AI · 3 openings",
+    "sample://availability에서 바뀐 내용\n추가:\n• SAP · Working Student AI Engineer\n변경:\n• Siemens · Werkstudent AI · 3 openings",
   );
   const { task } = await read<{ task: AgentTask }>(`/tasks/${monitor.taskId}`);
-  assert.equal(
-    task.result,
-    "변화를 찾았어요: 2 lines changed (1 new, 1 updated). 알림을 준비했어요.",
-  );
+  assert.equal(task.result, "변화를 찾았어요: 2줄 바뀜 (추가 1, 변경 1)");
   await read(`/monitors/${monitor.id}/control`, { action: "stop" });
 });
 
@@ -518,7 +515,7 @@ test("a change watch stays quiet when only relative times change", async () => {
   await read(`/monitors/${monitor.id}/control`, { action: "check" });
   await server.agent.worker.tick();
   const [alert] = await alerts();
-  assert.match(alert?.body ?? "", /New:\n• SAP · Working Student AI/);
+  assert.match(alert?.body ?? "", /추가:\n• SAP · Working Student AI/);
   await read(`/monitors/${monitor.id}/control`, { action: "stop" });
 });
 
@@ -537,7 +534,7 @@ test("a change watch alerts when only a price changes", async () => {
     (item) => item.taskId === monitor.taskId,
   );
   assert.equal(alerts.length, 1, "a price change is news");
-  assert.equal(alerts[0]?.body, "sample://availability에서 바뀐 내용\nUpdated:\n• Price: $279.99");
+  assert.equal(alerts[0]?.body, "sample://availability에서 바뀐 내용\n변경:\n• Price: $279.99");
   await read(`/monitors/${monitor.id}/control`, { action: "stop" });
 });
 
@@ -558,7 +555,7 @@ test("a change watch alerts when a numbered listing is removed", async () => {
   assert.equal(alerts.length, 1, "a removed listing is news");
   assert.equal(
     alerts[0]?.body,
-    "sample://availability에서 바뀐 내용\nRemoved:\n• Listing 101 · 2 bed",
+    "sample://availability에서 바뀐 내용\n삭제:\n• Listing 101 · 2 bed",
   );
   await read(`/monitors/${monitor.id}/control`, { action: "stop" });
 });

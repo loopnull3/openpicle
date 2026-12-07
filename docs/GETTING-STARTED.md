@@ -165,7 +165,7 @@ docker compose --env-file .env -f infra/compose.yaml up --build -d
 
 | 증상 | 확인할 것 |
 | --- | --- |
-| 앱에서 "서버에 연결하지 못했어요" | 같은 와이파이인지, 주소 앞 `http://`와 끝 `:8080`, PC 방화벽. PC 브라우저에서 `http://내부IP:8080` 이 열리는지 |
+| 앱에서 "…에 연결할 수 없어요" | 같은 와이파이인지, 주소 앞 `http://`와 끝 `:8080`, PC 방화벽. PC 브라우저에서 `http://내부IP:8080` 이 열리는지 |
 | 비밀번호가 틀렸다고 나와요 | `grep OI_ACCESS_KEY .env` 값과 똑같은지(앞뒤 공백 없이) |
 | 대화를 보내도 답이 안 와요 | llama-server 창이 켜져 있는지, `http://localhost:8001` 이 열리는지. `docker compose … logs api` 에 `ECONNREFUSED` 가 보이면 llama-server를 `--host 0.0.0.0` 으로 띄웠는지 |
 | 데스크톱 화면이 안 떠요 | 앱에 넣은 주소와 `.env`의 `PUBLIC_API_URL` 이 **똑같은지** |

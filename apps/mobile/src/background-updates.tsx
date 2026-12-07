@@ -30,11 +30,11 @@ export function BackgroundUpdates() {
       <View style={[s.between, { gap: 12 }]}>
         <View style={[s.row, { gap: 7 }]}>
           <Bell size={14} color={colors.blueDark} />
-          <Text style={s.small}>새 소식이 있어요</Text>
+          <Text style={s.small}>새 알림</Text>
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="새 소식 닫기"
+          accessibilityLabel="새 알림 닫기"
           disabled={busy}
           onPress={() => void dismiss()}
           hitSlop={10}
@@ -55,7 +55,7 @@ export function BackgroundUpdates() {
         </Button>
         {updates.length > 1 && (
           <Button small onPress={() => open({ type: "notifications" })}>
-            소식 {updates.length - 1}개 더 보기
+            알림 {updates.length - 1}개 더 보기
           </Button>
         )}
       </View>

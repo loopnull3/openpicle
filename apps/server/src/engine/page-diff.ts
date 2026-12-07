@@ -57,29 +57,29 @@ export function diffPage(previous: string[], current: string[]): PageDiff {
   return { added: renumbered.unpaired, updated: renumbered.paired, removed: renumbered.left };
 }
 
-/** A short "New / Updated / Removed" summary, or "" when no line changed. */
+/** A short "추가 / 변경 / 삭제" summary, or "" when no line changed. */
 export function describePageDiff(diff: PageDiff) {
   const section = (title: string, lines: string[], limit: number) => {
     if (!lines.length) return [];
     const shown = lines.slice(0, limit).map((line) => `• ${line.slice(0, 160)}`);
-    const more = lines.length > limit ? [`+${lines.length - limit} more`] : [];
+    const more = lines.length > limit ? [`외 ${lines.length - limit}줄`] : [];
     return [`${title}:`, ...shown, ...more];
   };
   return [
-    ...section("New", diff.added, 8),
-    ...section("Updated", diff.updated, 4),
-    ...section("Removed", diff.removed, 4),
+    ...section("추가", diff.added, 8),
+    ...section("변경", diff.updated, 4),
+    ...section("삭제", diff.removed, 4),
   ].join("\n");
 }
 
-/** A one-line count for task results, such as "3 lines changed (2 new, 1 updated)". */
+/** A one-line count for task results, such as "3줄 바뀜 (추가 2, 변경 1)". */
 export function countPageDiff(diff: PageDiff) {
   const total = diff.added.length + diff.updated.length + diff.removed.length;
   if (!total) return "";
   const parts = [
-    diff.added.length && `${diff.added.length} new`,
-    diff.updated.length && `${diff.updated.length} updated`,
-    diff.removed.length && `${diff.removed.length} removed`,
+    diff.added.length && `추가 ${diff.added.length}`,
+    diff.updated.length && `변경 ${diff.updated.length}`,
+    diff.removed.length && `삭제 ${diff.removed.length}`,
   ].filter(Boolean);
-  return `${total} line${total === 1 ? "" : "s"} changed (${parts.join(", ")})`;
+  return `${total}줄 바뀜 (${parts.join(", ")})`;
 }

@@ -23,8 +23,7 @@ export const mcpPresets: McpPreset[] = [
   {
     id: "korea-standalone",
     name: "한국 서비스 (따로 실행)",
-    description:
-      "오이에 기본으로 들어 있는 한국 서비스를 따로 실행해요. 다른 인증키 묶음을 쓰고 싶을 때만 필요해요.",
+    description: "기본 제공 한국 서비스를 별도 서버로 실행해요. 다른 인증키를 쓸 때만 필요해요.",
     category: "korea",
     transport: "stdio",
     command: "node",
@@ -55,7 +54,7 @@ export const mcpPresets: McpPreset[] = [
   {
     id: "fetch",
     name: "웹페이지 읽기",
-    description: "주소를 주면 웹페이지 내용을 읽기 좋게 정리해 와요. (서버에 uv 필요)",
+    description: "웹페이지 본문을 글자로 가져와요. (서버에 uv 필요)",
     category: "web",
     transport: "stdio",
     command: "uvx",
@@ -65,7 +64,7 @@ export const mcpPresets: McpPreset[] = [
   {
     id: "sequential-thinking",
     name: "차근차근 생각하기",
-    description: "어려운 문제를 단계별로 나눠 생각하게 도와요.",
+    description: "복잡한 문제를 단계별로 나눠 풀어요.",
     category: "system",
     transport: "stdio",
     command: "npx",
@@ -96,7 +95,7 @@ export const mcpPresets: McpPreset[] = [
   {
     id: "notion",
     name: "Notion",
-    description: "노션 페이지와 데이터베이스를 찾아보고 고쳐요. 노션 계정으로 로그인하면 돼요.",
+    description: "노션 페이지와 데이터베이스를 검색하고 수정해요. 노션 계정으로 로그인해요.",
     category: "work",
     transport: "http",
     url: "https://mcp.notion.com/mcp",
@@ -106,7 +105,7 @@ export const mcpPresets: McpPreset[] = [
   {
     id: "linear",
     name: "Linear",
-    description: "Linear 이슈와 프로젝트를 관리해요. Linear 계정으로 로그인하면 돼요.",
+    description: "Linear 이슈와 프로젝트를 관리해요. Linear 계정으로 로그인해요.",
     category: "work",
     transport: "http",
     url: "https://mcp.linear.app/mcp",
@@ -116,7 +115,7 @@ export const mcpPresets: McpPreset[] = [
   {
     id: "sentry",
     name: "Sentry",
-    description: "앱에서 생긴 오류를 찾아봐요. Sentry 계정으로 로그인하면 돼요.",
+    description: "Sentry에 쌓인 오류를 조회해요. Sentry 계정으로 로그인해요.",
     category: "dev",
     transport: "http",
     url: "https://mcp.sentry.dev/mcp",

@@ -23,10 +23,7 @@ export function ConnectionCard({ query = "" }: { query?: string }) {
             {apiUrl()}
           </Text>
         </View>
-        <Text style={s.small}>
-          이 휴대폰은 위 오이 서버에 연결돼 있어요. 연결을 끊으면 저장된 비밀번호가 지워지고, 다른
-          서버나 비밀번호로 다시 연결할 수 있어요.
-        </Text>
+        <Text style={s.small}>연결을 끊으면 이 휴대폰에 저장된 비밀번호가 지워져요.</Text>
         <Button small icon={LogOut} onPress={connection.signOut}>
           연결 끊기
         </Button>

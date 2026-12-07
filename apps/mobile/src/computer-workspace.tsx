@@ -172,13 +172,13 @@ export function LinuxWorkspace({
             <Text style={s.heading}>{desktop ? "오이의 데스크톱" : "오이의 컴퓨터"}</Text>
             <Text style={s.muted}>
               {running
-                ? "실행 중 · 꺼도 파일은 남아 있어요"
+                ? "켜짐"
                 : snapshot?.status === "stopped"
-                  ? "꺼짐 · 파일은 저장돼 있어요"
+                  ? "꺼짐"
                   : snapshot?.status === "unconfigured"
-                    ? "컴퓨터를 설정하면 시작할 수 있어요"
+                    ? "설정 필요"
                     : snapshot?.status === "error"
-                      ? "연결을 확인해 주세요"
+                      ? "연결 오류"
                       : "연결하는 중…"}
             </Text>
           </View>
@@ -272,7 +272,7 @@ export function LinuxWorkspace({
                 <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 18 }}>
                   {snapshot.network === "enabled"
                     ? `인터넷이 연결된 컴퓨터에서 실행돼요.${hasDesktop(snapshot.provider) ? " GUI 앱은 명령 끝에 >/dev/null 2>&1 & 를 붙이면 데스크톱 탭에서 열려요." : ""}`
-                    : "컴퓨터에서 실행돼요. 인터넷은 꺼져 있으니 웹은 브라우저 탭에서 이용해 주세요."}
+                    : "인터넷이 꺼진 컴퓨터예요. 웹사이트는 브라우저 탭에서 열어 주세요."}
                 </Text>
               </View>
             ) : (
@@ -285,17 +285,9 @@ export function LinuxWorkspace({
                 새 명령
               </Button>
             )}
-            {!!commandRunning && (
-              <Text style={s.muted}>
-                실행하는 중… 결과는 여기에 표시돼요. 실행 중인 명령을 멈추려면 컴퓨터를 꺼 주세요.
-              </Text>
-            )}
+            {!!commandRunning && <Text style={s.muted}>실행 중… 멈추려면 컴퓨터를 꺼 주세요.</Text>}
             {snapshot.commands.length === 0 ? (
-              <Empty
-                icon={Terminal}
-                title="첫 명령을 기다리고 있어요"
-                detail="명령을 실행하거나 파일을 다뤄 보세요. 오이에게 만들어 달라고 해도 돼요."
-              />
+              <Empty icon={Terminal} title="실행한 명령이 없어요" />
             ) : (
               [...snapshot.commands]
                 .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
@@ -327,17 +319,14 @@ function ComputerDesktop({ running }: { running: boolean }) {
       <Empty
         icon={Monitor}
         title="데스크톱이 꺼져 있어요"
-        detail="컴퓨터를 켜면 데스크톱을 실시간으로 보고 직접 조작할 수 있어요."
+        detail="컴퓨터를 켜면 화면을 보고 직접 조작할 수 있어요."
       />
     );
   return (
     <View style={{ gap: 12 }}>
       <DesktopStream running />
       <Text style={s.small}>
-        오이가 마우스와 키보드로 직접 쓰는 컴퓨터 화면이에요. 지켜보다가 언제든 직접 조작할 수
-        있어요. 컴퓨터를 끄면 열린 앱은 닫히지만 저장한 파일(/workspace)은 남아요. 화면을 열면 30분
-        동안 켜져 있고, 이 탭을 열어 두거나 앱으로 돌아오면 시간이 늘어나요. 링크만 있으면 누구나
-        조작할 수 있으니 다른 사람과 공유하지 마세요.
+        컴퓨터를 꺼도 /workspace의 파일은 남아요. 화면 링크는 다른 사람과 공유하지 마세요.
       </Text>
     </View>
   );
@@ -392,11 +381,7 @@ function CommandReceipt({ run }: { run: ComputerCommand }) {
           {!run.stdout && !run.stderr && run.status !== "running" && (
             <Text style={s.small}>출력 없음</Text>
           )}
-          {run.truncated && (
-            <Text style={s.small}>
-              출력이 표시 한도를 넘었어요. 긴 결과는 파일로 저장해 주세요.
-            </Text>
-          )}
+          {run.truncated && <Text style={s.small}>출력이 길어 일부만 표시돼요.</Text>}
         </>
       )}
       {!!(run.stdout || run.stderr) && (
@@ -549,7 +534,7 @@ function ComputerFiles({ running, active }: { running: boolean; active: boolean 
       </Text>
       <ErrorNotice error={error} />
       {!!notice && <Text style={[s.small, { color: "#248258" }]}>{notice}</Text>}
-      {!running && <Text style={s.muted}>컴퓨터를 켜면 저장된 파일을 보고 편집할 수 있어요.</Text>}
+      {!running && <Text style={s.muted}>컴퓨터를 켜면 파일을 볼 수 있어요.</Text>}
       {editor ? (
         <>
           <Field
@@ -652,7 +637,7 @@ function ComputerFiles({ running, active }: { running: boolean; active: boolean 
             <Card>
               <Text style={s.heading}>저장된 PDF 선택</Text>
               <Text style={[s.small, { marginTop: 6 }]}>
-                이 폴더로 복사돼요. 같은 이름의 파일이 있으면 덮어써요.
+                현재 폴더로 복사돼요. 같은 이름의 파일은 덮어써요.
               </Text>
               {workspace.files.map((file) => (
                 <LinkRow
@@ -662,9 +647,7 @@ function ComputerFiles({ running, active }: { running: boolean; active: boolean 
                   onPress={() => void importDocument(file)}
                 />
               ))}
-              {!workspace.files.length && (
-                <Text style={s.muted}>먼저 메일이나 파일에서 문서를 추가해 주세요.</Text>
-              )}
+              {!workspace.files.length && <Text style={s.muted}>복사할 문서가 없어요.</Text>}
             </Card>
           )}
           {folder !== undefined && (
@@ -720,13 +703,7 @@ function ComputerFiles({ running, active }: { running: boolean; active: boolean 
             !loading &&
             !error &&
             directory?.path === path &&
-            directory.entries.length === 0 && (
-              <Empty
-                icon={Folder}
-                title="아직 비어 있어요"
-                detail="여기에 파일을 추가하거나 오이에게 만들어 달라고 해 보세요."
-              />
-            )}
+            directory.entries.length === 0 && <Empty icon={Folder} title="빈 폴더예요" />}
         </>
       )}
     </View>

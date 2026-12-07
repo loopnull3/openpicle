@@ -126,7 +126,7 @@ export class AgentService {
             await this.notify(
               owner,
               "수락한 아이디어를 확인해 주세요",
-              "진행 중인 작업을 정리해 자리를 만든 뒤 아이디어를 다시 열어 주세요.",
+              "진행 중인 작업이 너무 많아요. 몇 개를 끝내거나 취소한 뒤 다시 열어 주세요.",
               undefined,
               `idea-recovery:${value.id}`,
             );
@@ -140,7 +140,7 @@ export class AgentService {
             await this.notify(
               owner,
               "자료를 새로 불러오지 못했어요",
-              "연결을 다시 하거나 아이디어를 새로고침해서 오류를 확인해 주세요.",
+              "연결 상태를 확인하고 새로고침해 주세요.",
               undefined,
               `source-error:${Math.floor(Date.now() / 3600000)}`,
             );
@@ -234,10 +234,10 @@ export class AgentService {
       input.kind === "document"
         ? ["원본 문서 찾기", "새 사본 작성하기", "답장 준비하기", "결정 기다리기", "결과 기록하기"]
         : input.kind === "monitor"
-          ? ["페이지 확인하기", "지난번 내용과 비교하기", "의미 있는 변화 알리기"]
+          ? ["페이지 확인하기", "지난번 내용과 비교하기", "변화 알리기"]
           : input.kind === "finance"
             ? ["거래 내역 확인하기", "요약 계산하기", "지출 기록 저장하기"]
-            : ["원하는 결과 이해하기", "작업 계획 세우기", "연결된 도구 사용하기", "결과 전달하기"];
+            : ["요청 확인하기", "작업 계획 세우기", "연결된 도구 사용하기", "결과 전달하기"];
     const task: AgentTask = {
       id,
       title: input.title ?? input.prompt.slice(0, 90),
@@ -299,7 +299,7 @@ export class AgentService {
       const a = await this.db.get<ActionProposal>(owner, "actions", task.actionId);
       if (a && a.status !== "succeeded")
         throw new AppError(
-          "다시 시도하기 전에 검토한 작업을 확인해 주세요. 결과가 확실하지 않을 수 있어요. 확인을 마친 뒤 새 작업을 시작해 주세요.",
+          "실행 결과가 확실하지 않아요. 실제로 반영됐는지 확인한 뒤 새 작업을 시작해 주세요.",
           409,
         );
     }
@@ -315,11 +315,7 @@ export class AgentService {
         error: null,
         updatedAt: date(),
         result:
-          action === "cancel"
-            ? "직접 멈췄어요."
-            : action === "pause"
-              ? "일시정지했어요. 준비되면 다시 시작해 주세요."
-              : "",
+          action === "cancel" ? "직접 멈췄어요." : action === "pause" ? "일시정지했어요." : "",
       },
     );
     if (!updated)
@@ -615,8 +611,8 @@ export class AgentService {
       const id = hash(`document:${mail.id}:${mail.body}`);
       const idea: Idea = {
         id,
-        title: `“${mail.subject}” 서류 작성을 도와드릴게요`,
-        reason: `${mail.sender}의 메일에 확인이 필요한 문서가 있어요. 작성본과 답장을 준비해 둘 테니 검토해 주세요.`,
+        title: `“${mail.subject}” 서류 작성`,
+        reason: `${mail.sender} 메일에 작성할 문서가 있어요.`,
         evidence: [this.mailEvidence(mail)],
         prompt: `“${mail.subject}” 메일에 첨부된 PDF를 작성하고, 검토할 답장을 준비해 줘.`,
         kind: "document",
@@ -635,8 +631,8 @@ export class AgentService {
       .slice(0, 5)) {
       await this.db.insertIfAbsent(owner, "ideas", {
         id: hash(`coordination:${mail.id}`),
-        title: `“${mail.subject}” 일정 조율을 도와드릴게요`,
-        reason: `${mail.sender}의 메일에 만나자는 이야기가 있어요. 캘린더를 확인하고 검토할 답장을 준비할게요.`,
+        title: `“${mail.subject}” 일정 조율`,
+        reason: `${mail.sender} 메일에 약속 이야기가 있어요.`,
         evidence: [this.mailEvidence(mail)],
         prompt: `“${mail.subject}” 메일을 읽고 내 캘린더를 확인해서 다음 단계를 제안해 줘. 답장을 준비하기 전에 모르는 선호 사항은 나에게 먼저 물어봐.`,
         kind: "agent",
@@ -650,8 +646,8 @@ export class AgentService {
         const id = hash(`goal:${goal.id}:${goal.description}`);
         await this.db.insertIfAbsent(owner, "ideas", {
           id,
-          title: `“${goal.title}” 계획을 세워 볼까요?`,
-          reason: "이 목표에는 아직 중간 목표가 없어요. 구체적인 계획을 세우면 다음 단계가 보여요.",
+          title: `“${goal.title}” 계획 세우기`,
+          reason: "아직 단계가 없는 목표예요.",
           evidence: [{ id: goal.id, kind: "user", title: goal.title, excerpt: goal.description }],
           prompt: `목표 “${goal.title}”를 이룰 실행 계획을 세워 줘. ${goal.description}`,
           kind: "plan",
@@ -894,7 +890,7 @@ export class AgentService {
       }
     }
     if (task.kind === "finance") {
-      await context.event("step", "가져온 거래 내역을 분석하고 있어요");
+      await context.event("step", "거래 내역 분석 중");
       const csv = z.string().parse(task.input.csv);
       const data = analyzeSpending(csv);
       const artifact = await this.artifact(
@@ -1040,7 +1036,7 @@ export class AgentService {
         throw new Error("이 PDF에는 작성할 수 있는 항목이 없어요. '파일'에서 열어 확인해 주세요.");
       return {
         status: "waiting_input",
-        question: `양식에 채울 내용을 알려 주세요. 채울 항목: ${names}. 원본 PDF는 그대로 두고 사본에 채울게요.`,
+        question: `양식에 채울 내용을 알려 주세요. 항목: ${names}`,
         state: {
           ...task.state,
           source,
@@ -1183,7 +1179,7 @@ export class AgentService {
     );
     if (shouldNotify) {
       await ctx.guard();
-      await ctx.event("result", "의미 있는 변화를 찾았어요", changes || text.slice(0, 500));
+      await ctx.event("result", "변화를 찾았어요", changes || text.slice(0, 500));
     }
     const count = diff ? countPageDiff(diff) : "";
     return {
@@ -1191,9 +1187,9 @@ export class AgentService {
       nextRunAt: nextCheckAt,
       result: shouldNotify
         ? count
-          ? `변화를 찾았어요: ${count}. 알림을 준비했어요.`
-          : "변화를 찾았어요. 알림을 준비했어요."
-        : "지켜보고 있어요. 정해진 때에 다시 확인할게요.",
+          ? `변화를 찾았어요: ${count}`
+          : "변화를 찾았어요."
+        : "변화 없음",
       state: {
         ...task.state,
         sessionId: observation.sessionId,

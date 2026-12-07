@@ -115,7 +115,7 @@ export function AgentStatus() {
   if (data?.worker.running && !error) return null;
   return (
     <View style={{ gap: 8 }}>
-      <ErrorNotice error={error ? `오이 소식을 불러오지 못했어요. ${error}` : ""} />
+      <ErrorNotice error={error ? `작업 상태를 불러오지 못했어요. ${error}` : ""} />
       {!!error && (
         <Button small onPress={() => void refresh().catch(() => {})}>
           다시 불러오기
@@ -123,9 +123,7 @@ export function AgentStatus() {
       )}
       {!data && !error && <ActivityIndicator color={colors.blueDark} />}
       {data && !data.worker.running && (
-        <Text style={s.small}>
-          지금은 맡긴 일을 진행하지 못하고 있어요. 서버가 다시 연결되면 이어서 할게요.
-        </Text>
+        <Text style={s.small}>작업 처리가 멈춰 있어요. 서버가 다시 연결되면 이어서 진행돼요.</Text>
       )}
     </View>
   );
@@ -197,7 +195,7 @@ export function TaskCard({
         )}
         {waiting && (
           <Text style={[s.small, { color: colors.blueDark, fontWeight: "600" }]}>
-            {task.status === "waiting_approval" ? "확인을 기다리고 있어요" : "답변이 필요해요"}
+            {task.status === "waiting_approval" ? "확인 필요" : "답변 필요"}
           </Text>
         )}
       </Card>
@@ -249,8 +247,8 @@ export function AgentActivityScreen() {
       {!tasks.length && (
         <Empty
           icon={ListChecks}
-          title="맡긴 일이 여기 모여요"
-          detail="대화에서 일을 맡겨 보세요. 계획과 진행 상황, 결과가 여기에 남아요."
+          title="맡긴 일이 없어요"
+          detail="대화에서 일을 맡기면 여기에 표시돼요."
         />
       )}
       <SectionHeading title="확인 요청과 기록" />
@@ -381,11 +379,11 @@ export function TaskDetail({ taskId }: { taskId: string }) {
             (value) => typeof value !== "string" && typeof value !== "boolean",
           )
         )
-          throw new Error("형식이 맞지 않아요. 예시처럼 항목 이름과 값을 적어 주세요.");
+          throw new Error("형식이 맞지 않아요. 예시와 같은 형식으로 입력해 주세요.");
         parsed = raw as Record<string, string | boolean>;
       }
       await act("input", {
-        answer: answer.trim() || "요청하신 항목을 입력했어요.",
+        answer: answer.trim() || "입력했어요.",
         fields: parsed,
       });
     } catch (e) {
@@ -427,11 +425,7 @@ export function TaskDetail({ taskId }: { taskId: string }) {
   return (
     <Sheet
       title={task?.title || "작업"}
-      subtitle={
-        task
-          ? `${statusLabel(task.status)} · ${stamp(task.updatedAt)}`
-          : "저장된 진행 상황을 불러오는 중…"
-      }
+      subtitle={task ? `${statusLabel(task.status)} · ${stamp(task.updatedAt)}` : "불러오는 중…"}
       onClose={close}
     >
       <ErrorNotice error={error} />
@@ -444,9 +438,7 @@ export function TaskDetail({ taskId }: { taskId: string }) {
           </Text>
           {task.milestoneId && data && (
             <Text style={s.muted}>
-              {milestone?.title
-                ? `단계: ${milestone.title}. 완료 여부는 목표에서 직접 체크해요.`
-                : "연결된 단계가 더 이상 없어요. 이 작업과 결과는 계속 볼 수 있어요."}
+              {milestone?.title ? `단계: ${milestone.title}` : "연결된 단계가 삭제됐어요."}
             </Text>
           )}
           <View style={[s.row, { gap: 8, flexWrap: "wrap" }]}>
@@ -496,8 +488,8 @@ export function TaskDetail({ taskId }: { taskId: string }) {
           </View>
           {task.status === "waiting_approval" && (
             <Card style={{ backgroundColor: colors.lavender, gap: 12 }}>
-              <Text style={s.heading}>확인할 준비가 됐어요</Text>
-              <Text style={s.muted}>진행하기 전에 내용과 계정을 한 번 더 확인해 주세요.</Text>
+              <Text style={s.heading}>확인이 필요해요</Text>
+              <Text style={s.muted}>실행 전에 내용과 계정을 확인해 주세요.</Text>
               <Button primary busy={busy} onPress={() => void review()}>
                 확인하기
               </Button>
@@ -505,7 +497,7 @@ export function TaskDetail({ taskId }: { taskId: string }) {
           )}
           {task.status === "waiting_input" && (
             <Card style={{ backgroundColor: colors.sky, gap: 10 }}>
-              <Text style={s.heading}>{task.question || "알려 주실 내용이 있어요"}</Text>
+              <Text style={s.heading}>{task.question || "추가 정보가 필요해요"}</Text>
               {fieldNames.map((name) =>
                 missing.some(
                   (f) => typeof f === "object" && f && f.name === name && f.type === "checkbox",
@@ -533,7 +525,7 @@ export function TaskDetail({ taskId }: { taskId: string }) {
                   value={answer}
                   onChangeText={setAnswer}
                   multiline
-                  placeholder="빠진 내용을 알려 주세요…"
+                  placeholder="답변 입력"
                 />
               )}
               {task.kind === "document" && !fieldNames.length && (
@@ -667,9 +659,7 @@ export function TaskDetail({ taskId }: { taskId: string }) {
               </Text>
             </View>
           ))}
-          {!detail?.events.length && (
-            <Text style={s.muted}>단계가 진행될 때마다 여기에 남아요.</Text>
-          )}
+          {!detail?.events.length && <Text style={s.muted}>아직 기록이 없어요.</Text>}
         </View>
       )}
     </Sheet>
@@ -815,10 +805,9 @@ function FinanceArtifact({ artifact }: { artifact: AgentArtifact }) {
             </Svg>
           </View>
           <Text style={{ color: "#D4DCFC", fontSize: 11, lineHeight: 18, marginBottom: 20 }}>
-            가져온 거래 내역을 읽었어요.{"\n"}
             {String(period?.from ?? "")} — {String(period?.to ?? "")}
             {"\n"}
-            거래 {transactions.length}건을 분류하고 요약했어요.
+            거래 {transactions.length}건
           </Text>
           <View style={[s.row, { gap: 7 }]}>
             {(
@@ -856,7 +845,7 @@ function FinanceArtifact({ artifact }: { artifact: AgentArtifact }) {
           <Text style={{ fontSize: 25 }}>💸</Text>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={[s.text, { fontWeight: "600" }]}>가계부</Text>
-            <Text style={s.small}>지출과 저축, 다음 계획까지 정리했어요.</Text>
+            <Text style={s.small}>지출 요약과 저축 계획</Text>
           </View>
           <ChevronRight size={17} color={colors.muted} />
         </View>
@@ -886,16 +875,16 @@ function FinanceArtifact({ artifact }: { artifact: AgentArtifact }) {
               </View>
             );
           })}
-          <Text style={s.small}>금액은 원래 통화 기준이에요. 가져온 기간만 요약했어요.</Text>
+          <Text style={s.small}>금액은 원래 통화 기준이에요.</Text>
           {goalSaved ? (
-            <Text style={s.text}>저축 목표를 만들었어요. 목표 탭에서 볼 수 있어요.</Text>
+            <Text style={s.text}>저축 목표를 만들었어요.</Text>
           ) : (
             <View style={{ gap: 10 }}>
               <Field
                 label="저축 목표로 만들기"
                 value={goalTitle}
                 onChangeText={setGoalTitle}
-                placeholder="무엇을 위해 모으고 싶나요?"
+                placeholder="예: 여름 여행 경비"
               />
               <ErrorNotice error={goalError} />
               <Button
@@ -927,7 +916,7 @@ function FinanceArtifact({ artifact }: { artifact: AgentArtifact }) {
               ) : null;
             })}
           {expanded && transactions.length > 100 && (
-            <Text style={s.small}>처음 100건만 보여 드려요. 합계에는 모든 거래가 포함돼요.</Text>
+            <Text style={s.small}>100건까지만 표시돼요. 합계는 전체 거래 기준이에요.</Text>
           )}
         </View>
       )}
@@ -982,16 +971,10 @@ export function DelegateSheet({ goalId, milestoneId }: { goalId?: string; milest
     }
   }
   return (
-    <Sheet
-      title="일 맡기기"
-      subtitle="오이가 계획을 세우고, 앱을 닫아도 계속 해 둘게요."
-      onClose={close}
-    >
+    <Sheet title="일 맡기기" subtitle="앱을 닫아도 계속 진행돼요." onClose={close}>
       {milestoneId && (
         <Text style={[s.muted, { marginBottom: 16 }]}>
-          {milestone
-            ? `${goal?.title} · ${milestone.title}. 결과가 마음에 들면 이 단계를 완료로 표시해 주세요.`
-            : "이 단계는 더 이상 없어요."}
+          {milestone ? `${goal?.title} · ${milestone.title}` : "삭제된 단계예요."}
         </Text>
       )}
       <View style={[s.row, { flexWrap: "wrap", gap: 8, marginBottom: 20 }]}>
@@ -1002,7 +985,7 @@ export function DelegateSheet({ goalId, milestoneId }: { goalId?: string; milest
         ))}
       </View>
       <Field
-        label="무엇을 맡길까요?"
+        label="맡길 일"
         value={prompt}
         onChangeText={setPrompt}
         multiline
@@ -1028,9 +1011,7 @@ export function DelegateSheet({ goalId, milestoneId }: { goalId?: string; milest
               />
             ))}
           {!workspace.mail.some((mail) => mail.attachments.length) && (
-            <Text style={s.muted}>
-              앱 탭에서 메일을 연결하면 PDF가 첨부된 메일을 고를 수 있어요.
-            </Text>
+            <Text style={s.muted}>PDF가 첨부된 메일이 없어요.</Text>
           )}
         </View>
       )}
@@ -1056,15 +1037,13 @@ export function DelegateSheet({ goalId, milestoneId }: { goalId?: string; milest
             </Button>
           )}
           <Text style={[s.small, { marginVertical: 12 }]}>
-            금액이 플러스면 지출, 마이너스면 수입이에요. 붙여 넣은 내역만 쓰고 은행 계좌와는
-            연결하지 않아요.
+            양수는 지출, 음수는 수입이에요. 은행 계좌와는 연결하지 않아요.
           </Text>
         </>
       )}
       {kind === "agent" && !workspace.runtime.configured && (
         <Text style={[s.muted, { marginBottom: 16 }]}>
-          일반 작업과 계획은 AI 모델을 연결해야 할 수 있어요. 문서 작성, 페이지 지켜보기, 지출
-          정리는 지금도 할 수 있어요.
+          AI 모델이 연결되지 않아 양식 작성, 웹페이지 알림, 지출 정리만 할 수 있어요.
         </Text>
       )}
       <ErrorNotice error={error} />
@@ -1104,7 +1083,7 @@ export function IdeasScreen() {
     <View style={{ gap: 20 }}>
       <AgentStatus />
       <View style={s.between}>
-        <Text style={s.small}>연결한 앱에서 찾은 아이디어예요</Text>
+        <Text style={s.small}>메일·캘린더 기준 추천</Text>
         <Button small icon={RefreshCw} busy={busy} onPress={() => void refreshIdeas()}>
           아이디어 찾기
         </Button>
@@ -1116,8 +1095,8 @@ export function IdeasScreen() {
       {!ideas.length && (
         <Empty
           icon={Lightbulb}
-          title="좋은 아이디어가 들어올 자리예요"
-          detail="연결한 앱을 살펴보고 해 볼 만한 일을 찾아 드려요. 제안마다 이유도 함께 보여 드려요."
+          title="아이디어가 없어요"
+          detail="아이디어 찾기를 누르면 메일과 캘린더를 보고 추천해요."
         />
       )}
       {(data?.ideas || [])
@@ -1195,14 +1174,7 @@ function IdeaCard({ idea }: { idea: Idea }) {
       {expanded && (
         <View style={{ gap: 15, marginTop: 18, paddingLeft: 48 }}>
           <EvidenceList items={idea.evidence} />
-          {editing && (
-            <Field
-              label="오이가 무엇을 하면 좋을까요?"
-              value={prompt}
-              onChangeText={setPrompt}
-              multiline
-            />
-          )}
+          {editing && <Field label="요청 내용" value={prompt} onChangeText={setPrompt} multiline />}
           <ErrorNotice error={error} />
           <View style={[s.row, { gap: 8, flexWrap: "wrap" }]}>
             <Button
@@ -1277,9 +1249,7 @@ export function GoalsScreen() {
           </Pressable>
         ))}
         {!monitors.length && (
-          <Text style={[s.muted, { paddingVertical: 10 }]}>
-            티켓 가격, 식당 예약, 자주 보는 페이지를 대신 지켜봐 드려요.
-          </Text>
+          <Text style={[s.muted, { paddingVertical: 10 }]}>지켜보는 웹페이지가 없어요.</Text>
         )}
         {monitors.length > 3 && (
           <Button small onPress={() => setShowAll(!showAll)}>
@@ -1325,9 +1295,7 @@ export function GoalsScreen() {
           </Pressable>
         ))}
         {!data?.goals.length && (
-          <Text style={[s.muted, { paddingVertical: 10 }]}>
-            큰 계획도 작은 한 걸음부터 시작해요.
-          </Text>
+          <Text style={[s.muted, { paddingVertical: 10 }]}>목표가 없어요.</Text>
         )}
       </View>
       <View style={{ height: 1, backgroundColor: colors.line }} />
@@ -1408,14 +1376,9 @@ function GoalForm({ onDone, category }: { onDone: () => void; category?: string 
         label="목표"
         value={title}
         onChangeText={setTitle}
-        placeholder="3개월 치 비상금 모으기"
+        placeholder="예: 비상금 300만 원 모으기"
       />
-      <Field
-        label="어떻게 되면 성공일까요?"
-        value={description}
-        onChangeText={setDescription}
-        multiline
-      />
+      <Field label="달성 기준" value={description} onChangeText={setDescription} multiline />
       <Field
         label="단계 (한 줄에 하나씩)"
         value={milestones}
@@ -1552,9 +1515,9 @@ function MonitorForm({ onDone }: { onDone: () => void }) {
     try {
       const minutes = Number(interval);
       if (!Number.isInteger(minutes) || minutes < 1 || minutes > 10080)
-        throw new Error("확인 간격은 1분에서 일주일(10080분) 사이로 정해 주세요.");
+        throw new Error("확인 간격은 1~10080분(일주일) 사이로 입력해 주세요.");
       if (!sample && !/^https?:\/\//i.test(url.trim()))
-        throw new Error("http:// 또는 https://로 시작하는 페이지 주소를 넣어 주세요.");
+        throw new Error("http:// 또는 https://로 시작하는 주소를 입력해 주세요.");
       await mutate("/monitors", {
         title: title.trim(),
         url: sample ? "sample://availability" : url.trim(),
@@ -1571,16 +1534,11 @@ function MonitorForm({ onDone }: { onDone: () => void }) {
   }
   return (
     <Card>
-      <Field
-        label="무엇을 지켜볼까요?"
-        value={title}
-        onChangeText={setTitle}
-        placeholder="좋아하는 식당의 예약 자리"
-      />
+      <Field label="이름" value={title} onChangeText={setTitle} placeholder="예: 식당 빈자리" />
       {workspace.mode === "sample" && (
         <CheckRow
           checked={sample}
-          label="예시 예약 페이지로 해 보기"
+          label="예시 페이지로 해 보기"
           onPress={() => setSample(!sample)}
         />
       )}
@@ -1593,7 +1551,7 @@ function MonitorForm({ onDone }: { onDone: () => void }) {
           placeholder="https://example.com/product"
         />
       )}
-      <Text style={[s.small, { marginBottom: 10 }]}>이럴 때 알려 주세요</Text>
+      <Text style={[s.small, { marginBottom: 10 }]}>알림 조건</Text>
       <View style={[s.row, { gap: 7, flexWrap: "wrap", marginBottom: 16 }]}>
         {(["change", "contains", "price_below"] as const).map((item) => (
           <Button small primary={condition === item} key={item} onPress={() => setCondition(item)}>
@@ -1613,15 +1571,15 @@ function MonitorForm({ onDone }: { onDone: () => void }) {
         />
       )}
       <Field
-        label="몇 분마다 확인할까요?"
+        label="확인 간격(분)"
         value={interval}
         onChangeText={setInterval}
         keyboardType="number-pad"
       />
       <Text style={[s.small, { marginBottom: 14 }]}>
         {sample
-          ? "예시 페이지라서 실제 사이트에는 연결하지 않아요."
-          : "로그인 없이 볼 수 있는 페이지만 돼요. 눈여겨볼 변화가 생기면 알림으로 알려 드려요."}
+          ? "예시 페이지예요. 실제 사이트에는 접속하지 않아요."
+          : "로그인 없이 볼 수 있는 페이지만 가능해요."}
       </Text>
       <ErrorNotice error={error} />
       <Button
@@ -1677,10 +1635,10 @@ function MonitorCard({ monitor, onOpenTask }: { monitor: Monitor; onOpenTask?: (
       </Text>
       <Text style={s.text}>
         {monitor.condition === "change"
-          ? "페이지 변화 지켜보기"
+          ? "페이지가 바뀌면 알림"
           : monitor.condition === "contains"
-            ? `“${monitor.value}” 문구 지켜보기`
-            : `가격이 ${monitor.value}보다 낮아지는지 지켜보기`}
+            ? `“${monitor.value}” 문구가 보이면 알림`
+            : `가격이 ${monitor.value} 아래로 내려가면 알림`}
       </Text>
       <Text style={s.small}>
         {monitor.intervalMinutes}분마다 확인 · 지금까지 {monitor.checks}번 확인
@@ -1734,7 +1692,7 @@ export function NotificationsSheet() {
     }
   }
   return (
-    <Sheet title="알림" subtitle="확인할 결과와 결정을 모아 뒀어요." onClose={close}>
+    <Sheet title="알림" onClose={close}>
       <View style={{ gap: 14 }}>
         <ErrorNotice error={error} />
         {data?.notifications.map((item) => (
@@ -1753,13 +1711,7 @@ export function NotificationsSheet() {
             </Button>
           </Card>
         ))}
-        {!data?.notifications.length && (
-          <Empty
-            icon={Bell}
-            title="모두 확인했어요"
-            detail="맡긴 일의 결과, 눈여겨볼 변화, 답이 필요한 질문이 여기에 와요."
-          />
-        )}
+        {!data?.notifications.length && <Empty icon={Bell} title="새 알림이 없어요" />}
       </View>
     </Sheet>
   );
@@ -1805,7 +1757,7 @@ export function AppsScreen() {
     {
       section: "mail" as const,
       title: "메일",
-      detail: "메일을 읽고 답장을 준비해요",
+      detail: "받은편지함과 답장",
       icon: Mail,
     },
     {
@@ -1817,7 +1769,7 @@ export function AppsScreen() {
     {
       section: "browser" as const,
       title: "오이의 컴퓨터",
-      detail: "오이가 쓰는 컴퓨터와 브라우저",
+      detail: "우분투 데스크톱과 브라우저",
       icon: Globe2,
     },
     {
@@ -1886,11 +1838,11 @@ export function AppsScreen() {
               ))}
             </View>
             <CheckRow
-              label="오이가 따로 한 일도 대화에 알려 주기"
+              label="작업 결과를 대화에도 표시"
               checked={showChatUpdates}
               onPress={() => setShowChatUpdates(!showChatUpdates)}
             />
-            <Text style={s.small}>확인 요청을 포함한 모든 기록은 활동과 알림에 늘 남아요.</Text>
+            <Text style={s.small}>꺼도 활동 탭에는 모두 남아요.</Text>
             <Button
               busy={busy}
               disabled={!name.trim()}
@@ -1903,9 +1855,6 @@ export function AppsScreen() {
           </Card>
           <Card style={{ gap: 12 }}>
             <SectionHeading title="기억" />
-            <Text style={s.muted}>
-              오이가 기억하는 내용이에요. 직접 보고, 고치고, 지울 수 있어요.
-            </Text>
             {data?.memories.map((item) => (
               <MemoryRow key={item.id} memory={item} />
             ))}

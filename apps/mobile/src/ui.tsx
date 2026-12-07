@@ -222,7 +222,7 @@ export function Empty({
 }: {
   icon: LucideIcon;
   title: string;
-  detail: string;
+  detail?: string;
   children?: ReactNode;
 }) {
   return (
@@ -231,7 +231,7 @@ export function Empty({
         <Icon size={24} color={colors.blueDark} />
       </View>
       <Text style={s.heading}>{title}</Text>
-      <Text style={[s.muted, { textAlign: "center", maxWidth: 360 }]}>{detail}</Text>
+      {!!detail && <Text style={[s.muted, { textAlign: "center", maxWidth: 360 }]}>{detail}</Text>}
       {children}
     </View>
   );

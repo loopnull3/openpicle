@@ -65,11 +65,11 @@ test("the change summary lists sections, clips long lists, and counts lines", ()
     removed: [],
   };
   const text = describePageDiff(diff);
-  assert.match(text, /^New:\n• Role 0\n/);
-  assert.match(text, /\+2 more\nUpdated:\n• Price \$12$/);
+  assert.match(text, /^추가:\n• Role 0\n/);
+  assert.match(text, /외 2줄\n변경:\n• Price \$12$/);
   assert.doesNotMatch(text, /Removed/);
-  assert.equal(countPageDiff(diff), "11 lines changed (10 new, 1 updated)");
-  assert.equal(countPageDiff({ added: ["a"], updated: [], removed: [] }), "1 line changed (1 new)");
+  assert.equal(countPageDiff(diff), "11줄 바뀜 (추가 10, 변경 1)");
+  assert.equal(countPageDiff({ added: ["a"], updated: [], removed: [] }), "1줄 바뀜 (추가 1)");
   assert.equal(describePageDiff({ added: [], updated: [], removed: [] }), "");
   assert.equal(countPageDiff({ added: [], updated: [], removed: [] }), "");
 });

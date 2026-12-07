@@ -158,10 +158,7 @@ export function McpSection({ query }: { query: string }) {
           <RefreshCw size={16} color={colors.muted} />
         </Pressable>
       </View>
-      <Text style={s.muted}>
-        노션·깃허브 같은 서비스를 오이와 연결해요. 연결하면 오이가 그 서비스에서 바로 찾아보고
-        정리해 드려요.
-      </Text>
+      <Text style={s.muted}>노션, 깃허브 같은 서비스를 연결하면 대화에서 바로 쓸 수 있어요.</Text>
       <ErrorNotice error={error} />
       {!data ? (
         <ActivityIndicator color={colors.blueDark} />
@@ -234,8 +231,8 @@ export function McpSection({ query }: { query: string }) {
             <Chip>{`${korea?.keys.length ?? 0}개 중 ${koreaConnected}개 연결됨`}</Chip>
           </View>
           <Text style={s.small}>
-            정부24 혜택, 사업자 조회, 날씨, 네이버·카카오 검색, 전자공시, 한국은행·통계청, 법령,
-            주소, 택배 조회까지. 각 사이트에서 받은 인증키만 넣으면 바로 쓸 수 있어요.
+            정부24, 사업자 조회, 날씨, 네이버·카카오 검색, 전자공시, 법령, 택배 조회 등. 사이트마다
+            받은 인증키가 필요해요.
           </Text>
           <Button small icon={KeyRound} onPress={() => setKoreaOpen(true)}>
             인증키 관리
@@ -310,11 +307,11 @@ function ServerCard({
   const [open, setOpen] = useState(false);
   const where =
     server.source === "builtin"
-      ? "오이에 기본으로 들어 있어요"
+      ? ""
       : server.transport === "stdio"
         ? open
           ? `실행 명령: ${[server.command, ...server.args].join(" ")}`
-          : "오이 서버에서 직접 실행해요"
+          : "서버에서 실행"
         : `서버 주소: ${server.url}`;
   const writeCount = server.tools.filter((tool) => !tool.readOnly).length;
   return (
@@ -327,14 +324,16 @@ function ServerCard({
           {busy === server.id && <ActivityIndicator size="small" color={colors.blueDark} />}
           <Chip tint={statusTint[server.status]}>{statusText[server.status]}</Chip>
         </View>
-        <Text style={s.small} numberOfLines={open ? undefined : 1}>
-          {where}
-        </Text>
+        {!!where && (
+          <Text style={s.small} numberOfLines={open ? undefined : 1}>
+            {where}
+          </Text>
+        )}
         <Text style={s.small}>
           {server.status === "connected"
-            ? `할 수 있는 일 ${server.tools.length}가지${writeCount ? ` · 내용을 바꾸는 일 ${writeCount}가지` : ""}${server.mode === "readonly" ? " · 보기만 허용" : ""}`
+            ? `할 수 있는 일 ${server.tools.length}가지${writeCount ? ` · 내용을 바꾸는 일 ${writeCount}가지` : ""}${server.mode === "readonly" ? " · 읽기 전용" : ""}`
             : server.source === "file"
-              ? "설정 파일에서 불러왔어요"
+              ? "설정 파일에서 추가됨"
               : ""}
         </Text>
       </Pressable>
@@ -348,7 +347,7 @@ function ServerCard({
           icon={LogIn}
           onPress={() => void Linking.openURL(server.authUrl ?? "")}
         >
-          로그인하고 허용하기
+          로그인
         </Button>
       )}
       {open && (
@@ -360,8 +359,7 @@ function ServerCard({
           )}
           {(server.envKeys.length > 0 || server.headerKeys.length > 0) && (
             <Text style={s.small}>
-              저장된 인증 정보: {[...server.envKeys, ...server.headerKeys].join(", ")} (내용은 보여
-              주지 않아요)
+              저장된 인증 정보: {[...server.envKeys, ...server.headerKeys].join(", ")}
             </Text>
           )}
           {server.tools.slice(0, 40).map((tool) => (
@@ -374,11 +372,7 @@ function ServerCard({
             <Text style={s.small}>…외 {server.tools.length - 40}개</Text>
           )}
           <CheckRow label="사용하기" checked={server.enabled} onPress={onToggle} />
-          <CheckRow
-            label="보기만 허용 (내용은 바꾸지 않아요)"
-            checked={server.mode === "readonly"}
-            onPress={onMode}
-          />
+          <CheckRow label="읽기 전용" checked={server.mode === "readonly"} onPress={onMode} />
           <View style={[s.row, { gap: 8, flexWrap: "wrap" }]}>
             <Button small icon={RefreshCw} onPress={onReconnect}>
               다시 연결
@@ -496,7 +490,7 @@ function AddServer({
             autoCapitalize="none"
           />
           <Field
-            label="추가 정보 (한 줄에 '이름=값', 암호화해 저장 · 환경 변수)"
+            label="환경 변수 (한 줄에 이름=값)"
             value={env}
             onChangeText={setEnv}
             multiline
@@ -514,24 +508,20 @@ function AddServer({
             keyboardType="url"
           />
           <Field
-            label="인증 정보 (한 줄에 '이름: 값', 암호화해 저장 · 헤더)"
+            label="헤더 (한 줄에 이름: 값)"
             value={headers}
             onChangeText={setHeaders}
             multiline
             autoCapitalize="none"
           />
           <CheckRow
-            label="서비스 계정으로 로그인 (노션, Linear 등 · OAuth)"
+            label="계정 로그인(OAuth) 사용 · 노션, Linear 등"
             checked={oauth}
             onPress={() => setOauth(!oauth)}
           />
         </>
       )}
-      <CheckRow
-        label="보기만 허용 (내용은 바꾸지 않아요)"
-        checked={readonly}
-        onPress={() => setReadonly(!readonly)}
-      />
+      <CheckRow label="읽기 전용" checked={readonly} onPress={() => setReadonly(!readonly)} />
       <Button
         primary
         busy={busy}
@@ -562,8 +552,7 @@ function ImportServers({ busy, onImport }: { busy: boolean; onImport: (json: str
   return (
     <Card style={{ gap: 10 }}>
       <Text style={s.muted}>
-        Claude Desktop이나 Cursor에서 쓰던 설정을 그대로 붙여 넣으세요. (MCP 설정 JSON:{" "}
-        {'{ "mcpServers": { … } }'})
+        Claude Desktop이나 Cursor의 MCP 설정을 붙여 넣어 주세요. ( {'{ "mcpServers": { … } }'})
       </Text>
       <Field
         label="설정 내용"
@@ -600,10 +589,7 @@ function KoreaKeys({
           닫기
         </Button>
       </View>
-      <Text style={s.small}>
-        인증키는 암호화해서 저장하고 다시 보여 주지 않아요. 바꿀 것만 새로 넣고, 지우려면 "삭제"를
-        누르세요. 서버를 설치할 때 넣어 둔 인증키가 있으면 그게 먼저 쓰여요.
-      </Text>
+      <Text style={s.small}>저장한 인증키는 암호화되고 다시 표시되지 않아요.</Text>
       {services.map((service) => {
         const key = korea.keys.find((item) => item.name === service.키);
         return (
@@ -625,7 +611,7 @@ function KoreaKeys({
                     value={values[service.키] ?? ""}
                     onChangeText={(text) => setValues({ ...values, [service.키]: text })}
                     placeholder={
-                      service.연결됨 ? "저장돼 있어요 (바꾸려면 새로 입력)" : "여기에 붙여 넣기"
+                      service.연결됨 ? "저장됨 · 바꾸려면 새로 입력" : "여기에 붙여 넣기"
                     }
                     secureTextEntry
                     autoCapitalize="none"

@@ -96,7 +96,7 @@ export function TodayScreen() {
         <View style={{ flex: 1, gap: 15, zIndex: 1 }}>
           <View style={[s.row, { gap: 7 }]}>
             <Sparkles size={13} color={colors.blueDark} />
-            <Text style={[s.label, { color: colors.blueDark }]}>매일 조금 더 가볍게</Text>
+            <Text style={[s.label, { color: colors.blueDark }]}>오늘</Text>
           </View>
           <Text
             style={{
@@ -107,15 +107,14 @@ export function TodayScreen() {
               color: colors.text,
             }}
           >
-            오늘 하루,{"\n"}조금 더 여유롭게.
+            오늘 할 일
           </Text>
           <Text style={[s.muted, { maxWidth: 420, color: "#617680" }]}>
-            {events.length ? `오늘 일정 ${events.length}개` : "오늘은 일정이 여유로워요"}
+            {events.length ? `오늘 일정 ${events.length}개` : "오늘 일정 없음"}
             {unread.length ? ` · 읽지 않은 메일 ${unread.length}통` : ""}
-            {"\n"}중요한 일에 집중할 수 있게 도와드릴게요.
           </Text>
           <Button
-            onPress={() => ask("오늘 하루 계획 세우는 것 좀 도와주세요")}
+            onPress={() => ask("오늘 계획 세워 줘")}
             icon={Sparkles}
             primary
             style={{ alignSelf: "flex-start", marginTop: 5 }}
@@ -161,7 +160,7 @@ export function TodayScreen() {
               ]}
             >
               <Check size={14} color="#739174" />
-              <Text style={s.small}>가벼운 하루</Text>
+              <Text style={s.small}>일정 확인</Text>
             </View>
             <View
               style={[
@@ -179,7 +178,7 @@ export function TodayScreen() {
               ]}
             >
               <CalendarDays size={17} color={colors.blueDark} />
-              <Text style={s.small}>모든 일을 한곳에</Text>
+              <Text style={s.small}>메일·일정</Text>
             </View>
           </View>
         )}
@@ -189,7 +188,7 @@ export function TodayScreen() {
           {
             label: "읽지 않은 메일",
             value: unread.length,
-            note: "받은편지함을 새로 살펴보세요",
+            note: "받은편지함",
             icon: Mail,
             section: "mail" as const,
             tint: colors.sky,
@@ -197,7 +196,7 @@ export function TodayScreen() {
           {
             label: "오늘 일정",
             value: events.length,
-            note: "중요한 일에 시간을 내 보세요",
+            note: "캘린더",
             icon: CalendarDays,
             section: "calendar" as const,
             tint: colors.green,
@@ -205,7 +204,7 @@ export function TodayScreen() {
           {
             label: "확인할 것",
             value: pending.length,
-            note: "확인해 주시면 바로 진행해요",
+            note: "승인 대기",
             icon: ShieldCheck,
             section: "activity" as const,
             tint: colors.lavender,
@@ -247,11 +246,7 @@ export function TodayScreen() {
           {events.length ? (
             events.slice(0, 3).map((e, i) => <AgendaRow key={e.id} event={e} index={i} />)
           ) : (
-            <Empty
-              icon={CalendarDays}
-              title="여유로운 하루예요"
-              detail="오늘은 예정된 일정이 없어요."
-            />
+            <Empty icon={CalendarDays} title="오늘 일정이 없어요" />
           )}
           <Pressable
             onPress={() => open({ type: "event" })}
@@ -310,7 +305,7 @@ export function TodayScreen() {
           ) : (
             <Empty
               icon={Inbox}
-              title="받은편지함이 조용해요"
+              title="메일이 없어요"
               detail="Google을 연결하면 여기서 메일을 볼 수 있어요."
             />
           )}
@@ -318,15 +313,8 @@ export function TodayScreen() {
       </View>
       <View style={{ flexDirection: wide ? "row" : "column", gap: 22 }}>
         <Card style={{ flex: 1, backgroundColor: "#F0F0E7" }}>
-          <SectionHeading title="자잘한 일은 맡겨 주세요" />
-          <Text style={[s.muted, { marginBottom: 15 }]}>
-            생각나는 대로 말해 주세요. 나머지는 오이가 챙길게요.
-          </Text>
-          {[
-            "오늘 꼭 챙겨야 할 일이 뭐예요?",
-            "밀린 메일 정리 좀 도와주세요",
-            "최근 문서 보여 주세요",
-          ].map((prompt) => (
+          <SectionHeading title="빠른 요청" />
+          {["오늘 할 일 정리해 줘", "안 읽은 메일 정리해 줘", "최근 문서 보여 줘"].map((prompt) => (
             <Pressable
               key={prompt}
               onPress={() => ask(prompt)}
@@ -342,7 +330,7 @@ export function TodayScreen() {
         </Card>
         <Card style={{ flex: 1 }}>
           <SectionHeading
-            title={pending.length ? "검토를 기다리고 있어요" : "최근 활동"}
+            title={pending.length ? "확인 필요" : "최근 활동"}
             action="모두 보기"
             onPress={() => navigate("activity")}
           />
@@ -353,7 +341,7 @@ export function TodayScreen() {
                   <LinkRow
                     key={a.id}
                     title={a.title}
-                    detail="준비됐어요 · 확인해 주세요"
+                    detail="승인 대기"
                     onPress={() => open({ type: "review", action: a })}
                     icon={ShieldCheck}
                     tint={colors.lavender}
@@ -373,7 +361,7 @@ export function TodayScreen() {
                 </View>
               ))}
           {!pending.length && !w.activity.length && (
-            <Text style={s.muted}>준비됐어요. 오이가 한 일은 활동에 차곡차곡 남아요.</Text>
+            <Text style={s.muted}>최근 활동이 없어요.</Text>
           )}
         </Card>
       </View>
@@ -436,7 +424,7 @@ export function AgendaRow({
       <View style={{ flex: 1, gap: 3 }}>
         <Text style={[s.text, { fontSize: 13, fontWeight: "500" }]}>{e.title}</Text>
         <Text numberOfLines={1} style={[s.small, { fontSize: 11 }]}>
-          {e.location || (e.attendees.length ? `참석자 ${e.attendees.length}명` : "나만의 시간")}
+          {e.location || (e.attendees.length ? `참석자 ${e.attendees.length}명` : "참석자 없음")}
         </Text>
       </View>
       <ChevronRight size={14} color={colors.muted} />
@@ -529,11 +517,7 @@ export function MailScreen() {
               />
             ))
           ) : (
-            <Empty
-              icon={Mail}
-              title="아직 초안이 없어요"
-              detail="초안으로 저장한 메일이 여기에 모여요."
-            />
+            <Empty icon={Mail} title="초안이 없어요" />
           )
         ) : items.length ? (
           items.map((m, i) => (
@@ -804,10 +788,8 @@ export function CalendarScreen() {
           !error && (
             <Empty
               icon={CalendarDays}
-              title="비어 있는 시간이에요"
-              detail={
-                all ? "앞으로 30일 동안 예정된 일정이 없어요." : "이날은 캘린더에 일정이 없어요."
-              }
+              title="일정이 없어요"
+              detail={all ? "앞으로 30일" : undefined}
             >
               {writable && (
                 <Button icon={Plus} onPress={newEvent}>
@@ -848,8 +830,8 @@ export function BrowserScreen() {
         <View style={[s.row, { gap: 12, marginBottom: 15 }]}>
           <Globe2 size={22} color={colors.blueDark} />
           <View>
-            <Text style={s.heading}>열어 둔 탭을 한곳에</Text>
-            <Text style={s.muted}>로그인이 그대로 남는 나만의 브라우저로 둘러보세요.</Text>
+            <Text style={s.heading}>오이의 브라우저</Text>
+            <Text style={s.muted}>로그인 상태가 계속 유지돼요.</Text>
           </View>
         </View>
         <View style={[s.row, { gap: 10 }]}>
@@ -921,8 +903,8 @@ export function BrowserScreen() {
         ) : (
           <Empty
             icon={Globe2}
-            title="웹사이트부터 열어 보세요"
-            detail="위에 주소를 넣고 열면 둘러본 페이지가 여기에 모여요. 서버에서 브라우저 기능을 켜 두면 화면도 실시간으로 볼 수 있어요."
+            title="열어 둔 웹사이트가 없어요"
+            detail="위에 주소를 입력해 열어 보세요."
           />
         )}
       </Card>
@@ -974,7 +956,7 @@ export function FilesScreen() {
     <View style={{ gap: 20 }}>
       <View style={s.between}>
         <Text style={[s.muted, { flex: 1, marginRight: 15 }]}>
-          문서를 한곳에 모아 편하게 다뤄 보세요.
+          PDF를 읽고 양식을 채울 수 있어요.
         </Text>
         <Button primary icon={Upload} busy={busy} onPress={() => void upload()}>
           PDF 가져오기
@@ -1050,8 +1032,8 @@ export function FilesScreen() {
         <Card>
           <Empty
             icon={FileText}
-            title="문서는 여기에 모여요"
-            detail="PDF를 가져오거나 메일 첨부파일을 열어 보세요. 읽고, 양식을 채우고, 사본을 보낼 수 있어요."
+            title="문서가 없어요"
+            detail="PDF를 가져오거나 메일 첨부파일을 열면 여기에 표시돼요."
           />
         </Card>
       )}
@@ -1154,21 +1136,13 @@ export function ActivityScreen() {
               </View>
             ))
           ) : (
-            <Empty
-              icon={Clock3}
-              title="아직 기록이 없어요"
-              detail="오이가 한 일과 결과가 여기에 남아요."
-            />
+            <Empty icon={Clock3} title="아직 기록이 없어요" />
           )}
         </Card>
       )}
       {filter === "review" && !actions.length && (
         <Card>
-          <Empty
-            icon={ShieldCheck}
-            title="모두 확인했어요"
-            detail="보내기 전에 확인할 메일이나 일정 변경이 생기면 여기에 보여 드릴게요."
-          />
+          <Empty icon={ShieldCheck} title="확인할 항목이 없어요" />
         </Card>
       )}
     </View>
@@ -1309,14 +1283,13 @@ export function ConnectionsScreen({ query = "" }: { query?: string }) {
       {selected && (
         <Sheet
           title={selected === "google" ? "Google 연결" : "OpenBot"}
-          subtitle={selected === "google" ? google?.account : "오이가 일할 때 쓰는 컴퓨터"}
+          subtitle={selected === "google" ? google?.account : "우분투 데스크톱"}
           onClose={() => setSelected(undefined)}
         >
           {selected === "google" ? (
             <View style={{ gap: 18 }}>
               <Text style={s.muted}>
-                Gmail과 Google 캘린더를 대화에서 바로 쓸 수 있어요. 먼저 읽기 권한으로 연결하고,
-                필요할 때 보내기·편집 권한을 켜 주세요.
+                Gmail과 Google 캘린더를 연결해요. 처음에는 읽기 권한만 받아요.
               </Text>
               <View style={[s.row, { gap: 7, flexWrap: "wrap" }]}>
                 {google?.capabilities.map((cap) => (
@@ -1343,7 +1316,7 @@ export function ConnectionsScreen({ query = "" }: { query?: string }) {
                 label="AI 모델"
                 value={
                   w.runtime.provider === "sample"
-                    ? "체험용 안내만"
+                    ? "체험용"
                     : w.runtime.configured
                       ? "연결됨"
                       : "연결 안 됨"
@@ -1364,10 +1337,6 @@ export function ConnectionsScreen({ query = "" }: { query?: string }) {
           ) : (
             <View style={{ gap: 14 }}>
               <Text style={s.text}>OpenBot은 아직 연결되지 않았어요.</Text>
-              <Text style={s.muted}>
-                지금은 오이가 자기 컴퓨터와 브라우저로 일해요. 나중에 OpenBot을 연결하면 화면은
-                그대로 두고 더 많은 곳에서 일할 수 있어요.
-              </Text>
             </View>
           )}
         </Sheet>

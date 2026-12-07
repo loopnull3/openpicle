@@ -58,8 +58,7 @@ export function MailToolCard({
     const parsed = z
       .object({ matches: z.array(z.object({ id: z.string() })), truncated: z.boolean() })
       .safeParse(value);
-    if (!parsed.success)
-      return <ErrorNotice error="메일함에서 읽을 수 있는 결과를 받지 못했어요." />;
+    if (!parsed.success) return <ErrorNotice error="메일을 읽지 못했어요." />;
     const count = parsed.data.matches.length;
     return (
       <View style={[s.row, { gap: 9, padding: 12 }]}>
@@ -95,7 +94,7 @@ export function MailToolCard({
       <Text style={s.muted} numberOfLines={3}>
         {message.body}
       </Text>
-      {parsed.data.truncated && <Text style={s.small}>이 메일 대화의 일부만 보여 드려요.</Text>}
+      {parsed.data.truncated && <Text style={s.small}>일부 메일만 표시돼요.</Text>}
       <Button small icon={Mail} onPress={() => open({ type: "mail", mail: message })}>
         메일 열기
       </Button>

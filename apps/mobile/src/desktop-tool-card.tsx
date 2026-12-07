@@ -131,9 +131,7 @@ export function DesktopToolCard({
       <ErrorNotice error={value?.error || error} />
       {latest && snapshot && !running ? (
         <View style={{ backgroundColor: "#FAFAFB", borderRadius: 12, padding: 16, gap: 10 }}>
-          <Text style={s.small}>
-            컴퓨터가 꺼져 있어요. 켜면 데스크톱을 볼 수 있어요. 전에 열려 있던 앱은 닫혀 있어요.
-          </Text>
+          <Text style={s.small}>컴퓨터가 꺼져 있어요.</Text>
           <Button small icon={Play} disabled={starting} onPress={() => void start()}>
             {starting ? "켜는 중…" : "컴퓨터 켜기"}
           </Button>

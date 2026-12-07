@@ -264,9 +264,7 @@ export function ThreadsSheet({ onClose }: { onClose: () => void }) {
                 (thread) => thread.id !== mainId && thread.archived === archived,
               ) && (
                 <Text style={s.muted}>
-                  {archived
-                    ? "보관된 대화가 없어요."
-                    : "다른 주제는 여기서 따로 이야기해요. 기본 대화는 그대로 남아 있어요."}
+                  {archived ? "보관된 대화가 없어요." : "따로 나눈 대화가 없어요."}
                 </Text>
               )}
             <ErrorNotice error={threads.fetchMoreError?.message} />
@@ -275,10 +273,6 @@ export function ThreadsSheet({ onClose }: { onClose: () => void }) {
                 대화 더 불러오기
               </Button>
             )}
-            <Text style={s.small}>
-              따로 나눈 대화는 그 안의 이야기만 기억해요. 오이가 저장한 기억은 모든 대화에서 함께
-              써요.
-            </Text>
           </>
         ) : (
           <>
@@ -291,9 +285,6 @@ export function ThreadsSheet({ onClose }: { onClose: () => void }) {
                 onClose();
               }}
             />
-            <Text style={s.muted}>
-              대화는 이 서버에 저장돼요. 연결은 앱 탭에서 관리할 수 있어요.
-            </Text>
           </>
         )}
         <View style={s.divider} />

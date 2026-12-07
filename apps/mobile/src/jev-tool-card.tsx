@@ -191,8 +191,8 @@ export function JevToolCard({ result, loading }: { result: unknown; loading: boo
     <Card style={{ width: "100%", maxWidth: 440, padding: 17, gap: 13 }}>
       <View style={{ gap: 5 }}>
         <Text style={s.heading}>{panel.title}</Text>
-        {panel.mode === "sample" && <Text style={s.small}>체험용 · 미리 정해 둔 선택지</Text>}
-        {panel.mode === "live" && <Text style={s.small}>지금 상황에 맞춰 골랐어요</Text>}
+        {panel.mode === "sample" && <Text style={s.small}>체험용 예시</Text>}
+        {panel.mode === "live" && <Text style={s.small}>추천</Text>}
         {preferredOption && !selectedId && (
           <Text style={s.small}>지난번 선택: {preferredOption.label}</Text>
         )}

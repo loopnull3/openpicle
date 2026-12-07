@@ -89,7 +89,7 @@ export function BrowserToolCard({
   const failure = toolError.success
     ? toolError.data.error
     : !loading && !visited
-      ? "브라우저가 페이지를 가져오지 못했어요. 다시 요청해 주세요."
+      ? "페이지를 불러오지 못했어요."
       : "";
   return (
     <Card
@@ -105,7 +105,7 @@ export function BrowserToolCard({
             {working
               ? "페이지 읽는 중…"
               : loading
-                ? "브라우저를 잠시 멈췄어요"
+                ? "중단됨"
                 : failure
                   ? "페이지를 읽지 못했어요"
                   : siteLabel(visited?.url)}
@@ -142,13 +142,13 @@ export function BrowserToolCard({
           ) : visited ? (
             <Text style={s.small}>
               {browser && browser.url !== visited.url
-                ? "방문했던 페이지예요. 브라우저는 다른 페이지로 넘어갔어요."
+                ? "이전에 방문한 페이지예요."
                 : browser?.status === "closed"
-                  ? "브라우저를 저장해 뒀어요. 직접 조작하면 다시 열 수 있어요."
+                  ? "브라우저가 닫혔어요. 직접 조작을 누르면 다시 열려요."
                   : browser?.status === "error"
-                    ? "브라우저에 문제가 생겼어요. 직접 조작하면 다시 연결돼요."
+                    ? "브라우저에 문제가 생겼어요. 직접 조작을 누르면 다시 연결돼요."
                     : previewFailed
-                      ? "미리보기를 볼 수 없어요. 직접 조작은 할 수 있어요."
+                      ? "미리보기를 불러올 수 없어요."
                       : "브라우저에 연결하는 중…"}
             </Text>
           ) : null}

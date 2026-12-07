@@ -52,22 +52,16 @@ const nav: { id: Section; label: string; icon: LucideIcon }[] = [
   { id: "goals", label: "목표", icon: SquareCheck },
   { id: "apps", label: "앱", icon: Shapes },
 ];
-const titles: Partial<Record<Section, { title: string; subtitle: string }>> = {
-  activity: { title: "활동", subtitle: "계획과 진행 상황, 결정과 결과를 모아 봐요." },
-  ideas: { title: "아이디어", subtitle: "내 하루에 맞춘 다음 할 일." },
-  goals: {
-    title: "목표",
-    subtitle: "꾸준히 이어 갈 목표와 대신 지켜볼 것.",
-  },
-  apps: {
-    title: "앱",
-    subtitle: "연결된 앱과 할 수 있는 일, 오이가 기억하는 것.",
-  },
-  connections: { title: "앱", subtitle: "연결된 앱과 할 수 있는 일." },
-  mail: { title: "메일", subtitle: "내 일과 연결된 메일 대화." },
-  calendar: { title: "캘린더", subtitle: "중요한 일에 쓰는 시간." },
-  browser: { title: "브라우저", subtitle: "오이가 열어 둔 웹사이트." },
-  files: { title: "파일", subtitle: "문서와 양식, 채워 둔 사본." },
+const titles: Partial<Record<Section, { title: string }>> = {
+  activity: { title: "활동" },
+  ideas: { title: "아이디어" },
+  goals: { title: "목표" },
+  apps: { title: "앱" },
+  connections: { title: "앱" },
+  mail: { title: "메일" },
+  calendar: { title: "캘린더" },
+  browser: { title: "브라우저" },
+  files: { title: "파일" },
 };
 export default function App() {
   const [token, setToken] = useState("");
@@ -81,7 +75,7 @@ export default function App() {
     try {
       if (choosesServer && address !== undefined) {
         const url = normalizeServerUrl(address);
-        if (!url) throw new Error("오이 서버 주소를 확인해 주세요. 예: http://192.168.0.10:8080");
+        if (!url) throw new Error("서버 주소를 다시 확인해 주세요. 예: http://192.168.0.10:8080");
         setApiUrl(url);
         setServer(url);
       }
@@ -89,7 +83,7 @@ export default function App() {
         // fetch rejects with a TypeError when the server cannot be reached at all.
         if (e instanceof TypeError)
           throw new Error(
-            `${apiUrl()}에 연결하지 못했어요. 서버가 켜져 있는지, 휴대폰이 같은 와이파이(또는 Tailscale)에 있는지, 주소가 정확한지 확인해 주세요.`,
+            `${apiUrl()}에 연결할 수 없어요. 서버가 켜져 있는지, 같은 와이파이에 있는지 확인해 주세요.`,
           );
         throw e;
       });
@@ -155,10 +149,7 @@ export default function App() {
             <Text
               style={{ fontSize: 32, color: colors.text, letterSpacing: -1, fontWeight: "500" }}
             >
-              반가워요, 오이예요.
-            </Text>
-            <Text style={[s.muted, { textAlign: "center" }]}>
-              하루에 작은 여유를 더해 드릴게요.
+              오이
             </Text>
             {busy ? (
               <ActivityIndicator color={colors.blueDark} />
@@ -183,7 +174,7 @@ export default function App() {
                   secureTextEntry
                   autoCapitalize="none"
                   autoCorrect={false}
-                  placeholder="서버를 설치할 때 정한 비밀번호"
+                  placeholder="설치할 때 나온 비밀번호"
                 />
                 <Button
                   primary
@@ -195,8 +186,8 @@ export default function App() {
                 </Button>
                 <Text style={[s.small, { marginTop: 15 }]}>
                   {choosesServer
-                    ? "주소와 비밀번호는 이 휴대폰에만 저장돼요. 밖에서도 쓰려면 집 서버를 인터넷 주소(HTTPS)나 Tailscale로 열어 두세요."
-                    : `서버를 설치할 때 받은 비밀번호를 넣어 주세요. 체험용 서버라면 비워 둬도 돼요.`}
+                    ? "주소와 비밀번호는 이 휴대폰에만 저장돼요."
+                    : "체험용 서버는 비워 둬도 돼요."}
                 </Text>
               </Card>
             )}
@@ -271,7 +262,7 @@ function WorkspaceApp({ token }: { token: string }) {
         ) : (
           <>
             <ActivityIndicator color={colors.blueDark} />
-            <Text style={s.muted}>오이를 준비하고 있어요…</Text>
+            <Text style={s.muted}>불러오는 중…</Text>
           </>
         )}
       </SafeAreaView>
@@ -333,13 +324,13 @@ function WorkspaceShell({
   const agentName = data?.identity.name || "오이";
   const status = activeTask
     ? activeTask.status === "waiting_approval"
-      ? `검토해 주세요 · ${activeTask.title}`
+      ? `확인 필요 · ${activeTask.title}`
       : activeTask.status === "waiting_input"
-        ? `답변이 필요해요 · ${activeTask.title}`
+        ? `답변 필요 · ${activeTask.title}`
         : activeTask.plan.find((step) => step.status === "running")?.title || activeTask.title
     : data?.tasks.some((task) => task.status === "queued")
-      ? "다음 일을 시작하고 있어요"
-      : "필요할 때 언제든 불러 주세요";
+      ? "곧 시작해요"
+      : "대기 중";
   const title = titles[section] || titles.apps;
   const Screen =
     section === "mail"
