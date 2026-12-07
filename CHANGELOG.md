@@ -14,6 +14,7 @@ OpenFuse를 바탕으로 한 오이(Oi) 첫 버전.
 - 안드로이드 앱: 첫 실행 때 서버 주소·접근 키 입력과 저장, 연결 해제, 앱 안 실시간 우분투 화면, 집 와이파이용 HTTP 허용. GitHub Actions `Android APK` 워크플로로 설치용 APK 빌드.
 - CopilotKit 클라우드(Intelligence) 키가 이제 선택: 없으면 대화를 오이 DB에 저장하고, CopilotKit 사용 통계도 기본으로 끔. CopilotKit 오픈소스 라이브러리는 그대로 사용.
 - 앱 문구를 개발 용어 없이 일상적인 말투로 정리.
+- 라즈베리파이(ARM64) 서버 + PC 모델 구성 안내(`docs/RASPBERRY-PI.md`)와 ARM64 러너에서 모든 서버 이미지를 빌드·실행해 보는 CI(`ARM64 images`).
 
 ## 0.1.0-alpha — 2026-09-15
 

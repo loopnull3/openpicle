@@ -3,6 +3,8 @@
 집 PC 한 대에 오이 서버와 로컬 AI 모델을 띄우고, 휴대폰 앱으로 쓰는 방법이에요.
 CopilotKit 계정이나 클라우드 키는 필요 없어요. 모든 데이터는 내 PC에 남아요.
 
+> **라즈베리파이에 서버를 두고 모델은 PC에서 돌린다면** → [라즈베리파이 안내](RASPBERRY-PI.md)
+
 ```
 [휴대폰: 오이 앱] ──와이파이/Tailscale──▶ [집 PC]
                                          ├─ 오이 서버 (Docker)
@@ -47,6 +49,7 @@ sudo usermod -aG docker $USER   # 한 번 로그아웃했다가 다시 로그인
 ```sh
 git clone https://github.com/loopnull3/openpicle.git oi
 cd oi
+git checkout ccr-1020f238-v29810                # main에 합치기 전까지
 sh infra/oi-init.sh http://192.168.0.10:8080   # ← 내 내부 IP로 바꾸기
 ```
 

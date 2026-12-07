@@ -60,7 +60,7 @@ OPENAI_KEEP_IMAGES=3
 ```
 
 - compose의 `api` 서비스에는 `host.docker.internal`이 이 PC(호스트)를 가리키도록 설정돼 있어요.
-- llama-server가 **다른 PC**에 있으면 `OPENAI_BASE_URL=http://그PC의IP:8001/v1`로 넣으세요.
+- llama-server가 **다른 PC**에 있으면 `OPENAI_BASE_URL=http://그PC의IP:8001/v1`로 넣고, llama-server에 `--api-key 비밀값`을 붙인 뒤 `OPENAI_API_KEY`에 같은 값을 넣으세요. 라즈베리파이 서버 + PC 모델 구성은 [RASPBERRY-PI.md](RASPBERRY-PI.md).
 
 바꾼 뒤 다시 띄우기:
 
