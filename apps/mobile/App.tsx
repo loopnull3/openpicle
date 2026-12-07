@@ -155,7 +155,7 @@ export default function App() {
             <Text
               style={{ fontSize: 32, color: colors.text, letterSpacing: -1, fontWeight: "500" }}
             >
-              오이에 오신 걸 환영해요.
+              반가워요, 오이예요.
             </Text>
             <Text style={[s.muted, { textAlign: "center" }]}>
               하루에 작은 여유를 더해 드릴게요.
