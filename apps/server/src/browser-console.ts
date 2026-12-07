@@ -21,7 +21,7 @@ let refreshing=false,sending=false,imageUrl,live=false,previewError=false;
 function controls(){document.querySelectorAll('nav button,#type').forEach(button=>button.disabled=sending||!live);image.classList.toggle('stale',!live||sending);}
 async function refresh(){if(refreshing||sending||document.hidden)return;refreshing=true;try{
 const r=await fetch(${preview},{cache:'no-store',signal:AbortSignal.timeout(20000)});
-if(!r.ok)throw new Error(r.status===401?'접근 시간이 만료됐어요. 이 화면을 닫고 브라우저를 다시 열어 주세요.':'브라우저 연결이 끊겼어요. 오이에서 세션을 다시 열어 주세요.');
+if(!r.ok)throw new Error(r.status===401?'접근 시간이 만료됐어요. 이 화면을 닫고 브라우저를 다시 열어 주세요.':'브라우저 연결이 끊겼어요. 오이에서 웹사이트를 다시 열어 주세요.');
 const blob=await r.blob();const next=URL.createObjectURL(blob);await new Promise((resolve,reject)=>{const probe=new Image();probe.onload=resolve;probe.onerror=()=>{URL.revokeObjectURL(next);reject(new Error('브라우저 미리보기를 표시하지 못했어요.'));};probe.src=next;});
 if(imageUrl)URL.revokeObjectURL(imageUrl);imageUrl=next;image.src=next;live=true;status.textContent='실시간';status.className='live';if(previewError){error.textContent='';previewError=false;}
 }catch(e){live=false;previewError=true;status.textContent='연결 끊김';status.className='';error.textContent=e.message;}finally{refreshing=false;controls();}}

@@ -1,5 +1,5 @@
 /**
- * 앱의 "MCP 연결" 화면에 보여 줄 추천 서버. 사용자가 고르면 이 값이 입력란에 채워지고,
+ * 앱의 "다른 서비스 연결" 화면(MCP)에 보여 줄 추천 서버. 사용자가 고르면 이 값이 입력란에 채워지고,
  * 필요한 키만 넣으면 됩니다. 목록에 없는 서버도 명령어나 URL로 직접 추가할 수 있습니다.
  * (stdio 프리셋은 API 서버가 도는 컴퓨터에 Node.js(npx) 또는 uv(uvx)가 있어야 합니다.)
  */
@@ -22,9 +22,9 @@ export interface McpPreset {
 export const mcpPresets: McpPreset[] = [
   {
     id: "korea-standalone",
-    name: "오이 한국 커넥터 (단독 실행)",
+    name: "한국 서비스 (따로 실행)",
     description:
-      "오이에 내장된 한국 서비스 MCP를 별도 프로세스로 실행합니다. 다른 키 세트를 쓰고 싶을 때만 필요합니다.",
+      "오이에 기본으로 들어 있는 한국 서비스를 따로 실행해요. 다른 인증키 묶음을 쓰고 싶을 때만 필요해요.",
     category: "korea",
     transport: "stdio",
     command: "node",
@@ -34,8 +34,8 @@ export const mcpPresets: McpPreset[] = [
   },
   {
     id: "filesystem",
-    name: "파일 시스템",
-    description: "지정한 폴더의 파일을 읽고 씁니다.",
+    name: "내 폴더",
+    description: "정해 둔 폴더의 파일을 읽고 써요.",
     category: "system",
     transport: "stdio",
     command: "npx",
@@ -44,8 +44,8 @@ export const mcpPresets: McpPreset[] = [
   },
   {
     id: "memory",
-    name: "지식 그래프 메모리",
-    description: "대화를 넘어 기억할 사실을 그래프로 저장합니다.",
+    name: "기억 노트",
+    description: "대화가 끝나도 기억해 둘 내용을 따로 저장해요.",
     category: "system",
     transport: "stdio",
     command: "npx",
@@ -54,8 +54,8 @@ export const mcpPresets: McpPreset[] = [
   },
   {
     id: "fetch",
-    name: "웹 페이지 가져오기",
-    description: "URL을 받아 마크다운으로 변환합니다 (uv 필요).",
+    name: "웹페이지 읽기",
+    description: "주소를 주면 웹페이지 내용을 읽기 좋게 정리해 와요. (서버에 uv 필요)",
     category: "web",
     transport: "stdio",
     command: "uvx",
@@ -64,8 +64,8 @@ export const mcpPresets: McpPreset[] = [
   },
   {
     id: "sequential-thinking",
-    name: "단계적 사고",
-    description: "복잡한 문제를 단계별로 나눠 생각하도록 돕습니다.",
+    name: "차근차근 생각하기",
+    description: "어려운 문제를 단계별로 나눠 생각하게 도와요.",
     category: "system",
     transport: "stdio",
     command: "npx",
@@ -75,7 +75,7 @@ export const mcpPresets: McpPreset[] = [
   {
     id: "playwright",
     name: "Playwright 브라우저",
-    description: "헤드리스 브라우저를 접근성 트리로 조작합니다.",
+    description: "화면 없는 브라우저로 웹사이트를 열고 클릭·입력해요.",
     category: "web",
     transport: "stdio",
     command: "npx",
@@ -85,17 +85,18 @@ export const mcpPresets: McpPreset[] = [
   {
     id: "github",
     name: "GitHub",
-    description: "저장소, 이슈, PR을 조회하고 관리합니다 (GitHub 원격 MCP, 개인 액세스 토큰).",
+    description:
+      "저장소와 이슈, PR을 찾아보고 관리해요. GitHub 설정 → Developer settings에서 만든 인증키(개인 액세스 토큰)가 필요해요.",
     category: "dev",
     transport: "http",
     url: "https://api.githubcopilot.com/mcp/",
-    headers: { Authorization: "Bearer <GitHub 개인 액세스 토큰>" },
+    headers: { Authorization: "Bearer <GitHub에서 만든 인증키>" },
     docs: "https://github.com/github/github-mcp-server",
   },
   {
     id: "notion",
     name: "Notion",
-    description: "Notion 페이지와 데이터베이스를 검색하고 편집합니다 (OAuth 로그인).",
+    description: "노션 페이지와 데이터베이스를 찾아보고 고쳐요. 노션 계정으로 로그인하면 돼요.",
     category: "work",
     transport: "http",
     url: "https://mcp.notion.com/mcp",
@@ -105,7 +106,7 @@ export const mcpPresets: McpPreset[] = [
   {
     id: "linear",
     name: "Linear",
-    description: "Linear 이슈와 프로젝트를 다룹니다 (OAuth 로그인).",
+    description: "Linear 이슈와 프로젝트를 관리해요. Linear 계정으로 로그인하면 돼요.",
     category: "work",
     transport: "http",
     url: "https://mcp.linear.app/mcp",
@@ -115,7 +116,7 @@ export const mcpPresets: McpPreset[] = [
   {
     id: "sentry",
     name: "Sentry",
-    description: "오류와 이슈를 조회합니다 (OAuth 로그인).",
+    description: "앱에서 생긴 오류를 찾아봐요. Sentry 계정으로 로그인하면 돼요.",
     category: "dev",
     transport: "http",
     url: "https://mcp.sentry.dev/mcp",
@@ -125,7 +126,8 @@ export const mcpPresets: McpPreset[] = [
   {
     id: "slack",
     name: "Slack",
-    description: "Slack 채널과 메시지를 다룹니다 (봇 토큰, Node.js 필요).",
+    description:
+      "슬랙 채널과 메시지를 읽고 보내요. 슬랙 앱 설정에서 받은 봇 인증키(Bot Token)가 필요해요.",
     category: "work",
     transport: "stdio",
     command: "npx",
@@ -136,7 +138,7 @@ export const mcpPresets: McpPreset[] = [
   {
     id: "postgres",
     name: "PostgreSQL",
-    description: "PostgreSQL 데이터베이스를 읽기 전용으로 질의합니다.",
+    description: "PostgreSQL 데이터베이스의 내용을 읽기만 해요.",
     category: "data",
     transport: "stdio",
     command: "npx",
@@ -145,8 +147,8 @@ export const mcpPresets: McpPreset[] = [
   },
   {
     id: "custom-http",
-    name: "직접 입력 (원격 URL)",
-    description: "Streamable HTTP 또는 SSE로 동작하는 원격 MCP 서버 주소를 넣습니다.",
+    name: "직접 입력 (서버 주소)",
+    description: "목록에 없는 서비스는 서버 주소를 직접 넣어 연결해요. (MCP · HTTP/SSE)",
     category: "system",
     transport: "http",
     url: "https://",

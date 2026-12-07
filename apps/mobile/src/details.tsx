@@ -54,6 +54,7 @@ import {
   SectionHeading,
   Sheet,
   s,
+  sourceLabel,
   statusLabel,
   timeLabel,
 } from "./ui";
@@ -79,14 +80,14 @@ export function Details({ detail }: { detail: Detail }) {
   if (detail.type === "review") return <ReviewDetail initial={detail.action} />;
   if (detail.type === "browser") return <BrowserDetail initial={detail.browser} />;
   return (
-    <Sheet title="내 작업 공간" subtitle="모든 일을 한곳에서 챙겨요." onClose={close}>
+    <Sheet title="전체 메뉴" subtitle="모든 일을 한곳에서 챙겨요." onClose={close}>
       {[
         { section: "mail" as const, title: "메일", icon: MailIcon },
         { section: "calendar" as const, title: "캘린더", icon: CalendarDays },
         { section: "browser" as const, title: "브라우저", icon: Globe2 },
         { section: "files" as const, title: "파일", icon: FileText },
         { section: "activity" as const, title: "활동", icon: Clock3 },
-        { section: "connections" as const, title: "연결", icon: ShieldCheck },
+        { section: "connections" as const, title: "앱 연결", icon: ShieldCheck },
       ].map((item) => (
         <LinkRow
           key={item.section}
@@ -343,7 +344,7 @@ function EmailEditor({ draft }: { draft?: Partial<EmailDraft> & { id?: string } 
           disabled={!!busy}
           onPress={() => void save(true)}
         >
-          메일 검토하기
+          보낼 내용 확인
         </Button>
         <Button
           icon={Save}
@@ -355,7 +356,7 @@ function EmailEditor({ draft }: { draft?: Partial<EmailDraft> & { id?: string } 
         </Button>
       </View>
       <Text style={[s.small, { marginTop: 13 }]}>
-        보내기 전에 받는 사람, 내용, 첨부파일을 한 번 더 확인하게 돼요.
+        보내기 전에 받는 사람, 내용, 첨부파일을 한 번 더 보여 드려요.
       </Text>
     </Sheet>
   );
@@ -436,7 +437,7 @@ function EventEditor({
   return (
     <Sheet
       title={e ? "일정 편집" : "새 일정"}
-      subtitle={e ? "일정을 고친 뒤 변경 내용을 검토해 주세요." : "캘린더에 새 일정을 만들어요."}
+      subtitle={e ? "고친 내용은 반영하기 전에 한 번 더 확인해요." : "캘린더에 새 일정을 만들어요."}
       onClose={close}
     >
       <Field
@@ -477,7 +478,7 @@ function EventEditor({
       <DateTimeEditor label="종료" value={end} onChange={setEnd} timeZone={zone} allDay={allDay} />
       {allDay && (
         <Text style={[s.small, { marginBottom: 15 }]}>
-          종료일은 일정 마지막 날의 다음 날이에요.
+          종료일에는 마지막 날의 다음 날을 넣어 주세요.
         </Text>
       )}
       <Field label="시간대" value={zone} onChangeText={setZone} placeholder="Asia/Seoul" />
@@ -513,11 +514,11 @@ function EventEditor({
       <ErrorNotice error={error} />
       <View style={[s.row, { gap: 10, flexWrap: "wrap" }]}>
         <Button primary icon={ShieldCheck} busy={busy} onPress={() => void propose()}>
-          {e ? "변경 내용 검토" : "일정 검토"}
+          {e ? "바뀐 내용 확인" : "일정 확인"}
         </Button>
         {e && (
           <Button icon={Trash2} disabled={busy} danger onPress={() => void propose(true)}>
-            삭제 검토
+            삭제 전 확인
           </Button>
         )}
       </View>
@@ -583,8 +584,8 @@ function ReviewDetail({ initial }: { initial: ActionProposal }) {
       title={pending ? "마지막으로 확인해 주세요" : action.title}
       subtitle={
         w.mode === "sample"
-          ? "이 작업은 로컬 작업 공간에서만 처리돼요."
-          : "연결된 계정에 반영되기 전에 이 작업을 꼼꼼히 확인해 주세요."
+          ? "체험용이라 실제 계정에는 반영되지 않아요."
+          : "실제 계정에 반영되기 전에 한 번 더 확인해 주세요."
       }
       onClose={close}
     >
@@ -686,15 +687,15 @@ function ReviewDetail({ initial }: { initial: ActionProposal }) {
               minute: "2-digit",
               timeZoneName: "short",
             })}
-            까지 검토할 수 있어요. 승인은 위에 표시된 내용에만 적용돼요.
+            까지 확인할 수 있어요. 승인하면 위에 보이는 내용 그대로 진행해요.
           </Text>
           <View style={[s.row, { gap: 10, flexWrap: "wrap" }]}>
             <Button primary icon={Check} busy={busy} onPress={() => void decide("approve")}>
-              {w.mode === "sample" ? "로컬에서 승인" : email ? "승인하고 보내기" : "변경 승인"}
+              {w.mode === "sample" ? "승인 (체험용)" : email ? "승인하고 보내기" : "승인하기"}
             </Button>
             {action.kind !== "calendar.delete" && (
               <Button icon={Edit3} disabled={busy} onPress={() => void edit()}>
-                내용 편집
+                내용 고치기
               </Button>
             )}
             <Button icon={X} disabled={busy} onPress={() => void decide("deny")}>
@@ -820,7 +821,7 @@ function FileDetail({ file: f }: { file: Artifact }) {
   return (
     <Sheet
       title={f.name}
-      subtitle={`${f.pageCount}페이지 · ${Math.max(1, Math.round(f.size / 1024))} KB · ${f.source}`}
+      subtitle={`${f.pageCount}페이지 · ${Math.max(1, Math.round(f.size / 1024))} KB · ${sourceLabel(f.source)}`}
       onClose={close}
       wide
     >
@@ -845,7 +846,7 @@ function FileDetail({ file: f }: { file: Artifact }) {
           {f.fields.map((field) =>
             field.type === "unsupported" ? (
               <Text key={field.name} style={s.muted}>
-                {field.name} · 지원하지 않는 필드 형식이에요
+                {field.name.replace(/_/g, " ")} · 여기서는 채울 수 없는 항목이에요
               </Text>
             ) : field.type === "checkbox" ? (
               <CheckRow
@@ -864,14 +865,14 @@ function FileDetail({ file: f }: { file: Artifact }) {
             ),
           )}
           <Button primary icon={Save} busy={busy} onPress={() => void fill()}>
-            작성한 사본 저장
+            채운 사본 저장
           </Button>
         </Card>
       )}
       <ErrorNotice error={error} />
       <Text style={[s.small, { marginTop: 15 }]}>
         {dateLabel(f.createdAt)} 추가
-        {f.parentId ? " · 작성한 사본" : ""}
+        {f.parentId ? " · 채운 사본" : ""}
       </Text>
     </Sheet>
   );
@@ -924,9 +925,7 @@ function BrowserDetail({ initial }: { initial: BrowserSession }) {
         );
       const files = result.files;
       notify(
-        files.length
-          ? `PDF 다운로드 ${files.length}개를 파일에 추가했어요.`
-          : "이 세션에는 새로 받은 PDF가 없어요.",
+        files.length ? `받은 PDF ${files.length}개를 파일에 넣었어요.` : "새로 받은 PDF가 없어요.",
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -1002,11 +1001,11 @@ function BrowserDetail({ initial }: { initial: BrowserSession }) {
       ) : (
         <Empty
           icon={Globe2}
-          title={browser.status === "closed" ? "닫힌 세션이에요" : "미리보기를 볼 수 없어요"}
+          title={browser.status === "closed" ? "닫힌 브라우저예요" : "미리보기를 볼 수 없어요"}
           detail={
             browser.status === "closed"
-              ? "프로필과 다운로드는 저장돼 있어요. 다시 열면 이어서 할 수 있어요."
-              : "다시 연결하면 저장된 브라우저 프로필로 이어서 할 수 있어요."
+              ? "로그인 상태와 받은 파일은 남아 있어요. 다시 열면 이어서 할 수 있어요."
+              : "다시 연결하면 로그인 상태 그대로 이어서 할 수 있어요."
           }
         />
       )}
@@ -1021,17 +1020,17 @@ function BrowserDetail({ initial }: { initial: BrowserSession }) {
         )}
         {!loading && (
           <Button icon={RotateCw} disabled={busy} onPress={() => setRetry(retry + 1)}>
-            연결 새로고침
+            새로고침
           </Button>
         )}
         {!loading && browser.status !== "closed" && (
           <Button icon={Download} busy={busy} onPress={() => void importDownloads()}>
-            PDF 다운로드 가져오기
+            받은 PDF 가져오기
           </Button>
         )}
         {!loading && browser.status !== "closed" && (
           <Button icon={X} danger busy={busy} onPress={() => void mutate(true)}>
-            세션 닫기
+            브라우저 닫기
           </Button>
         )}
       </View>

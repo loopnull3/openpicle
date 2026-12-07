@@ -141,7 +141,7 @@ export function ThreadsSheet({ onClose }: { onClose: () => void }) {
           <>
             <ErrorNotice error={mainError} />
             {mainError ? (
-              <Button onPress={retry}>메인 대화 다시 불러오기</Button>
+              <Button onPress={retry}>기본 대화 다시 불러오기</Button>
             ) : (
               <ActivityIndicator color={colors.blueDark} />
             )}
@@ -150,8 +150,8 @@ export function ThreadsSheet({ onClose }: { onClose: () => void }) {
           <>
             <LinkRow
               icon={MessageCircle}
-              title="메인 대화"
-              detail="계속 이어지는 대화"
+              title="기본 대화"
+              detail="늘 이어지는 대화"
               onPress={() => {
                 select({ id: mainId, existing: true });
                 onClose();
@@ -168,7 +168,7 @@ export function ThreadsSheet({ onClose }: { onClose: () => void }) {
               새 대화
             </Button>
             <View style={[s.between, { marginTop: 12 }]}>
-              <Text style={s.heading}>곁가지 대화</Text>
+              <Text style={s.heading}>따로 나눈 대화</Text>
               <Button small onPress={() => setArchived(!archived)}>
                 {archived ? "진행 중인 대화" : "보관된 대화"}
               </Button>
@@ -190,7 +190,7 @@ export function ThreadsSheet({ onClose }: { onClose: () => void }) {
                   <LinkRow
                     key={item.id}
                     icon={MessageCircle}
-                    title={`곁가지 대화 ${index + 1}`}
+                    title={`따로 나눈 대화 ${index + 1}`}
                     detail="이 앱에서 열어 둔 대화"
                     onPress={() => {
                       select(item);
@@ -266,7 +266,7 @@ export function ThreadsSheet({ onClose }: { onClose: () => void }) {
                 <Text style={s.muted}>
                   {archived
                     ? "보관된 대화가 없어요."
-                    : "다른 주제는 여기서 따로 이야기해요. 메인 대화는 언제든 그대로 있어요."}
+                    : "다른 주제는 여기서 따로 이야기해요. 기본 대화는 그대로 남아 있어요."}
                 </Text>
               )}
             <ErrorNotice error={threads.fetchMoreError?.message} />
@@ -276,7 +276,7 @@ export function ThreadsSheet({ onClose }: { onClose: () => void }) {
               </Button>
             )}
             <Text style={s.small}>
-              곁가지 대화는 대화 맥락을 따로 기억해요. 에이전트가 저장한 기억은 모든 대화에서 함께
+              따로 나눈 대화는 그 안의 이야기만 기억해요. 오이가 저장한 기억은 모든 대화에서 함께
               써요.
             </Text>
           </>
@@ -284,23 +284,23 @@ export function ThreadsSheet({ onClose }: { onClose: () => void }) {
           <>
             <LinkRow
               icon={MessageCircle}
-              title="메인 대화"
-              detail="이 작업 공간에 저장돼요"
+              title="기본 대화"
+              detail="이 서버에 저장돼요"
               onPress={() => {
                 navigate("chat");
                 onClose();
               }}
             />
             <Text style={s.muted}>
-              대화는 이 작업 공간에 저장돼요. 연결은 앱 탭에서 관리할 수 있어요.
+              대화는 이 서버에 저장돼요. 연결은 앱 탭에서 관리할 수 있어요.
             </Text>
           </>
         )}
         <View style={s.divider} />
         <LinkRow
           icon={Plus}
-          title="작업 맡기기"
-          detail="계획, 문서, 지출 요약 등"
+          title="일 맡기기"
+          detail="계획, 문서, 지출 정리 등"
           onPress={() => {
             onClose();
             open({ type: "delegate" });
@@ -308,8 +308,8 @@ export function ThreadsSheet({ onClose }: { onClose: () => void }) {
         />
         <LinkRow
           icon={Monitor}
-          title="에이전트 컴퓨터"
-          detail="브라우저, 세션, 문서"
+          title="오이의 컴퓨터"
+          detail="브라우저와 문서"
           onPress={() => {
             onClose();
             open({ type: "computer" });
@@ -319,7 +319,7 @@ export function ThreadsSheet({ onClose }: { onClose: () => void }) {
         <LinkRow icon={FileText} title="파일" onPress={() => go("files")} />
         <LinkRow icon={Settings2} title="앱 및 설정" onPress={() => go("apps")} />
         <Button small icon={RefreshCw} onPress={() => void mutate(refresh)}>
-          작업 공간 새로고침
+          새로고침
         </Button>
       </View>
     </Sheet>

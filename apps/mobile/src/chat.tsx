@@ -123,7 +123,7 @@ export function WorkspaceTools() {
     parameters: displayParameters,
     render: ({ result, status }) => (
       <ServerToolCard
-        name="에이전트 진행 상황"
+        name="진행 상황"
         target="activity"
         result={result}
         loading={status !== "complete"}
@@ -144,7 +144,7 @@ export function WorkspaceTools() {
     parameters: displayParameters,
     render: ({ result, status }) => (
       <ServerToolCard
-        name="페이지 추적"
+        name="지켜보는 페이지"
         target="goals"
         result={result}
         loading={status !== "complete"}
@@ -200,7 +200,7 @@ function ServerToolCard({
         <ErrorNotice error={parsed.data.error} />
       ) : (
         <Text style={s.muted}>
-          {loading ? "서버 응답을 기다리고 있어요." : "저장된 결과는 작업 공간에서 볼 수 있어요."}
+          {loading ? "잠시만 기다려 주세요." : "저장했어요. 아래에서 언제든 다시 볼 수 있어요."}
         </Text>
       )}
       <Button small onPress={() => navigate(target)}>
@@ -455,7 +455,7 @@ export function ChatScreen({
     try {
       await copilotkit.stopAgent({ agent });
     } catch (e) {
-      setError(`응답을 중지하지 못했어요: ${e instanceof Error ? e.message : String(e)}`);
+      setError(`답변을 멈추지 못했어요: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
   function send() {
@@ -539,21 +539,20 @@ export function ChatScreen({
                 maxWidth: 350,
               }}
             >
-              작은 도움으로, 하루에 더 많은 여유를.
+              오늘은 뭘 도와드릴까요?
             </Text>
             <Text style={[s.muted, { maxWidth: 320, textAlign: "center", lineHeight: 23 }]}>
-              무엇이든 편하게 말해 주세요. 계획을 세우고, 앱을 다루고, 제 컴퓨터로 직접
-              도와드릴게요.
+              편하게 말해 주세요. 일정 정리부터 메일, 웹사이트 일까지 오이가 대신 해 둘게요.
             </Text>
             <View style={{ width: "100%", maxWidth: 360, marginTop: 14, gap: 8 }}>
               {[
                 {
-                  text: "Hacker News에서 재밌는 글 찾기",
-                  action: () => enqueue("Hacker News에서 재밌는 글 좀 찾아 줘"),
+                  text: "정부24에서 받을 수 있는 지원금 찾기",
+                  action: () => enqueue("정부24에서 내가 받을 수 있는 지원금을 찾아 줘"),
                 },
                 {
-                  text: "copilotkit.ai 요약하기",
-                  action: () => enqueue("copilotkit.ai 요약해 줘"),
+                  text: "오이 컴퓨터에서 정부24 열기",
+                  action: () => enqueue("우분투 데스크톱에서 Firefox로 정부24를 열어 줘"),
                 },
                 { text: "웹사이트 지켜보기", action: () => navigate("goals") },
               ].map((item) => (
@@ -713,7 +712,7 @@ export function ChatScreen({
         {(!richThreads || selection.id === mainId) && <BackgroundUpdates />}
         {(busy || agent.isRunning) && (
           <View
-            accessibilityLabel="에이전트가 작업 중이에요"
+            accessibilityLabel="오이가 일하는 중이에요"
             style={[
               s.row,
               {
@@ -754,7 +753,7 @@ export function ChatScreen({
                 .catch((e) => setError(e instanceof Error ? e.message : String(e)));
             }}
           >
-            응답 다시 시도
+            답변 다시 받기
           </Button>
         )}
       </ScrollView>
@@ -791,7 +790,7 @@ export function ChatScreen({
         {!!outbox.pending.length && (
           <View style={{ padding: 12, gap: 6 }}>
             <Text style={s.small}>
-              {outbox.paused ? "보류 중인 메시지" : "다음에 보낼 메시지"} · 다 보낼 때까지 앱을 열어
+              {outbox.paused ? "잠시 멈춘 메시지" : "곧 보낼 메시지"} · 다 보낼 때까지 앱을 켜
               두세요
             </Text>
             {outbox.pending.map((message) => (
@@ -801,13 +800,13 @@ export function ChatScreen({
                 </Text>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`대기 중인 메시지 삭제: ${displayJevUserMessage(message.text, messages)}`}
+                  accessibilityLabel={`보낼 메시지 지우기: ${displayJevUserMessage(message.text, messages)}`}
                   hitSlop={10}
                   onPress={() => {
                     queue.remove(message.id);
                     choiceCompletions.current
                       .get(message.id)
-                      ?.reject(new Error("대기열에서 선택을 뺐어요."));
+                      ?.reject(new Error("보낼 목록에서 뺐어요."));
                     choiceCompletions.current.delete(message.id);
                   }}
                   style={{ padding: 8 }}
@@ -825,7 +824,7 @@ export function ChatScreen({
                   flush();
                 }}
               >
-                대기 중인 메시지 보내기
+                남은 메시지 보내기
               </Button>
             )}
           </View>

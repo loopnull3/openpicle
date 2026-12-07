@@ -120,7 +120,10 @@ export function ubuntuDesktopDriver(config: Config, docker: DockerRunner): Ubunt
   const checked = async (args: string[], timeoutMs = controlMs) => {
     const result = await docker(args, { timeoutMs, maxOutputBytes: 4 * 1024 * 1024 });
     if (result.timedOut)
-      throw new AppError("Docker가 응답하지 않습니다. Docker 엔진 상태를 확인하세요.", 503);
+      throw new AppError(
+        "오이의 컴퓨터를 켜지 못했어요. 서버에서 Docker가 실행 중인지 확인해 주세요.",
+        503,
+      );
     if (result.exitCode !== 0 || result.interrupted || result.truncated)
       throw new AppError(
         `Docker 작업에 실패했습니다: ${(result.stderr || result.stdout).trim().slice(0, 300)}`,

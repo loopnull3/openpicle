@@ -79,10 +79,10 @@ export const mcpServerInputSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["command"],
-        message: "stdio 서버는 실행할 명령이 필요합니다",
+        message: "실행 명령을 넣어 주세요",
       });
     if (value.transport !== "stdio" && !value.url)
-      ctx.addIssue({ code: "custom", path: ["url"], message: "원격 서버는 URL이 필요합니다" });
+      ctx.addIssue({ code: "custom", path: ["url"], message: "서버 주소를 넣어 주세요" });
   });
 export type McpServerInput = z.input<typeof mcpServerInputSchema>;
 export const mcpServerUpdateSchema = z.object({
@@ -269,9 +269,10 @@ export class McpHub {
     );
     const saved = await this.secrets.open<KoreaKeys>(record?.secret, {});
     for (const [name, value] of Object.entries(changes)) {
-      if (!koreaKeyNames.includes(name as never)) throw new AppError(`알 수 없는 키: ${name}`, 422);
+      if (!koreaKeyNames.includes(name as never))
+        throw new AppError(`알 수 없는 인증키예요: ${name}`, 422);
       const trimmed = value.trim();
-      if (trimmed.length > 500) throw new AppError(`${name} 값이 너무 깁니다`, 422);
+      if (trimmed.length > 500) throw new AppError(`${name} 값이 너무 길어요`, 422);
       if (trimmed) saved[name as keyof KoreaKeys] = trimmed;
       else delete saved[name as keyof KoreaKeys];
     }
@@ -328,7 +329,7 @@ export class McpHub {
     );
     return {
       id: koreaId,
-      name: "한국 서비스 (오이 내장)",
+      name: "한국 서비스 (기본 제공)",
       source: "builtin",
       transport: "stdio",
       args: [],
@@ -360,7 +361,7 @@ export class McpHub {
   }
   private async server(owner: string, id: string) {
     const found = (await this.servers(owner)).find((server) => server.id === id);
-    if (!found) throw new AppError("MCP 서버를 찾지 못했습니다", 404);
+    if (!found) throw new AppError("연결된 서비스를 찾지 못했어요", 404);
     return found;
   }
 
@@ -417,7 +418,7 @@ export class McpHub {
     const id = randomUUID();
     const existing = await this.servers(owner);
     if (existing.some((server) => server.name === input.name))
-      throw new AppError("같은 이름의 MCP 서버가 이미 있습니다", 409);
+      throw new AppError("같은 이름의 서비스가 이미 있어요. 다른 이름을 써 주세요.", 409);
     await this.db.put<StoredServer>(owner, "mcp-servers", {
       id,
       name: input.name,
@@ -446,7 +447,7 @@ export class McpHub {
       skipped: { name: string; reason: string }[] = [];
     for (const [name, entry] of Object.entries(parsed.mcpServers)) {
       if (names.has(name)) {
-        skipped.push({ name, reason: "같은 이름이 이미 있습니다" });
+        skipped.push({ name, reason: "같은 이름이 이미 있어요" });
         continue;
       }
       const url = entry.url ?? entry.serverUrl;
@@ -470,7 +471,7 @@ export class McpHub {
       } catch (error) {
         skipped.push({
           name,
-          reason: error instanceof Error ? error.message : "추가하지 못했습니다",
+          reason: error instanceof Error ? error.message : "추가하지 못했어요",
         });
       }
     }
@@ -489,9 +490,9 @@ export class McpHub {
       return;
     }
     if (id.startsWith("file:"))
-      throw new AppError("MCP_CONFIG 파일의 서버는 파일에서 바꾸세요", 409);
+      throw new AppError("설정 파일로 추가한 서비스는 그 파일에서 바꿔 주세요", 409);
     const stored = await this.db.get<StoredServer>(owner, "mcp-servers", id);
-    if (!stored) throw new AppError("MCP 서버를 찾지 못했습니다", 404);
+    if (!stored) throw new AppError("연결된 서비스를 찾지 못했어요", 404);
     const secret = await this.secrets.open(stored.secret, {
       env: {} as Record<string, string>,
       headers: {} as Record<string, string>,
@@ -518,7 +519,7 @@ export class McpHub {
   }
   async remove(owner: string, id: string) {
     if (id === koreaId || id.startsWith("file:"))
-      throw new AppError("내장 서버와 설정 파일의 서버는 끄기만 할 수 있습니다", 409);
+      throw new AppError("기본 제공 서비스와 설정 파일로 추가한 서비스는 끄기만 할 수 있어요", 409);
     await this.db.remove(owner, "mcp-servers", id);
     await this.db.remove(owner, "mcp-oauth", id);
     await this.reset(owner, id);
@@ -540,7 +541,7 @@ export class McpHub {
   private assertAllowed(transport: McpTransportKind) {
     if (transport === "stdio" && this.config.mcpStdioEnabled === false)
       throw new AppError(
-        "이 서버는 stdio MCP 실행이 꺼져 있습니다 (MCP_STDIO=false). 원격(HTTP) MCP 서버를 쓰세요.",
+        "이 서버에서는 실행 명령으로 연결하는 서비스를 쓸 수 없어요. 서버 주소로 연결하는 서비스를 써 주세요.",
         403,
       );
   }
@@ -572,7 +573,7 @@ export class McpHub {
       .catch((error: unknown) => {
         fresh.status = fresh.status === "auth_required" ? "auth_required" : "error";
         if (fresh.status === "error")
-          fresh.error = error instanceof Error ? error.message : "연결하지 못했습니다";
+          fresh.error = error instanceof Error ? error.message : "연결하지 못했어요";
         void fresh.client?.close().catch(() => {});
         fresh.client = undefined;
       })
@@ -592,7 +593,7 @@ export class McpHub {
     const client = new Client({ name: "oi", title: "오이", version: "0.1.0" });
     connection.client = client;
     const withTimeout = <T>(work: Promise<T>) =>
-      deadline(work, connectMs, "연결 시간이 초과되었습니다 (25초)");
+      deadline(work, connectMs, "25초 동안 응답이 없어서 연결하지 못했어요");
     if (server.id === koreaId) {
       const keys = koreaKeys ?? {};
       const mcp = createKoreaMcpServer(() => keys, { onlyAvailable: true });
@@ -644,8 +645,8 @@ export class McpHub {
           connection.status = "auth_required";
           connection.authUrl = provider?.pendingUrl;
           connection.error = server.oauth
-            ? "로그인이 필요합니다. '로그인'을 눌러 권한을 허용하세요."
-            : "인증이 필요합니다. 헤더에 토큰을 넣거나 OAuth 로그인을 켜세요.";
+            ? "로그인이 필요해요. '로그인하고 허용하기'를 눌러 주세요."
+            : "인증이 필요해요. 인증키를 넣거나 서비스 계정 로그인을 켜 주세요.";
           throw error;
         }
         if (server.transport !== "http") throw error;
@@ -672,7 +673,7 @@ export class McpHub {
     active.onclose = () => {
       if (connection.status === "connected") {
         connection.status = "error";
-        connection.error = "연결이 끊어졌습니다. 다음 사용 때 다시 연결합니다.";
+        connection.error = "연결이 끊어졌어요. 다음에 쓸 때 다시 연결할게요.";
         connection.connectedAt = 0;
       }
     };
@@ -713,15 +714,15 @@ export class McpHub {
     options: { signal?: AbortSignal; readOnlyOnly?: boolean } = {},
   ): Promise<CallToolResult> {
     const server = await this.server(owner, serverId);
-    if (!server.enabled) throw new AppError(`${server.name} 서버가 꺼져 있습니다`, 409);
+    if (!server.enabled) throw new AppError(`${server.name} 연결이 꺼져 있어요`, 409);
     const connection = await this.ensure(owner, server);
     if (connection.status !== "connected" || !connection.client)
-      throw new AppError(connection.error ?? `${server.name}에 연결하지 못했습니다`, 503);
+      throw new AppError(connection.error ?? `${server.name}에 연결하지 못했어요`, 503);
     const tool = connection.tools.find((item) => item.name === name);
-    if (!tool) throw new AppError(`${server.name}에 ${name} 도구가 없습니다`, 404);
+    if (!tool) throw new AppError(`${server.name}에는 ${name} 기능이 없어요`, 404);
     if ((options.readOnlyOnly || server.mode === "readonly") && !isReadOnlyTool(tool))
       throw new AppError(
-        `${name}은(는) 쓰기 도구일 수 있어 이 환경(${server.mode === "readonly" ? "읽기 전용 서버" : "백그라운드 작업"})에서는 쓸 수 없습니다`,
+        `${name}은(는) 내용을 바꿀 수 있는 기능이라 ${server.mode === "readonly" ? "보기만 허용한 연결" : "백그라운드 작업"}에서는 쓸 수 없어요`,
         403,
       );
     return (await connection.client.callTool({ name, arguments: args }, CallToolResultSchema, {
@@ -783,7 +784,7 @@ export class McpHub {
       saveCodeVerifier: (verifier) => save({ verifier }),
       codeVerifier: async () => {
         const verifier = (await load()).verifier;
-        if (!verifier) throw new Error("로그인을 처음부터 다시 시작하세요");
+        if (!verifier) throw new Error("로그인을 처음부터 다시 해 주세요");
         return verifier;
       },
       invalidateCredentials: async (scope) => {
@@ -802,13 +803,13 @@ export class McpHub {
     const pending = this.pendingLogins.get(state);
     this.pendingLogins.delete(state);
     if (!pending || pending.expiresAt < Date.now())
-      throw new AppError("로그인 요청이 만료되었습니다. 앱에서 다시 시도하세요.", 400);
+      throw new AppError("로그인 시간이 지났어요. 앱에서 다시 시도해 주세요.", 400);
     const server = await this.server(pending.owner, pending.serverId);
     const result = await auth(this.oauthProvider(pending.owner, server), {
       serverUrl: server.url ?? "",
       authorizationCode: code,
     });
-    if (result !== "AUTHORIZED") throw new AppError("로그인을 마치지 못했습니다", 502);
+    if (result !== "AUTHORIZED") throw new AppError("로그인을 마치지 못했어요", 502);
     await this.reset(pending.owner, server.id);
     return server.name;
   }

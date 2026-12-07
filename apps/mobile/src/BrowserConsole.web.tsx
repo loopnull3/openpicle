@@ -1,6 +1,6 @@
 export default function BrowserConsole({
   url,
-  title = "원격 브라우저 세션 화면",
+  title = "브라우저 화면",
   sandboxed = false,
   aspectRatio,
 }: {

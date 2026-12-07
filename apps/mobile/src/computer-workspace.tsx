@@ -169,7 +169,7 @@ export function LinuxWorkspace({
         <View style={[s.row, { gap: 12 }]}>
           <Terminal size={24} color={colors.blueDark} />
           <View style={{ flex: 1, gap: 4 }}>
-            <Text style={s.heading}>{desktop ? "우분투 데스크톱" : "리눅스 작업 공간"}</Text>
+            <Text style={s.heading}>{desktop ? "오이의 데스크톱" : "오이의 컴퓨터"}</Text>
             <Text style={s.muted}>
               {running
                 ? "실행 중 · 꺼도 파일은 남아 있어요"
@@ -294,7 +294,7 @@ export function LinuxWorkspace({
               <Empty
                 icon={Terminal}
                 title="첫 명령을 기다리고 있어요"
-                detail="스크립트를 실행하거나 파일을 다뤄 보세요. 에이전트에게 무언가를 만들어 달라고 해도 돼요."
+                detail="명령을 실행하거나 파일을 다뤄 보세요. 오이에게 만들어 달라고 해도 돼요."
               />
             ) : (
               [...snapshot.commands]
@@ -334,10 +334,10 @@ function ComputerDesktop({ running }: { running: boolean }) {
     <View style={{ gap: 12 }}>
       <DesktopStream running />
       <Text style={s.small}>
-        에이전트가 마우스와 키보드로 직접 다루는 실제 우분투 데스크톱이에요. 실시간으로 지켜보다가
-        언제든 직접 조작할 수 있어요. 컴퓨터를 끄면 열린 앱은 닫히지만 /workspace의 파일은 남아요.
-        데스크톱을 열면 30분 동안 컴퓨터가 켜진 상태로 유지되고, 이 탭을 열어 두거나 앱으로 돌아오면
-        연장돼요. 링크만 있으면 데스크톱을 조작할 수 있으니 다른 사람과 공유하지 마세요.
+        오이가 마우스와 키보드로 직접 쓰는 컴퓨터 화면이에요. 지켜보다가 언제든 직접 조작할 수
+        있어요. 컴퓨터를 끄면 열린 앱은 닫히지만 저장한 파일(/workspace)은 남아요. 화면을 열면 30분
+        동안 켜져 있고, 이 탭을 열어 두거나 앱으로 돌아오면 시간이 늘어나요. 링크만 있으면 누구나
+        조작할 수 있으니 다른 사람과 공유하지 마세요.
       </Text>
     </View>
   );
@@ -541,7 +541,7 @@ function ComputerFiles({ running, active }: { running: boolean; active: boolean 
   return (
     <View style={{ gap: 12 }}>
       <View style={s.between}>
-        <Text style={s.heading}>작업 공간 파일</Text>
+        <Text style={s.heading}>컴퓨터 속 파일</Text>
         {(busy || loading) && <ActivityIndicator color={colors.blueDark} />}
       </View>
       <Text selectable style={[s.small, { fontFamily: mono }]}>
@@ -702,7 +702,7 @@ function ComputerFiles({ running, active }: { running: boolean; active: boolean 
                   entry.type === "directory"
                     ? "폴더"
                     : entry.type === "symlink"
-                      ? "심볼릭 링크"
+                      ? "바로가기"
                       : `${Math.max(1, Math.ceil(entry.size / 1024))} KB`
                 }
                 onPress={() => {
@@ -724,7 +724,7 @@ function ComputerFiles({ running, active }: { running: boolean; active: boolean 
               <Empty
                 icon={Folder}
                 title="아직 비어 있어요"
-                detail="여기에 파일을 추가하거나 에이전트에게 만들어 달라고 해 보세요."
+                detail="여기에 파일을 추가하거나 오이에게 만들어 달라고 해 보세요."
               />
             )}
         </>

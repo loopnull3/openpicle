@@ -15,7 +15,7 @@ export default function DateFields({ label, date, time, allDay, onChange }: Date
           label={`${label} 날짜`}
           value={date}
           onChangeText={(value) => onChange(value, time)}
-          placeholder="YYYY-MM-DD"
+          placeholder="예: 2026-01-31"
           keyboardType="numbers-and-punctuation"
         />
       </View>
@@ -25,7 +25,7 @@ export default function DateFields({ label, date, time, allDay, onChange }: Date
             label={`${label} 시간`}
             value={time}
             onChangeText={(value) => onChange(date, value)}
-            placeholder="HH:MM (24시간)"
+            placeholder="예: 14:30"
             keyboardType="numbers-and-punctuation"
           />
         </View>

@@ -95,7 +95,9 @@ test("browser sessions reject malformed IDs and non-object input locally", async
     return { data: {} };
   });
   for (const id of ["", "not-a-uuid", "../escape", "a/b", "00000000-0000-4000-8000-0000000000zz"]) {
-    await assert.rejects(service.get("owner", id), { message: /브라우저 세션을 찾을 수 없어요/ });
+    await assert.rejects(service.get("owner", id), {
+      message: /열어 둔 웹사이트를 찾을 수 없어요/,
+    });
   }
   const validId = "00000000-0000-4000-8000-000000000001";
   for (const value of [null, undefined, "click", 42, ["x"]]) {

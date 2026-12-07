@@ -70,11 +70,11 @@ function ChoiceButton({
   onChoose: (optionId: string) => void;
 }) {
   if (panel.type === "comparison") {
-    const caption = /exhibit|전시/i.test(panel.title) ? "이 전시 선택" : "이 옵션 선택";
+    const caption = /exhibit|전시/i.test(panel.title) ? "이 전시로 할게요" : "이걸로 할게요";
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${caption}: ${option.label} (${position}번째 옵션)`}
+        accessibilityLabel={`${caption}: ${option.label} (${position}번째)`}
         accessibilityState={{ disabled: disabled || pending, busy: pending, selected }}
         disabled={disabled || pending}
         onPress={() => onChoose(option.id)}
@@ -191,8 +191,8 @@ export function JevToolCard({ result, loading }: { result: unknown; loading: boo
     <Card style={{ width: "100%", maxWidth: 440, padding: 17, gap: 13 }}>
       <View style={{ gap: 5 }}>
         <Text style={s.heading}>{panel.title}</Text>
-        {panel.mode === "sample" && <Text style={s.small}>샘플 · 미리 정해 둔 결정</Text>}
-        {panel.mode === "live" && <Text style={s.small}>실시간 Jev · 모델이 판단해요</Text>}
+        {panel.mode === "sample" && <Text style={s.small}>체험용 · 미리 정해 둔 선택지</Text>}
+        {panel.mode === "live" && <Text style={s.small}>지금 상황에 맞춰 골랐어요</Text>}
         {preferredOption && !selectedId && (
           <Text style={s.small}>지난번 선택: {preferredOption.label}</Text>
         )}
@@ -262,7 +262,7 @@ export function JevToolCard({ result, loading }: { result: unknown; loading: boo
           }
           onPress={() => void choose(failedOptionId, true)}
         >
-          선택 다시 시도
+          다시 선택하기
         </Button>
       )}
     </Card>

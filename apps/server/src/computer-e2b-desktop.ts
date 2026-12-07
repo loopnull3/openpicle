@@ -489,7 +489,7 @@ export class E2BDesktopComputer {
         throw new AppError("작업 공간을 준비하지 못했어요", 503);
       await box.writeRootFile(scriptPath, script);
       if ((await box.setup(sessionScript, user)) !== 0)
-        throw new AppError("데스크톱 세션이 시작되지 않았어요", 503);
+        throw new AppError("컴퓨터 화면이 아직 켜지지 않았어요", 503);
     });
   }
   async stop(labels: Record<string, string>) {
@@ -542,7 +542,7 @@ export class E2BDesktopComputer {
     const box = await this.control(() => this.driver.connect(id, this.awake(info, keepMs)));
     if ((await this.control(() => box.setup("pgrep -x xfce4-session >/dev/null", user))) !== 0) {
       this.forget(id);
-      throw new AppError("데스크톱 세션을 쓸 수 없어요. 컴퓨터를 켜서 다시 연결해 주세요.", 409);
+      throw new AppError("컴퓨터 화면을 열 수 없어요. 컴퓨터를 다시 켜 주세요.", 409);
     }
     const handle: Handle = { box };
     this.handles.set(id, handle);

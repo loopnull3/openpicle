@@ -23,6 +23,26 @@ function parse(result: unknown) {
   }
 }
 
+// The server's receipt reads like `desktop left_click (640, 400)`; show the action in words.
+const desktopActions: Record<string, string> = {
+  screenshot: "화면 확인",
+  left_click: "클릭",
+  double_click: "두 번 클릭",
+  right_click: "오른쪽 클릭",
+  mouse_move: "마우스 이동",
+  type: "글자 입력",
+  key: "키 누르기",
+  scroll: "스크롤",
+  wait: "잠시 기다리기",
+};
+function actionLabel(receipt?: string) {
+  const match = receipt?.match(/^desktop (\w+)(.*)$/);
+  const label = match && desktopActions[match[1]];
+  if (!match || !label) return receipt ?? "데스크톱 작업";
+  const text = /^(?:type|key)$/.test(match[1]) ? match[2].match(/".*"$/)?.[0] : undefined;
+  return text ? `${label} ${text}` : label;
+}
+
 /** Chat card for the agent's use_desktop tool: the live desktop on web, the latest
  * screenshot on native, or an offline notice with Start when the computer is stopped. */
 export function DesktopToolCard({
@@ -103,7 +123,7 @@ export function DesktopToolCard({
               ? "데스크톱 사용 중…"
               : value?.error
                 ? "데스크톱 작업에 실패했어요"
-                : (value?.action ?? "데스크톱 작업")}
+                : actionLabel(value?.action)}
           </Text>
         </View>
         {loading && <ActivityIndicator size="small" color={colors.blueDark} />}

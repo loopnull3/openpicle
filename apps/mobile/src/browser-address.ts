@@ -11,9 +11,7 @@ export function browserAddress(value: string): string {
       throw new Error("잘못된 주소예요");
     return url.href;
   } catch {
-    throw new Error(
-      "웹사이트 주소를 입력해 주세요. 예: naver.com 또는 https://news.ycombinator.com",
-    );
+    throw new Error("웹사이트 주소를 입력해 주세요. 예: naver.com");
   }
 }
 

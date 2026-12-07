@@ -142,9 +142,7 @@ export async function createApp(
       code = c.req.query("code");
     if (!state || !code) throw new AppError("Google 로그인 응답이 완전하지 않아요");
     await google.callback(state, code);
-    return c.html(
-      googlePage("Google을 연결했어요", "오이로 돌아가 작업 공간을 새로고침해 주세요."),
-    );
+    return c.html(googlePage("Google을 연결했어요", "이 창을 닫고 오이로 돌아가면 돼요."));
   });
   app.get("/api/mcp/oauth/callback", async (c) => {
     const page = (title: string, body: string, status: 200 | 400 = 200) =>
@@ -153,18 +151,18 @@ export async function createApp(
         status,
       );
     if (c.req.query("error"))
-      return page("MCP 로그인이 취소되었습니다", "오이로 돌아가 다시 시도할 수 있습니다.", 400);
+      return page("로그인을 취소했어요", "이 창을 닫고 오이에서 다시 시도할 수 있어요.", 400);
     const state = c.req.query("state"),
       code = c.req.query("code");
     if (!state || !code)
-      return page("MCP 로그인 응답이 올바르지 않습니다", "앱에서 다시 시도하세요.", 400);
+      return page("로그인을 마치지 못했어요", "이 창을 닫고 오이에서 다시 시도해 주세요.", 400);
     try {
       const name = await mcp.finishLogin(state, code);
-      return page(`${name} 연결 완료`, "이 창을 닫고 오이로 돌아가세요.");
+      return page(`${name} 연결했어요`, "이 창을 닫고 오이로 돌아가면 돼요.");
     } catch (error) {
       return page(
-        "MCP 로그인을 마치지 못했습니다",
-        error instanceof AppError ? error.message : "앱에서 다시 시도하세요.",
+        "로그인을 마치지 못했어요",
+        error instanceof AppError ? error.message : "이 창을 닫고 오이에서 다시 시도해 주세요.",
         400,
       );
     }

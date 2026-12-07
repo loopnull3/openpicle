@@ -105,7 +105,7 @@ export function BrowserToolCard({
             {working
               ? "페이지 읽는 중…"
               : loading
-                ? "브라우저 일시정지됨"
+                ? "브라우저를 잠시 멈췄어요"
                 : failure
                   ? "페이지를 읽지 못했어요"
                   : siteLabel(visited?.url)}
@@ -144,12 +144,12 @@ export function BrowserToolCard({
               {browser && browser.url !== visited.url
                 ? "방문했던 페이지예요. 브라우저는 다른 페이지로 넘어갔어요."
                 : browser?.status === "closed"
-                  ? "세션이 저장됐어요. 직접 조작하면 다시 열 수 있어요."
+                  ? "브라우저를 저장해 뒀어요. 직접 조작하면 다시 열 수 있어요."
                   : browser?.status === "error"
-                    ? "세션에 확인이 필요해요. 직접 조작하면 다시 연결돼요."
+                    ? "브라우저에 문제가 생겼어요. 직접 조작하면 다시 연결돼요."
                     : previewFailed
                       ? "미리보기를 볼 수 없어요. 직접 조작은 할 수 있어요."
-                      : "저장된 세션에 연결하는 중…"}
+                      : "브라우저에 연결하는 중…"}
             </Text>
           ) : null}
         </View>

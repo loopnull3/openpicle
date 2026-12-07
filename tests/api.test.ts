@@ -310,7 +310,7 @@ test("missing browser setup is explicit rather than a fictional browser session"
     body: JSON.stringify({ url: "https://example.com" }),
   });
   assert.equal(response.status, 503);
-  assert.match((await response.json()).error, /브라우저 워커가 설정되지 않았어요/);
+  assert.match((await response.json()).error, /브라우저 기능이 꺼져 있어요/);
 });
 test("calendar ranges and complete sample mail threads survive navigation", async () => {
   await app.request("/api/google/connect", {

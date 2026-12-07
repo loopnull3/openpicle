@@ -5,7 +5,7 @@ import { Button, Card, CheckRow, Chip, colors, ErrorNotice, Field, s } from "./u
 import { useWorkspace } from "./workspace";
 
 /**
- * 앱 화면의 "MCP 연결"과 "한국 서비스" 섹션.
+ * 앱 화면의 "다른 서비스 연결"(MCP)과 "한국 서비스" 섹션.
  * 서버 API: GET/POST /api/mcp, PATCH/DELETE /api/mcp/:id, POST /api/mcp/import,
  * GET/PUT /api/mcp/korea. 비밀 값(헤더, 환경 변수, API 키)은 서버가 이름만 돌려줍니다.
  */
@@ -148,14 +148,19 @@ export function McpSection({ query }: { query: string }) {
   return (
     <View style={{ gap: 14 }}>
       <View style={s.between}>
-        <Text style={s.heading}>MCP 연결</Text>
-        <Pressable accessibilityRole="button" onPress={() => void load(true)} hitSlop={10}>
+        <Text style={s.heading}>다른 서비스 연결</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="연결 상태 새로고침"
+          onPress={() => void load(true)}
+          hitSlop={10}
+        >
           <RefreshCw size={16} color={colors.muted} />
         </Pressable>
       </View>
       <Text style={s.muted}>
-        MCP 서버를 연결하면 에이전트가 그 도구를 바로 씁니다. 명령어로 실행하는 서버(stdio), 원격
-        URL(Streamable HTTP·SSE), OAuth 로그인이 필요한 서버 모두 연결할 수 있어요.
+        노션·깃허브 같은 서비스를 오이와 연결해요. 연결하면 오이가 그 서비스에서 바로 찾아보고
+        정리해 드려요.
       </Text>
       <ErrorNotice error={error} />
       {!data ? (
@@ -200,7 +205,7 @@ export function McpSection({ query }: { query: string }) {
               void run(
                 server.id,
                 () => api.request(`/api/mcp/${encodeURIComponent(server.id)}`, undefined, "DELETE"),
-                `${server.name}을(를) 삭제했어요`,
+                `${server.name} 연결을 지웠어요`,
               )
             }
             onKorea={() => setKoreaOpen(true)}
@@ -215,7 +220,7 @@ export function McpSection({ query }: { query: string }) {
             run(
               "korea",
               () => api.request("/api/mcp/korea", { keys }, "PUT"),
-              "한국 서비스 키를 저장했어요",
+              "인증키를 저장했어요",
             )
           }
           busy={busy === "korea"}
@@ -226,23 +231,23 @@ export function McpSection({ query }: { query: string }) {
           <View style={[s.row, { gap: 10 }]}>
             <Landmark size={18} color={colors.text} />
             <Text style={[s.text, { fontWeight: "600", flex: 1 }]}>한국 서비스</Text>
-            <Chip>{`${koreaConnected}/${korea?.keys.length ?? 0} 연결`}</Chip>
+            <Chip>{`${korea?.keys.length ?? 0}개 중 ${koreaConnected}개 연결됨`}</Chip>
           </View>
           <Text style={s.small}>
-            정부24 공공서비스, 국세청 사업자 조회, 기상청, 네이버·카카오, 전자공시(DART), 한국은행,
-            통계청, 법령, 주소, 택배 조회를 API 키만 넣으면 바로 씁니다.
+            정부24 혜택, 사업자 조회, 날씨, 네이버·카카오 검색, 전자공시, 한국은행·통계청, 법령,
+            주소, 택배 조회까지. 각 사이트에서 받은 인증키만 넣으면 바로 쓸 수 있어요.
           </Text>
           <Button small icon={KeyRound} onPress={() => setKoreaOpen(true)}>
-            키 관리
+            인증키 관리
           </Button>
         </Card>
       )}
       <View style={[s.row, { gap: 8, flexWrap: "wrap" }]}>
         <Button small primary icon={Plug} onPress={() => setAdding(!adding)}>
-          {adding ? "추가 닫기" : "MCP 서버 추가"}
+          {adding ? "닫기" : "서비스 추가"}
         </Button>
         <Button small onPress={() => setImporting(!importing)}>
-          {importing ? "가져오기 닫기" : "JSON 설정 가져오기"}
+          {importing ? "닫기" : "다른 앱 설정 가져오기"}
         </Button>
       </View>
       {adding && data && (
@@ -257,7 +262,7 @@ export function McpSection({ query }: { query: string }) {
                 await api.request("/api/mcp", body);
                 setAdding(false);
               },
-              `${body.name}을(를) 추가했어요`,
+              `${body.name} 연결을 추가했어요`,
             )
           }
         />
@@ -273,7 +278,7 @@ export function McpSection({ query }: { query: string }) {
               }>("/api/mcp/import", { json });
               setImporting(false);
               notify(
-                `${result.added.length}개 추가${result.skipped.length ? `, ${result.skipped.length}개 건너뜀 (${result.skipped.map((s) => `${s.name}: ${s.reason}`).join(", ")})` : ""}`,
+                `${result.added.length}개를 추가했어요${result.skipped.length ? `. ${result.skipped.length}개는 건너뛰었어요 (${result.skipped.map((s) => `${s.name}: ${s.reason}`).join(", ")})` : ""}`,
               );
             })
           }
@@ -305,10 +310,12 @@ function ServerCard({
   const [open, setOpen] = useState(false);
   const where =
     server.source === "builtin"
-      ? "오이 내장 · 프로세스 안에서 실행"
+      ? "오이에 기본으로 들어 있어요"
       : server.transport === "stdio"
-        ? `명령: ${[server.command, ...server.args].join(" ")}`
-        : `${server.transport === "sse" ? "SSE" : "HTTP"} · ${server.url}`;
+        ? open
+          ? `실행 명령: ${[server.command, ...server.args].join(" ")}`
+          : "오이 서버에서 직접 실행해요"
+        : `서버 주소: ${server.url}`;
   const writeCount = server.tools.filter((tool) => !tool.readOnly).length;
   return (
     <Card style={{ gap: 9, paddingVertical: 16 }}>
@@ -325,9 +332,9 @@ function ServerCard({
         </Text>
         <Text style={s.small}>
           {server.status === "connected"
-            ? `도구 ${server.tools.length}개${writeCount ? ` (쓰기 가능 ${writeCount}개)` : ""}${server.mode === "readonly" ? " · 읽기 전용으로 사용" : ""}`
+            ? `할 수 있는 일 ${server.tools.length}가지${writeCount ? ` · 내용을 바꾸는 일 ${writeCount}가지` : ""}${server.mode === "readonly" ? " · 보기만 허용" : ""}`
             : server.source === "file"
-              ? "MCP_CONFIG 파일에서 불러옴"
+              ? "설정 파일에서 불러왔어요"
               : ""}
         </Text>
       </Pressable>
@@ -341,7 +348,7 @@ function ServerCard({
           icon={LogIn}
           onPress={() => void Linking.openURL(server.authUrl ?? "")}
         >
-          로그인하고 권한 허용
+          로그인하고 허용하기
         </Button>
       )}
       {open && (
@@ -353,8 +360,8 @@ function ServerCard({
           )}
           {(server.envKeys.length > 0 || server.headerKeys.length > 0) && (
             <Text style={s.small}>
-              저장된 비밀 값: {[...server.envKeys, ...server.headerKeys].join(", ")} (값은 표시하지
-              않아요)
+              저장된 인증 정보: {[...server.envKeys, ...server.headerKeys].join(", ")} (내용은 보여
+              주지 않아요)
             </Text>
           )}
           {server.tools.slice(0, 40).map((tool) => (
@@ -368,7 +375,7 @@ function ServerCard({
           )}
           <CheckRow label="사용하기" checked={server.enabled} onPress={onToggle} />
           <CheckRow
-            label="읽기 전용 도구만 쓰기 (조회만 허용)"
+            label="보기만 허용 (내용은 바꾸지 않아요)"
             checked={server.mode === "readonly"}
             onPress={onMode}
           />
@@ -378,7 +385,7 @@ function ServerCard({
             </Button>
             {server.source === "builtin" && (
               <Button small icon={KeyRound} onPress={onKorea}>
-                키 관리
+                인증키 관리
               </Button>
             )}
             {server.oauth && (
@@ -444,7 +451,7 @@ function AddServer({
   );
   return (
     <Card style={{ gap: 12 }}>
-      <Text style={s.heading}>추천 서버</Text>
+      <Text style={s.heading}>추천 서비스</Text>
       <View style={[s.row, { gap: 7, flexWrap: "wrap" }]}>
         {shown.map((item) => (
           <Button key={item.id} small primary={preset?.id === item.id} onPress={() => choose(item)}>
@@ -454,7 +461,7 @@ function AddServer({
       </View>
       {preset && (
         <Text style={s.small}>
-          {preset.description} · 안내: {preset.docs}
+          {preset.description} · 도움말: {preset.docs}
         </Text>
       )}
       <Field label="이름" value={name} onChangeText={setName} placeholder="예: GitHub" />
@@ -467,11 +474,7 @@ function AddServer({
               primary={transport === kind}
               onPress={() => setTransport(kind)}
             >
-              {kind === "http"
-                ? "원격 (HTTP)"
-                : kind === "sse"
-                  ? "원격 (SSE)"
-                  : "명령 실행 (stdio)"}
+              {kind === "http" ? "서버 주소" : kind === "sse" ? "서버 주소 (SSE)" : "실행 명령"}
             </Button>
           ),
         )}
@@ -479,21 +482,21 @@ function AddServer({
       {transport === "stdio" ? (
         <>
           <Field
-            label="명령"
+            label="실행 명령 (stdio)"
             value={command}
             onChangeText={setCommand}
             placeholder="npx, uvx, node, python…"
             autoCapitalize="none"
           />
           <Field
-            label="인자"
+            label="명령 뒤에 붙일 값"
             value={args}
             onChangeText={setArgs}
             placeholder="-y @modelcontextprotocol/server-memory"
             autoCapitalize="none"
           />
           <Field
-            label="환경 변수 (한 줄에 KEY=값, 암호화해 저장)"
+            label="추가 정보 (한 줄에 '이름=값', 암호화해 저장 · 환경 변수)"
             value={env}
             onChangeText={setEnv}
             multiline
@@ -503,7 +506,7 @@ function AddServer({
       ) : (
         <>
           <Field
-            label="서버 URL"
+            label="서버 주소"
             value={url}
             onChangeText={setUrl}
             placeholder="https://…/mcp"
@@ -511,21 +514,21 @@ function AddServer({
             keyboardType="url"
           />
           <Field
-            label="헤더 (한 줄에 이름: 값, 예: Authorization: Bearer 토큰 — 암호화해 저장)"
+            label="인증 정보 (한 줄에 '이름: 값', 암호화해 저장 · 헤더)"
             value={headers}
             onChangeText={setHeaders}
             multiline
             autoCapitalize="none"
           />
           <CheckRow
-            label="OAuth 로그인 사용 (Notion, Linear 등)"
+            label="서비스 계정으로 로그인 (노션, Linear 등 · OAuth)"
             checked={oauth}
             onPress={() => setOauth(!oauth)}
           />
         </>
       )}
       <CheckRow
-        label="읽기 전용 도구만 쓰기"
+        label="보기만 허용 (내용은 바꾸지 않아요)"
         checked={readonly}
         onPress={() => setReadonly(!readonly)}
       />
@@ -548,7 +551,7 @@ function AddServer({
           })
         }
       >
-        추가하고 연결
+        추가하고 연결하기
       </Button>
     </Card>
   );
@@ -559,10 +562,11 @@ function ImportServers({ busy, onImport }: { busy: boolean; onImport: (json: str
   return (
     <Card style={{ gap: 10 }}>
       <Text style={s.muted}>
-        Claude Desktop·Cursor의 MCP 설정(JSON)을 그대로 붙여 넣으세요. {'{ "mcpServers": { … } }'}
+        Claude Desktop이나 Cursor에서 쓰던 설정을 그대로 붙여 넣으세요. (MCP 설정 JSON:{" "}
+        {'{ "mcpServers": { … } }'})
       </Text>
       <Field
-        label="설정 JSON"
+        label="설정 내용"
         value={json}
         onChangeText={setJson}
         multiline
@@ -591,14 +595,14 @@ function KoreaKeys({
   return (
     <Card style={{ gap: 12 }}>
       <View style={s.between}>
-        <Text style={s.heading}>한국 서비스 키</Text>
+        <Text style={s.heading}>한국 서비스 인증키</Text>
         <Button small onPress={onClose}>
           닫기
         </Button>
       </View>
       <Text style={s.small}>
-        키는 서버에 암호화해 저장되고 다시 보여 주지 않아요. 비워 두면 그대로, "삭제"를 누르면
-        지워요. 서버 환경 변수로 넣은 키가 있으면 그 값이 우선해요.
+        인증키는 암호화해서 저장하고 다시 보여 주지 않아요. 바꿀 것만 새로 넣고, 지우려면 "삭제"를
+        누르세요. 서버를 설치할 때 넣어 둔 인증키가 있으면 그게 먼저 쓰여요.
       </Text>
       {services.map((service) => {
         const key = korea.keys.find((item) => item.name === service.키);
@@ -607,19 +611,22 @@ function KoreaKeys({
             <View style={[s.row, { gap: 8 }]}>
               <Text style={[s.text, { fontWeight: "600", flex: 1 }]}>{service.이름}</Text>
               <Chip tint={service.연결됨 ? colors.green : colors.line}>
-                {key?.fromEnvironment ? "환경 변수" : service.연결됨 ? "연결됨" : "미연결"}
+                {key?.fromEnvironment ? "서버에 설정됨" : service.연결됨 ? "연결됨" : "연결 안 됨"}
               </Chip>
             </View>
             <Text style={s.small}>{service.용도}</Text>
-            {!!service.발급방법 && <Text style={s.small}>발급: {service.발급방법}</Text>}
+            {!!service.발급방법 && <Text style={s.small}>받는 곳: {service.발급방법}</Text>}
             {!key?.fromEnvironment && (
               <View style={[s.row, { gap: 8 }]}>
                 <View style={{ flex: 1 }}>
                   <Field
-                    label={service.키}
+                    label="인증키"
+                    accessibilityLabel={service.이름}
                     value={values[service.키] ?? ""}
                     onChangeText={(text) => setValues({ ...values, [service.키]: text })}
-                    placeholder={service.연결됨 ? "저장됨 (바꾸려면 새 값 입력)" : "키 붙여 넣기"}
+                    placeholder={
+                      service.연결됨 ? "저장돼 있어요 (바꾸려면 새로 입력)" : "여기에 붙여 넣기"
+                    }
                     secureTextEntry
                     autoCapitalize="none"
                   />
@@ -647,8 +654,8 @@ function KoreaKeys({
         저장
       </Button>
       <Text style={s.small}>
-        사용 가능한 도구 {korea.tools.filter((tool) => tool.available).length}/{korea.tools.length}
-        개
+        쓸 수 있는 기능 {korea.tools.length}개 중{" "}
+        {korea.tools.filter((tool) => tool.available).length}개
       </Text>
     </Card>
   );

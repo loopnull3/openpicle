@@ -205,7 +205,7 @@ export class GoogleAuth {
   }
   private async refresh(owner: string, tokens: Tokens) {
     if (!tokens.refreshToken)
-      throw new AppError("Google 세션이 만료됐어요. 다시 연결해 주세요.", 401);
+      throw new AppError("Google 연결이 만료됐어요. 다시 연결해 주세요.", 401);
     const response = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -217,14 +217,15 @@ export class GoogleAuth {
       }),
       signal: AbortSignal.timeout(15000),
     });
-    if (!response.ok) throw new AppError("Google 세션이 만료됐어요. 다시 연결해 주세요.", 401);
+    if (!response.ok) throw new AppError("Google 연결이 만료됐어요. 다시 연결해 주세요.", 401);
     const token = tokenSchema.parse(await response.json());
     const refreshed = {
       ...tokens,
       accessToken: token.access_token,
       expiresAt: Date.now() + token.expires_in * 1000,
     };
-    if (!this.config.encryptionKey) throw new AppError("토큰 암호화가 설정되지 않았어요", 503);
+    if (!this.config.encryptionKey)
+      throw new AppError("서버 설정이 끝나지 않아 Google을 연결할 수 없어요", 503);
     const updated = await this.db.updateCredential(
       owner,
       tokens.connectionId,

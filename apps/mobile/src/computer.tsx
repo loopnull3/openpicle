@@ -28,7 +28,7 @@ export function ComputerEntry() {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`에이전트 컴퓨터 — ${status}`}
+      accessibilityLabel={`오이의 컴퓨터 — ${status}`}
       onPress={() => open({ type: "computer" })}
       style={[
         s.row,
@@ -73,7 +73,7 @@ export function BrowserThreadCard({ browser }: { browser: BrowserSession }) {
           <Text style={[s.text, { fontWeight: "600" }]}>브라우저</Text>
           <Text numberOfLines={1} style={s.small}>
             {browser.status === "closed"
-              ? "세션 저장됨"
+              ? "저장해 뒀어요"
               : browser.status === "error"
                 ? "확인이 필요해요"
                 : browser.title}
@@ -175,8 +175,8 @@ export function ComputerSheet() {
   }
   return (
     <Sheet
-      title="에이전트 컴퓨터"
-      subtitle="에이전트가 마우스와 키보드로 직접 다루는 실제 우분투 데스크톱이에요. 실시간으로 지켜보다가 언제든 직접 조작할 수 있어요."
+      title="오이의 컴퓨터"
+      subtitle="오이가 마우스와 키보드로 직접 쓰는 컴퓨터예요. 옆에서 지켜보다가 언제든 직접 다룰 수 있어요."
       onClose={close}
     >
       <View style={{ gap: 20 }}>
@@ -186,11 +186,13 @@ export function ComputerSheet() {
           >
             <Monitor size={28} color={colors.blueDark} />
             <View style={{ flex: 1 }}>
-              <Text style={s.heading}>{available ? "브라우저 연결됨" : "브라우저 오프라인"}</Text>
+              <Text style={s.heading}>
+                {available ? "브라우저를 쓸 수 있어요" : "브라우저가 꺼져 있어요"}
+              </Text>
               <Text style={s.muted}>
                 {available
-                  ? "에이전트의 브라우저와 문서를 한곳에서 볼 수 있어요."
-                  : "브라우저 워커를 실행하면 이 컴퓨터가 연결돼요."}
+                  ? "오이가 쓰는 브라우저와 문서를 한곳에서 볼 수 있어요."
+                  : "서버에서 브라우저 기능을 켜면 쓸 수 있어요."}
               </Text>
             </View>
           </View>
@@ -218,7 +220,7 @@ export function ComputerSheet() {
                 label="웹사이트 주소"
                 value={url}
                 onChangeText={setUrl}
-                placeholder="https://example.com"
+                placeholder="예: naver.com"
                 autoCapitalize="none"
                 keyboardType="url"
                 onSubmitEditing={() => void create()}
@@ -230,7 +232,7 @@ export function ComputerSheet() {
                 disabled={!available || !url.trim()}
                 onPress={() => void create()}
               >
-                브라우저 세션 열기
+                웹사이트 열기
               </Button>
             </View>
             {[...workspace.browsers]
@@ -240,20 +242,19 @@ export function ComputerSheet() {
               ))}
             {!workspace.browsers.length && (
               <Text style={s.muted}>
-                여기서 페이지를 열거나 에이전트에게 조사를 맡겨 보세요. 브라우저 세션이 여기에
-                표시돼요.
+                여기서 웹사이트를 열거나 오이에게 찾아봐 달라고 해 보세요. 열어 둔 브라우저가 여기에
+                보여요.
               </Text>
             )}
             <Text style={s.small}>
-              브라우저 세션마다 로그인과 다운로드가 따로 유지돼요. 세션을 열어 직접 조작한 뒤 대화로
-              돌아오면 돼요.
+              브라우저마다 로그인과 받은 파일이 따로 남아요. 직접 조작한 뒤 대화로 돌아오면 돼요.
             </Text>
           </>
         ) : tab === "Files" ? (
           <>
             <Text style={s.heading}>문서</Text>
             <Text style={s.small}>
-              메일에서 저장한 PDF, 브라우저 다운로드, 직접 올린 파일이에요.
+              메일에서 저장한 PDF, 브라우저에서 받은 파일, 직접 올린 파일이에요.
             </Text>
             {workspace.files.map((file) => (
               <LinkRow
@@ -284,7 +285,7 @@ export function ComputerSheet() {
               .catch((e) => setError(String(e)))
           }
         >
-          컴퓨터 새로고침
+          새로고침
         </Button>
       </View>
     </Sheet>

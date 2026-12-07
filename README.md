@@ -50,7 +50,7 @@ sh infra/oi-init.sh http://localhost:8080     # .env 생성 + 비밀 값 자동 
 docker compose --env-file .env -f infra/compose.yaml up --build -d
 ```
 
-`http://localhost:8080`을 열고 `.env`의 `OI_ACCESS_KEY`로 들어가세요. **앱 → 에이전트 컴퓨터 → 컴퓨터 켜기**를 누르면 우분투 데스크톱이 켜집니다.
+`http://localhost:8080`을 열고 접속 비밀번호(`.env`의 `OI_ACCESS_KEY`)로 들어가세요. **앱 → 오이의 컴퓨터 → 컴퓨터 켜기**를 누르면 우분투 데스크톱이 켜집니다.
 
 ## 개발용으로 실행
 
@@ -79,7 +79,7 @@ COMPUTER_ENABLED=true pnpm dev
 - 대화에서 **"참가 동의서 작성해 줘"** → 작업을 열어 값을 채우고, 저장된 PDF와 준비된 답장을 검토.
 - **"이번 주 서울 날씨랑 미세먼지 알려 줘"**, **"청년 월세 지원 정부24에서 찾아 줘"**, **"삼성전자 최근 공시 요약해 줘"** (한국 서비스 키 필요).
 - **"우분투에서 Firefox로 정부24 열고 전입신고 메뉴 찾아 줘"** → 에이전트가 데스크톱을 조작하고, 로그인·본인인증은 데스크톱 탭에서 직접 하세요.
-- **앱 → MCP 연결 → JSON 설정 가져오기**에 Claude Desktop 설정을 붙여 넣기.
+- **앱 → 다른 서비스 연결 → 다른 앱 설정 가져오기**에 Claude Desktop 설정을 붙여 넣기.
 
 ## 구성
 

@@ -970,7 +970,7 @@ test("a logged-out desktop is unavailable without pausing running apps", async (
     setupExit: (command) => (command === "pgrep -x xfce4-session >/dev/null" ? 1 : 0),
   });
   const { computer, owner } = service(f);
-  await assert.rejects(computer.desktopUrl(owner), /데스크톱 세션을 쓸 수 없어요/);
+  await assert.rejects(computer.desktopUrl(owner), /컴퓨터 화면을 열 수 없어요/);
   assert.deepEqual(f.calls.pause, []);
   assert.equal(f.boxes.get("sbx-1")?.state, "running");
 });

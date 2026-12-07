@@ -3,8 +3,8 @@ import test from "node:test";
 import { computerStatus, hasDesktop } from "../src/computer-status.ts";
 
 test("the computer status says offline before anything else", () => {
-  assert.equal(computerStatus(false, 0), "오프라인");
-  assert.equal(computerStatus(false, 2), "오프라인");
+  assert.equal(computerStatus(false, 0), "꺼짐");
+  assert.equal(computerStatus(false, 2), "꺼짐");
   assert.equal(computerStatus(true, 0), "준비됨");
   assert.equal(computerStatus(true, 1), "직접 조작 가능");
 });

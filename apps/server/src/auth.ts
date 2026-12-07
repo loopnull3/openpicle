@@ -40,7 +40,7 @@ export class Auth {
       // Expired sessions can never be valid again, so drop the row instead of keeping it forever.
       // Best-effort: a failed cleanup must not turn the rejection into a 5xx.
       if (session) await this.db.remove("system", "sessions", id).catch(() => {});
-      throw new AppError("로그인 세션이 만료됐어요. 다시 로그인해 주세요.", 401);
+      throw new AppError("로그인이 만료됐어요. 다시 로그인해 주세요.", 401);
     }
     return session.owner;
   }

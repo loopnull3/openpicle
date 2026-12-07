@@ -146,7 +146,7 @@ test("a remote Streamable HTTP server connects with a header token and keeps it 
     assert.ok(!taskTools.some((t) => t.tool.name === "create_note"));
     await assert.rejects(
       hub.call(owner, id, "create_note", { text: "x" }, { readOnlyOnly: true }),
-      /쓰기 도구/,
+      /내용을 바꿀 수 있는 기능/,
     );
     await hub.update(owner, id, { mode: "readonly" });
     assert.ok(!(await hub.tools(owner)).some((t) => t.tool.name === "create_note"));
@@ -183,7 +183,7 @@ test("stdio servers run as local commands, and the Korean connector runs standal
     const locked = new McpHub(db, { ...config, mcpStdioEnabled: false }, { koreaEnv: {} });
     await assert.rejects(
       locked.add(owner, { name: "막힘", transport: "stdio", command: "node" }),
-      /MCP_STDIO=false/,
+      /실행 명령으로 연결하는 서비스를 쓸 수 없어요/,
     );
     await locked.close();
   } finally {
@@ -224,7 +224,7 @@ test("Claude Desktop configs import, and MCP_CONFIG files are listed read-only",
     assert.deepEqual(
       servers.map((s) => [s.name, s.source, s.transport, s.enabled]),
       [
-        ["한국 서비스 (오이 내장)", "builtin", "stdio", true],
+        ["한국 서비스 (기본 제공)", "builtin", "stdio", true],
         ["파일서버", "file", "http", true],
         ["memory", "user", "stdio", false],
         ["remote", "user", "sse", true],

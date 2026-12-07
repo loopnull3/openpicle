@@ -134,7 +134,10 @@ export class ConversationAgent extends AbstractAgent {
             .catch((error) => {
               subscriber.next({
                 type: EventType.RUN_ERROR,
-                message: error instanceof Error ? error.message : "Could not start the task",
+                message:
+                  error instanceof Error
+                    ? error.message
+                    : "일을 시작하지 못했어요. 다시 시도해 주세요.",
               });
               subscriber.complete();
             });
@@ -233,7 +236,7 @@ export class ConversationAgent extends AbstractAgent {
             };
           } catch (error) {
             browserAbort.signal.throwIfAborted();
-            return { error: error instanceof Error ? error.message : "Could not search mail" };
+            return { error: error instanceof Error ? error.message : "메일을 찾지 못했어요" };
           }
         },
       }),
@@ -259,7 +262,7 @@ export class ConversationAgent extends AbstractAgent {
           } catch (error) {
             browserAbort.signal.throwIfAborted();
             return {
-              error: error instanceof Error ? error.message : "Could not read the email thread",
+              error: error instanceof Error ? error.message : "메일 대화를 읽지 못했어요",
             };
           }
         },
@@ -281,7 +284,7 @@ export class ConversationAgent extends AbstractAgent {
                 } catch (error) {
                   browserAbort.signal.throwIfAborted();
                   return {
-                    error: error instanceof Error ? error.message : "Could not search the web",
+                    error: error instanceof Error ? error.message : "웹에서 찾지 못했어요",
                   };
                 }
               },
@@ -324,7 +327,7 @@ export class ConversationAgent extends AbstractAgent {
                 } catch (error) {
                   browserAbort.signal.throwIfAborted();
                   return {
-                    error: error instanceof Error ? error.message : "Could not read the page",
+                    error: error instanceof Error ? error.message : "페이지를 읽지 못했어요",
                   };
                 }
               },
@@ -371,7 +374,7 @@ export class ConversationAgent extends AbstractAgent {
           const value = {
             id: createHash("sha256").update(key("memory", text)).digest("hex"),
             text,
-            source: "User confirmed in chat",
+            source: "대화에서 알려 주심",
             createdAt: new Date().toISOString(),
           };
           await this.service.db.insertIfAbsent(this.owner, "memories", value);
@@ -484,7 +487,7 @@ export class ConversationAgent extends AbstractAgent {
     if (/show.*calendar|what.*calendar|plan my day|일정|캘린더|스케줄|하루 계획/i.test(prompt)) {
       const w = await this.service.workspace.snapshot(this.owner);
       return {
-        content: `캘린더에 일정이 ${w.events.length}개 있어요. 자세한 내용은 캘린더에서 볼 수 있고, 문서 처리를 맡기셔도 돼요.`,
+        content: `캘린더에 일정이 ${w.events.length}개 있어요. 앱 탭의 캘린더에서 자세히 볼 수 있어요.`,
       };
     }
     if (
@@ -493,14 +496,14 @@ export class ConversationAgent extends AbstractAgent {
     )
       return {
         content:
-          "어떤 일을 덜어 드릴까요? 참가 동의서 작성, 웹사이트 지켜보기, 지출 정리 같은 일을 할 수 있어요. 자유로운 요청은 '앱'에서 모델을 연결하면 처리할 수 있어요.",
+          "반가워요. 지금은 참가 동의서 작성, 웹사이트 지켜보기, 지출 정리를 바로 해 드릴 수 있어요. 그 밖의 일은 서버에 AI 모델을 연결하면 맡길 수 있어요.",
       };
     if (/permission|pdf|form|동의서|신청서|서류|양식/i.test(prompt)) {
       const w = await this.service.workspace.snapshot(this.owner);
       const mail = w.mail.find((m) => m.attachments.length && !/^(Sent|보낸)/i.test(m.label));
       if (!mail)
         return {
-          content: "아직 PDF가 첨부된 메일이 없어요. 메일에서 먼저 문서를 골라 주세요.",
+          content: "PDF가 첨부된 메일이 아직 없어요. 양식이 든 메일을 받으면 다시 말씀해 주세요.",
         };
       const task = await this.service.createTask(
         this.owner,
@@ -514,7 +517,7 @@ export class ConversationAgent extends AbstractAgent {
       );
       return {
         content:
-          "참가 동의서를 찾았어요. 사본을 준비하면서 필요한 내용을 여쭤볼게요. 여기서 지켜보셔도 되고, 검토할 준비가 되면 다시 오셔도 돼요.",
+          "메일에서 참가 동의서를 찾았어요. 원본은 그대로 두고 사본에 채울게요. 필요한 내용이 있으면 여쭤볼게요.",
         task,
       };
     }
@@ -524,7 +527,7 @@ export class ConversationAgent extends AbstractAgent {
       key,
     );
     return {
-      content: `“${task.title}” 작업을 '활동'에 저장했어요. 모델을 연결하면 이 작업을 시작할게요. 요청은 그대로 기다리고 있어요.`,
+      content: `할 일로 저장해 뒀어요: “${task.title}”. 서버에 AI 모델이 연결되면 바로 시작할게요. 진행 상황은 '활동'에서 볼 수 있어요.`,
       task,
     };
   }

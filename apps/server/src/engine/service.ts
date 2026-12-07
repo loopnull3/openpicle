@@ -1031,15 +1031,16 @@ export class AgentService {
       .parse(task.input.fields);
     if (!fields || !Object.keys(fields).length) {
       const file = await this.files.get(owner, source.fileId);
+      // PDF fields carry only their id (e.g. participant_name), so show it in readable form.
       const names = file.fields
         ?.filter((f) => f.type !== "unsupported")
-        .map((f) => f.name)
+        .map((f) => f.name.replace(/_/g, " "))
         .join(", ");
       if (!names)
         throw new Error("이 PDF에는 작성할 수 있는 항목이 없어요. '파일'에서 열어 확인해 주세요.");
       return {
         status: "waiting_input",
-        question: `양식에 넣을 값을 알려 주세요. 작성할 수 있는 항목: ${names}. 원본 PDF는 그대로 둘게요.`,
+        question: `양식에 채울 내용을 알려 주세요. 채울 항목: ${names}. 원본 PDF는 그대로 두고 사본에 채울게요.`,
         state: {
           ...task.state,
           source,

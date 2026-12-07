@@ -57,6 +57,7 @@ import {
   SectionHeading,
   Sheet,
   s,
+  sourceLabel,
   statusLabel,
   timeLabel,
 } from "./ui";
@@ -202,9 +203,9 @@ export function TodayScreen() {
             tint: colors.green,
           },
           {
-            label: "확인 대기",
+            label: "확인할 것",
             value: pending.length,
-            note: "검토해 주시면 바로 진행돼요",
+            note: "확인해 주시면 바로 진행해요",
             icon: ShieldCheck,
             section: "activity" as const,
             tint: colors.lavender,
@@ -319,7 +320,7 @@ export function TodayScreen() {
         <Card style={{ flex: 1, backgroundColor: "#F0F0E7" }}>
           <SectionHeading title="자잘한 일은 맡겨 주세요" />
           <Text style={[s.muted, { marginBottom: 15 }]}>
-            생각나는 대로 말해 주세요. 나머지는 저희가 챙길게요.
+            생각나는 대로 말해 주세요. 나머지는 오이가 챙길게요.
           </Text>
           {[
             "오늘 꼭 챙겨야 할 일이 뭐예요?",
@@ -352,7 +353,7 @@ export function TodayScreen() {
                   <LinkRow
                     key={a.id}
                     title={a.title}
-                    detail="준비 완료 · 승인을 기다리고 있어요"
+                    detail="준비됐어요 · 확인해 주세요"
                     onPress={() => open({ type: "review", action: a })}
                     icon={ShieldCheck}
                     tint={colors.lavender}
@@ -372,7 +373,7 @@ export function TodayScreen() {
                 </View>
               ))}
           {!pending.length && !w.activity.length && (
-            <Text style={s.muted}>작업 공간이 준비됐어요. 여기서 한 일은 활동에 기록돼요.</Text>
+            <Text style={s.muted}>준비됐어요. 오이가 한 일은 활동에 차곡차곡 남아요.</Text>
           )}
         </Card>
       </View>
@@ -575,7 +576,7 @@ export function MailScreen() {
             detail={
               query
                 ? "다른 이름이나 제목으로 검색해 보세요."
-                : "연결에서 Google을 연결하면 여기서 메일을 읽을 수 있어요."
+                : "앱 탭에서 Google을 연결하면 여기서 메일을 읽을 수 있어요."
             }
           />
         )}
@@ -778,7 +779,7 @@ export function CalendarScreen() {
           </Button>
         </View>
         <Text style={[s.small, { marginTop: 7, marginBottom: 13 }]}>
-          {selected?.name || "내 캘린더"} · {zone}. 일정은 각 일정의 시간대로 표시돼요.
+          {selected?.name || "내 캘린더"} · {zone}. 시간은 일정마다 정해진 시간대로 보여요.
         </Text>
         <ErrorNotice error={error} />
         {!!error && (
@@ -848,7 +849,7 @@ export function BrowserScreen() {
           <Globe2 size={22} color={colors.blueDark} />
           <View>
             <Text style={s.heading}>열어 둔 탭을 한곳에</Text>
-            <Text style={s.muted}>로그인이 유지되는 나만의 브라우저 세션에서 둘러보세요.</Text>
+            <Text style={s.muted}>로그인이 그대로 남는 나만의 브라우저로 둘러보세요.</Text>
           </View>
         </View>
         <View style={[s.row, { gap: 10 }]}>
@@ -858,7 +859,7 @@ export function BrowserScreen() {
             onChangeText={setUrl}
             onSubmitEditing={() => void create()}
             autoCapitalize="none"
-            placeholder="https://example.com"
+            placeholder="예: naver.com"
             placeholderTextColor={colors.muted}
             style={[s.input, { flex: 1 }]}
           />
@@ -869,13 +870,13 @@ export function BrowserScreen() {
             disabled={!url.trim()}
             onPress={() => void create()}
           >
-            세션 열기
+            열기
           </Button>
         </View>
         <ErrorNotice error={error} />
       </Card>
       <Card>
-        <SectionHeading title="브라우저 세션" />
+        <SectionHeading title="열어 둔 웹사이트" />
         {w.browsers.length ? (
           w.browsers.map((b) => (
             <Pressable
@@ -893,7 +894,7 @@ export function BrowserScreen() {
                   <Globe2 size={20} color={colors.blueDark} />
                 </View>
                 <View style={{ flex: 1, gap: 4 }}>
-                  <Text style={s.heading}>{b.title || "브라우저 세션"}</Text>
+                  <Text style={s.heading}>{b.title || "웹사이트"}</Text>
                   <Text style={s.muted} numberOfLines={1}>
                     {b.url}
                   </Text>
@@ -921,7 +922,7 @@ export function BrowserScreen() {
           <Empty
             icon={Globe2}
             title="웹사이트부터 열어 보세요"
-            detail="위에서 세션을 열면 둘러본 페이지가 한곳에 모여요. 브라우저 워커가 설정되어 있으면 실시간 미리보기도 볼 수 있어요."
+            detail="위에 주소를 넣고 열면 둘러본 페이지가 여기에 모여요. 서버에서 브라우저 기능을 켜 두면 화면도 실시간으로 볼 수 있어요."
           />
         )}
       </Card>
@@ -1037,7 +1038,7 @@ export function FilesScreen() {
                   {f.pageCount}페이지 · {Math.max(1, Math.round(f.size / 1024))} KB
                 </Text>
                 <View style={[s.between, { marginTop: 9 }]}>
-                  <Chip>{f.source}</Chip>
+                  <Chip>{sourceLabel(f.source)}</Chip>
                   <Text style={s.small}>{dateLabel(f.createdAt)}</Text>
                 </View>
               </View>
@@ -1050,7 +1051,7 @@ export function FilesScreen() {
           <Empty
             icon={FileText}
             title="문서는 여기에 모여요"
-            detail="PDF를 가져오거나 메일 첨부파일을 열어 보세요. 읽고, 지원되는 양식을 채우고, 사본을 공유할 수 있어요."
+            detail="PDF를 가져오거나 메일 첨부파일을 열어 보세요. 읽고, 양식을 채우고, 사본을 보낼 수 있어요."
           />
         </Card>
       )}
@@ -1069,7 +1070,7 @@ export function ActivityScreen() {
           전체 활동
         </Button>
         <Button small primary={filter === "review"} onPress={() => setFilter("review")}>
-          검토 필요 · {pending.length}
+          확인 필요 · {pending.length}
         </Button>
       </View>
       {actions.length > 0 && (
@@ -1156,7 +1157,7 @@ export function ActivityScreen() {
             <Empty
               icon={Clock3}
               title="아직 기록이 없어요"
-              detail="작업과 그 결과가 여기에 기록돼요."
+              detail="오이가 한 일과 결과가 여기에 남아요."
             />
           )}
         </Card>
@@ -1166,7 +1167,7 @@ export function ActivityScreen() {
           <Empty
             icon={ShieldCheck}
             title="모두 확인했어요"
-            detail="승인이 필요한 메일이나 일정 변경이 생기면 여기에 표시돼요."
+            detail="보내기 전에 확인할 메일이나 일정 변경이 생기면 여기에 보여 드릴게요."
           />
         </Card>
       )}
@@ -1188,10 +1189,10 @@ export function ConnectionsScreen({ query = "" }: { query?: string }) {
       );
       if (result.url) {
         await Linking.openURL(result.url);
-        notify("브라우저에서 연결을 마친 뒤 작업 공간을 새로고침해 주세요.");
+        notify("브라우저에서 연결을 마치고 돌아와 새로고침해 주세요.");
       } else {
         await refresh();
-        notify("로컬 Google 데이터가 준비됐어요.");
+        notify("체험용 Google 데이터를 준비했어요.");
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -1205,7 +1206,7 @@ export function ConnectionsScreen({ query = "" }: { query?: string }) {
     try {
       await api.request("/api/google/disconnect", {});
       await refresh();
-      notify("Google 연결을 해제했어요.");
+      notify("Google 연결을 끊었어요.");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -1226,7 +1227,7 @@ export function ConnectionsScreen({ query = "" }: { query?: string }) {
     },
     {
       id: "browser",
-      name: "에이전트 컴퓨터",
+      name: "오이의 컴퓨터",
       icon: Globe2,
       color: "#1987CF",
       connected: w.connections.some((c) => c.id === "browser" && c.status === "connected"),
@@ -1284,7 +1285,7 @@ export function ConnectionsScreen({ query = "" }: { query?: string }) {
                   </View>
                   <Text style={[s.text, { flex: 1 }]}>{row.name}</Text>
                   {row.connected && row.group === "google" && w.mode === "sample" && (
-                    <Text style={s.small}>로컬 데이터</Text>
+                    <Text style={s.small}>체험용 데이터</Text>
                   )}
                   {row.connected ? (
                     <ChevronRight size={18} color="#A4A7AA" />
@@ -1304,11 +1305,11 @@ export function ConnectionsScreen({ query = "" }: { query?: string }) {
           </View>
         );
       })}
-      {!rows.length && <Text style={s.muted}>일치하는 연결이 없어요.</Text>}
+      {!rows.length && <Text style={s.muted}>찾는 앱이 없어요.</Text>}
       {selected && (
         <Sheet
           title={selected === "google" ? "Google 연결" : "OpenBot"}
-          subtitle={selected === "google" ? google?.account : "에이전트를 위한 컴퓨터"}
+          subtitle={selected === "google" ? google?.account : "오이가 일할 때 쓰는 컴퓨터"}
           onClose={() => setSelected(undefined)}
         >
           {selected === "google" ? (
@@ -1331,44 +1332,41 @@ export function ConnectionsScreen({ query = "" }: { query?: string }) {
               </Button>
               {connected && (
                 <Button busy={busy} danger onPress={() => void disconnect()}>
-                  Google 연결 해제
+                  Google 연결 끊기
                 </Button>
               )}
               <SettingsLine
-                label="환경"
-                value={w.mode === "sample" ? "로컬 · 예시 데이터" : "실제 작업 공간"}
+                label="데이터"
+                value={w.mode === "sample" ? "체험용 예시 데이터" : "실제 데이터"}
               />
               <SettingsLine
-                label="어시스턴트"
+                label="AI 모델"
                 value={
                   w.runtime.provider === "sample"
-                    ? "안내형 워크플로"
+                    ? "체험용 안내만"
                     : w.runtime.configured
-                      ? "모델 연결됨"
-                      : "모델 설정 안 됨"
+                      ? "연결됨"
+                      : "연결 안 됨"
                 }
               />
               <SettingsLine
-                label="리치 스레드"
-                value={w.runtime.richThreads ? "CopilotKit Intelligence" : "연결 안 됨"}
+                label="대화 기록"
+                value={w.runtime.richThreads ? "여러 대화로 나눠 저장" : "이 서버에 저장"}
               />
               <Button
                 small
                 icon={ArrowDownToLine}
                 onPress={() => void refresh().catch((e) => setError(String(e)))}
               >
-                연결 새로고침
+                새로고침
               </Button>
             </View>
           ) : (
             <View style={{ gap: 14 }}>
-              <Text style={s.text}>
-                이 오픈소스 프로젝트에는 OpenBot 어댑터가 들어 있어요. 아직 실제 OpenBot 백엔드는
-                설정되지 않았어요.
-              </Text>
+              <Text style={s.text}>OpenBot은 아직 연결되지 않았어요.</Text>
               <Text style={s.muted}>
-                지금은 오이의 자체 컴퓨터와 브라우저 워커를 사용해요. OpenBot을 연결하면 이 화면은
-                그대로 두고 실행 환경을 넓힐 수 있어요.
+                지금은 오이가 자기 컴퓨터와 브라우저로 일해요. 나중에 OpenBot을 연결하면 화면은
+                그대로 두고 더 많은 곳에서 일할 수 있어요.
               </Text>
             </View>
           )}

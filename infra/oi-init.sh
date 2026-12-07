@@ -76,7 +76,7 @@ cat <<MSG
 다음 단계:
   1. .env에서 MODEL과 모델 키(OPENAI_API_KEY 등)를 넣거나, 로컬 모델 설정을 넣으세요.
      (llama.cpp · Gemma 4: docs/LOCAL-MODEL.md)
-  2. 한국 서비스 키(DATA_GO_KR_API_KEY 등)는 .env 또는 앱의 '앱 > 한국 서비스'에서 넣을 수 있어요.
+  2. 한국 서비스 키(DATA_GO_KR_API_KEY 등)는 .env 또는 앱의 '앱 > 다른 서비스 연결 > 한국 서비스'에서 넣을 수 있어요.
   3. 실행: docker compose --env-file .env -f infra/compose.yaml up --build -d
   4. 접속: ${public_url}
      접속 비밀번호: $(sed -n 's/^OI_ACCESS_KEY=//p' .env | head -n 1)

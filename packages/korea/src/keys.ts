@@ -6,7 +6,7 @@ export const koreaKeys = {
   DATA_GO_KR_API_KEY: {
     label: "공공데이터포털 인증키",
     covers:
-      "정부24 공공서비스(혜택), 국세청 사업자 상태, 기상청 날씨, 에어코리아 미세먼지, 공휴일, 주식시세, 공공데이터포털 API 전체",
+      "정부24 공공서비스(혜택), 국세청 사업자 상태, 기상청 날씨, 에어코리아 미세먼지, 공휴일, 주식시세, 그 밖의 공공데이터포털 자료",
     signup: "https://www.data.go.kr → 로그인 → 활용신청 후 마이페이지 → 일반 인증키(Decoding)",
   },
   NAVER_CLIENT_ID: {
@@ -16,7 +16,7 @@ export const koreaKeys = {
   },
   NAVER_CLIENT_SECRET: {
     label: "네이버 Client Secret",
-    covers: "NAVER_CLIENT_ID와 함께 사용",
+    covers: "네이버 Client ID와 함께 넣어 주세요",
     signup: "https://developers.naver.com/apps",
   },
   KAKAO_REST_API_KEY: {

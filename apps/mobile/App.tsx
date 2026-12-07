@@ -54,20 +54,20 @@ const nav: { id: Section; label: string; icon: LucideIcon }[] = [
 ];
 const titles: Partial<Record<Section, { title: string; subtitle: string }>> = {
   activity: { title: "활동", subtitle: "계획과 진행 상황, 결정과 결과를 모아 봐요." },
-  ideas: { title: "아이디어", subtitle: "내 일상에 꼭 맞는 다음 할 일." },
+  ideas: { title: "아이디어", subtitle: "내 하루에 맞춘 다음 할 일." },
   goals: {
     title: "목표",
-    subtitle: "길게 가져갈 목표와 지켜봐야 할 것들.",
+    subtitle: "꾸준히 이어 갈 목표와 대신 지켜볼 것.",
   },
   apps: {
     title: "앱",
-    subtitle: "연결된 앱, 할 수 있는 일, 에이전트의 기억.",
+    subtitle: "연결된 앱과 할 수 있는 일, 오이가 기억하는 것.",
   },
   connections: { title: "앱", subtitle: "연결된 앱과 할 수 있는 일." },
   mail: { title: "메일", subtitle: "내 일과 연결된 메일 대화." },
   calendar: { title: "캘린더", subtitle: "중요한 일에 쓰는 시간." },
-  browser: { title: "브라우저", subtitle: "연결된 브라우저 세션." },
-  files: { title: "파일", subtitle: "문서와 양식, 작성한 사본." },
+  browser: { title: "브라우저", subtitle: "오이가 열어 둔 웹사이트." },
+  files: { title: "파일", subtitle: "문서와 양식, 채워 둔 사본." },
 };
 export default function App() {
   const [token, setToken] = useState("");
@@ -89,7 +89,7 @@ export default function App() {
         // fetch rejects with a TypeError when the server cannot be reached at all.
         if (e instanceof TypeError)
           throw new Error(
-            `${apiUrl()}에 연결할 수 없어요. 서버가 켜져 있는지, 휴대폰과 같은 네트워크인지(또는 VPN), 주소와 포트가 맞는지 확인해 주세요.`,
+            `${apiUrl()}에 연결하지 못했어요. 서버가 켜져 있는지, 휴대폰이 같은 와이파이(또는 Tailscale)에 있는지, 주소가 정확한지 확인해 주세요.`,
           );
         throw e;
       });
@@ -177,13 +177,13 @@ export default function App() {
                   />
                 )}
                 <Field
-                  label="작업 공간 접근 키"
+                  label="접속 비밀번호"
                   value={accessKey}
                   onChangeText={setAccessKey}
                   secureTextEntry
                   autoCapitalize="none"
                   autoCorrect={false}
-                  placeholder="서버 .env의 OI_ACCESS_KEY"
+                  placeholder="서버를 설치할 때 정한 비밀번호"
                 />
                 <Button
                   primary
@@ -191,12 +191,12 @@ export default function App() {
                     void connect(accessKey || undefined, choosesServer ? server : undefined)
                   }
                 >
-                  작업 공간 열기
+                  시작하기
                 </Button>
                 <Text style={[s.small, { marginTop: 15 }]}>
                   {choosesServer
-                    ? "주소와 키는 이 휴대폰에만 저장돼요. 집 밖에서 쓰려면 HTTPS 도메인이나 VPN(Tailscale 등) 주소를 넣으세요."
-                    : `로컬 작업 공간은 키 없이 열려요. 오이 서버가 ${apiUrl()}에서 실행 중인지 확인해 주세요.`}
+                    ? "주소와 비밀번호는 이 휴대폰에만 저장돼요. 밖에서도 쓰려면 집 서버를 인터넷 주소(HTTPS)나 Tailscale로 열어 두세요."
+                    : `서버를 설치할 때 받은 비밀번호를 넣어 주세요. 체험용 서버라면 비워 둬도 돼요.`}
                 </Text>
               </Card>
             )}
@@ -265,13 +265,13 @@ function WorkspaceApp({ token }: { token: string }) {
               다시 시도
             </Button>
             {choosesServer && connection && (
-              <Button onPress={connection.signOut}>다른 서버로 연결</Button>
+              <Button onPress={connection.signOut}>다른 서버에 연결</Button>
             )}
           </>
         ) : (
           <>
             <ActivityIndicator color={colors.blueDark} />
-            <Text style={s.muted}>작업 공간을 여는 중…</Text>
+            <Text style={s.muted}>오이를 준비하고 있어요…</Text>
           </>
         )}
       </SafeAreaView>
@@ -338,7 +338,7 @@ function WorkspaceShell({
         ? `답변이 필요해요 · ${activeTask.title}`
         : activeTask.plan.find((step) => step.status === "running")?.title || activeTask.title
     : data?.tasks.some((task) => task.status === "queued")
-      ? "다음 작업을 시작하는 중…"
+      ? "다음 일을 시작하고 있어요"
       : "필요할 때 언제든 불러 주세요";
   const title = titles[section] || titles.apps;
   const Screen =
@@ -380,7 +380,7 @@ function WorkspaceShell({
             <View pointerEvents="box-none" style={{ alignItems: "center", gap: 1 }}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${agentName} 활동과 승인 요청 열기`}
+                accessibilityLabel={`${agentName} 활동과 확인 요청 보기`}
                 onPress={() => navigate("activity")}
                 style={({ pressed }) => ({
                   alignItems: "center",
@@ -411,7 +411,7 @@ function WorkspaceShell({
             <View style={{ position: "absolute", right: 0, top: 16 }}>
               <IconButton
                 icon={Bell}
-                label={`알림, 확인하지 않은 항목 ${pending}개`}
+                label={`알림, 확인할 것 ${pending}개`}
                 onPress={() => open({ type: "notifications" })}
               />
               {pending > 0 && (
@@ -464,13 +464,13 @@ function WorkspaceShell({
                 <>
                   <ErrorNotice error={threadsError} />
                   {threadsError ? (
-                    <Button onPress={retryThreads}>메인 대화 다시 불러오기</Button>
+                    <Button onPress={retryThreads}>대화 다시 불러오기</Button>
                   ) : threadsLoading ? (
                     <ActivityIndicator color={colors.blueDark} />
                   ) : null}
                   {!threadsLoading && selection.id !== mainId && (
                     <Text style={[s.small, { textAlign: "center", marginBottom: 8 }]}>
-                      곁가지 대화
+                      따로 나눈 대화
                     </Text>
                   )}
                   {visited.map((thread) => (

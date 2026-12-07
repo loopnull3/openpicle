@@ -453,13 +453,19 @@ export function resultSummary(value: string) {
   return /^(?:Saved to (?:sample|local) sent mail|(?:샘플|로컬) 보낸편지함에 저장했어요)(?: · .+)?$/.test(
     value,
   )
-    ? "답장을 로컬 보낸편지함에 저장했어요."
+    ? "체험용 보낸편지함에 답장을 저장했어요."
     : value;
+}
+/** Some importers tag files in English ("Browser · id", "Computer: path"); show plain words. */
+export function sourceLabel(source: string) {
+  if (/^Browser\b/.test(source)) return "브라우저에서 받은 파일";
+  if (/^Computer:/.test(source)) return "오이 컴퓨터에서 가져온 파일";
+  return source;
 }
 
 /** Korean labels for status values the server sends (actions, activity, browsers, commands). */
 const statusLabels: Record<string, string> = {
-  awaiting_review: "검토 대기",
+  awaiting_review: "확인 대기",
   executing: "실행 중",
   running: "실행 중",
   succeeded: "완료",

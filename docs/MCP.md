@@ -15,8 +15,8 @@
 
 ## 추가하는 방법
 
-1. **앱 → MCP 연결 → MCP 서버 추가**: 추천 서버(파일 시스템, 메모리, 웹 가져오기, 단계적 사고, Playwright, GitHub, Notion, Linear, Sentry, Slack, PostgreSQL, 한국 커넥터)를 고르거나 직접 입력.
-2. **앱 → MCP 연결 → JSON 설정 가져오기**: Claude Desktop·Cursor 등의 설정을 그대로 붙여 넣기.
+1. **앱 → 다른 서비스 연결 → 서비스 추가**: 추천 서버(파일 시스템, 메모리, 웹 가져오기, 단계적 사고, Playwright, GitHub, Notion, Linear, Sentry, Slack, PostgreSQL, 한국 커넥터)를 고르거나 직접 입력.
+2. **앱 → 다른 서비스 연결 → 다른 앱 설정 가져오기**: Claude Desktop·Cursor 등의 설정을 그대로 붙여 넣기.
 
    ```json
    {

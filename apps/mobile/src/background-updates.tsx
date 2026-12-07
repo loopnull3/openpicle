@@ -34,7 +34,7 @@ export function BackgroundUpdates() {
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="백그라운드 소식 닫기"
+          accessibilityLabel="새 소식 닫기"
           disabled={busy}
           onPress={() => void dismiss()}
           hitSlop={10}

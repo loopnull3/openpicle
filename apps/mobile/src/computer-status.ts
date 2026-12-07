@@ -1,6 +1,6 @@
 /** The agent computer's status, shown in the header and read out by its button label. */
 export function computerStatus(available: boolean, activeSessions: number) {
-  return !available ? "오프라인" : activeSessions > 0 ? "직접 조작 가능" : "준비됨";
+  return !available ? "꺼짐" : activeSessions > 0 ? "직접 조작 가능" : "준비됨";
 }
 
 /**
