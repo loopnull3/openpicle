@@ -62,8 +62,9 @@ export function useDesktopStream(running: boolean) {
   return { url, error, setError };
 }
 
-/** Web embeds the stream; native opens it in the system browser. Memoized on its
- * props, so a parent re-render never remounts the VNC session. */
+/** Shows the live stream in place (iframe on web, WebView in the phone app); the button
+ * also opens it in the browser, which is easier to use full-screen on a phone. Memoized on
+ * its props, so a parent re-render never remounts the VNC session. */
 export const DesktopStream = memo(function DesktopStream({
   running,
   embed = true,
@@ -72,7 +73,7 @@ export const DesktopStream = memo(function DesktopStream({
   /** False shows only the Open desktop button, also on web. */
   embed?: boolean;
 }) {
-  const embedded = embed && Platform.OS === "web";
+  const embedded = embed;
   const { api } = useWorkspace();
   const { url, error, setError } = useDesktopStream(running && embedded);
   const [opening, setOpening] = useState(false);
@@ -93,8 +94,8 @@ export const DesktopStream = memo(function DesktopStream({
     <View style={{ gap: 12 }}>
       <ErrorNotice error={error} />
       {embedded && !url && !error && <ActivityIndicator color={colors.blueDark} />}
-      {!!url && embed && Platform.OS === "web" && (
-        <BrowserConsole url={url} title="컴퓨터 데스크톱" sandboxed />
+      {!!url && embed && (
+        <BrowserConsole url={url} title="컴퓨터 데스크톱" sandboxed aspectRatio={1.6} />
       )}
       {running && (!embedded || !!url) && (
         <Button
@@ -103,7 +104,11 @@ export const DesktopStream = memo(function DesktopStream({
           disabled={opening}
           onPress={() => void open()}
         >
-          {opening ? "여는 중…" : "데스크톱 열기"}
+          {opening
+            ? "여는 중…"
+            : Platform.OS === "web"
+              ? "데스크톱 열기"
+              : "브라우저에서 크게 열기"}
         </Button>
       )}
     </View>

@@ -19,6 +19,7 @@ import { type OpenAIChatModel, openaiChatCompletions, openaiText } from "@tansta
 import { map, mergeMap, type Observable } from "rxjs";
 import { z } from "zod";
 import { MODEL_MAX_RETRIES } from "../config.ts";
+import { withToolResultImages } from "./tool-images.ts";
 
 // Same "provider/model" strings, env vars and base URL formats as the AI SDK resolver in
 // @copilotkit/runtime. Each provider SDK retries transient failures up to MODEL_MAX_RETRIES times.
@@ -34,10 +35,12 @@ function adapter(spec: string) {
       // OpenAI-compatible endpoints that do not implement the Responses API
       // tool loop (e.g. DeepSeek) can opt into the Chat Completions wire format.
       if (process.env.OPENAI_CHAT_COMPLETIONS === "true")
-        return openaiChatCompletions(id as OpenAIChatModel, {
-          baseURL: process.env.OPENAI_BASE_URL,
-          maxRetries: MODEL_MAX_RETRIES,
-        });
+        return withToolResultImages(
+          openaiChatCompletions(id as OpenAIChatModel, {
+            baseURL: process.env.OPENAI_BASE_URL,
+            maxRetries: MODEL_MAX_RETRIES,
+          }),
+        );
       return openaiText(id as OpenAIChatModel, {
         baseURL: process.env.OPENAI_BASE_URL,
         maxRetries: MODEL_MAX_RETRIES,

@@ -85,7 +85,7 @@ export function LinuxWorkspace({
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") poll();
     });
-    const watching = tab === "Desktop" && Platform.OS === "web" && snapshot?.status === "running";
+    const watching = tab === "Desktop" && snapshot?.status === "running";
     const active =
       executing || busy || snapshot?.commands.some((item) => item.status === "running");
     const interval = watching || active ? setInterval(poll, 5000) : undefined;

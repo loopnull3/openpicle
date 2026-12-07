@@ -39,7 +39,7 @@ sh infra/oi-init.sh http://localhost:8080     # .env 생성 + 비밀 값 자동 
 
 `.env`를 열어 세 가지를 넣으세요.
 
-1. **모델**: 예) `MODEL=openai/gpt-5` + `OPENAI_API_KEY=…` (Anthropic·Google도 가능). 로컬 모델은 [Ollama 설정](docs/SELF-HOSTING.md#로컬-모델-ollama).
+1. **모델**: 예) `MODEL=openai/gpt-5` + `OPENAI_API_KEY=…` (Anthropic·Google도 가능). 로컬 모델은 [llama.cpp · Gemma 4](docs/LOCAL-MODEL.md) 또는 [Ollama](docs/SELF-HOSTING.md#로컬-모델-ollama).
 2. **CopilotKit**: `npx copilotkit@latest login` → `npx copilotkit@latest project select` 후 나온 `CPK_INTELLIGENCE_API_KEY`(와 `CPK_TELEMETRY_ID`).
 3. **한국 서비스 키**(선택): `DATA_GO_KR_API_KEY` 등. 앱에서 나중에 넣어도 돼요.
 
@@ -67,7 +67,9 @@ docker build -t oi-ubuntu:local apps/ubuntu
 COMPUTER_ENABLED=true pnpm dev
 ```
 
-iOS·Android는 `pnpm --dir apps/mobile ios` / `android` (Xcode·Android 도구 필요, PDF 뷰어는 Expo 개발 빌드 필요). [모바일 안내](apps/mobile/README.md)
+**안드로이드 APK**: GitHub Actions의 **Android APK** 워크플로가 빌드해요. 첫 실행 때 서버 주소와 접근 키를 넣으면 돼요. [설치 안내](docs/SELF-HOSTING.md#안드로이드-앱)
+
+개발 빌드: iOS·Android는 `pnpm --dir apps/mobile ios` / `android` (Xcode·Android 도구 필요, PDF 뷰어는 Expo 개발 빌드 필요). [모바일 안내](apps/mobile/README.md)
 
 ### 해 볼 만한 것
 

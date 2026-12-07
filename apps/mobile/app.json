@@ -20,6 +20,7 @@
       "lang": "ko"
     },
     "plugins": [
+      "./plugins/with-cleartext-traffic.js",
       "expo-document-picker",
       "@config-plugins/react-native-blob-util",
       "@config-plugins/react-native-pdf"

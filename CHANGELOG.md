@@ -10,6 +10,8 @@ OpenFuse를 바탕으로 한 오이(Oi) 첫 버전.
 - 한국 서비스 커넥터(`packages/korea`): 정부24 공공서비스, 국세청 사업자 상태, 기상청, 에어코리아, 공휴일, 주식 시세, 공공데이터포털, 네이버, 카카오, OpenDART, ECOS, KOSIS, 국가법령정보, 도로명주소, 택배, 업비트, 서울 열린데이터, 수출입은행 환율.
 - 자체 호스팅 `infra/compose.yaml`(Caddy 게이트웨이·웹·API·브라우저·우분투 이미지·SearXNG, 선택 Postgres·Ollama)과 `infra/oi-init.sh`. Render 블루프린트 제거.
 - 자체 호스팅 검색 SearXNG 지원(`SEARCH_PROVIDER=searxng`).
+- 로컬 모델(llama.cpp, Chat Completions)에서 데스크톱 스크린샷·MCP 이미지를 이미지 파트로 전달(이전에는 base64 글자로 들어가 컨텍스트가 넘침). 최근 스크린샷만 남기는 `OPENAI_KEEP_IMAGES`, 글 전용 모델용 `OPENAI_TOOL_IMAGES=none`. Gemma 4 26B A4B 안내(`docs/LOCAL-MODEL.md`), compose에 `host.docker.internal`.
+- 안드로이드 앱: 첫 실행 때 서버 주소·접근 키 입력과 저장, 연결 해제, 앱 안 실시간 우분투 화면, 집 와이파이용 HTTP 허용. GitHub Actions `Android APK` 워크플로로 설치용 APK 빌드.
 
 ## 0.1.0-alpha — 2026-09-15
 

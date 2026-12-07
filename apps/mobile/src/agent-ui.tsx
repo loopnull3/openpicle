@@ -34,6 +34,7 @@ import type {
   RunEvent,
 } from "../../../packages/domain/src/agent";
 import { useAgentWorkspace } from "./agent-workspace";
+import { ConnectionCard } from "./connection";
 import { McpSection } from "./mcp";
 import { ActivityScreen, ConnectionsScreen } from "./screens";
 import {
@@ -1820,6 +1821,7 @@ export function AppsScreen() {
     <View style={{ gap: 22 }}>
       <AgentStatus />
       <Field label="앱 검색" value={query} onChangeText={setQuery} placeholder="연결할 앱 찾기" />
+      <ConnectionCard query={query} />
       <ConnectionsScreen query={query} />
       <McpSection query={query} />
       <Text style={s.heading}>내 컴퓨터</Text>

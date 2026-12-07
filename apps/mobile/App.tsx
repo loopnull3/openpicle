@@ -12,7 +12,7 @@ import {
   SquareCheck,
   X,
 } from "lucide-react-native";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   AppState,
@@ -32,12 +32,15 @@ import {
   IdeasScreen,
 } from "./src/agent-ui";
 import { AgentWorkspaceProvider, useAgentWorkspace } from "./src/agent-workspace";
-import { API_URL, createSession, FuseApi } from "./src/api";
+import { apiUrl, createSession, FuseApi, setApiUrl } from "./src/api";
 import { ChatScreen, WorkspaceTools } from "./src/chat";
 import { ComputerEntry } from "./src/computer";
 import { ComputerDraftProvider } from "./src/computer-drafts";
+import { ConnectionContext } from "./src/connection";
+import { choosesServer, loadConnection, saveConnection } from "./src/connection-store";
 import { Details } from "./src/details";
 import { BrowserScreen, CalendarScreen, FilesScreen, MailScreen } from "./src/screens";
+import { normalizeServerUrl } from "./src/server-url";
 import { ThreadsProvider, ThreadsSheet, useFuseThread } from "./src/threads";
 import { Button, Card, colors, ErrorNotice, Field, IconButton, Mascot, s } from "./src/ui";
 import { type Detail, useWorkspace, WorkspaceContext } from "./src/workspace";
@@ -69,13 +72,29 @@ const titles: Partial<Record<Section, { title: string; subtitle: string }>> = {
 export default function App() {
   const [token, setToken] = useState("");
   const [accessKey, setAccessKey] = useState("");
+  const [server, setServer] = useState("");
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
-  const connect = useCallback(async (key?: string) => {
+  const connect = useCallback(async (key?: string, address?: string) => {
     setBusy(true);
     setError("");
     try {
-      const session = await createSession(key);
+      if (choosesServer && address !== undefined) {
+        const url = normalizeServerUrl(address);
+        if (!url) throw new Error("오이 서버 주소를 확인해 주세요. 예: http://192.168.0.10:8080");
+        setApiUrl(url);
+        setServer(url);
+      }
+      const session = await createSession(key).catch((e: unknown) => {
+        // fetch rejects with a TypeError when the server cannot be reached at all.
+        if (e instanceof TypeError)
+          throw new Error(
+            `${apiUrl()}에 연결할 수 없어요. 서버가 켜져 있는지, 휴대폰과 같은 네트워크인지(또는 VPN), 주소와 포트가 맞는지 확인해 주세요.`,
+          );
+        throw e;
+      });
+      if (choosesServer)
+        await saveConnection({ server: apiUrl(), accessKey: key }).catch(() => undefined);
       setToken(session.token);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -84,18 +103,43 @@ export default function App() {
     }
   }, []);
   useEffect(() => {
-    void connect();
+    let alive = true;
+    void loadConnection().then((saved) => {
+      if (!alive) return;
+      if (saved.accessKey) setAccessKey(saved.accessKey);
+      // A phone build without a built-in server address asks for one on first launch.
+      const address =
+        saved.server ?? (choosesServer && !process.env.EXPO_PUBLIC_API_URL ? "" : apiUrl());
+      setServer(address);
+      if (!address) {
+        setBusy(false);
+        return;
+      }
+      void connect(saved.accessKey, choosesServer ? address : undefined);
+    });
+    return () => {
+      alive = false;
+    };
   }, [connect]);
+  const signOut = useCallback(() => {
+    setToken("");
+    setAccessKey("");
+    setError("");
+    void saveConnection({ server: apiUrl() }).catch(() => undefined);
+  }, []);
+  const connection = useMemo(() => ({ signOut }), [signOut]);
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
       {token ? (
-        <CopilotKitProvider
-          runtimeUrl={`${API_URL}/api/copilotkit`}
-          headers={{ Authorization: `Bearer ${token}` }}
-        >
-          <WorkspaceApp token={token} />
-        </CopilotKitProvider>
+        <ConnectionContext.Provider value={connection}>
+          <CopilotKitProvider
+            runtimeUrl={`${apiUrl()}/api/copilotkit`}
+            headers={{ Authorization: `Bearer ${token}` }}
+          >
+            <WorkspaceApp token={token} />
+          </CopilotKitProvider>
+        </ConnectionContext.Provider>
       ) : (
         <SafeAreaView
           style={{
@@ -121,19 +165,38 @@ export default function App() {
             ) : (
               <Card style={{ width: "100%" }}>
                 <ErrorNotice error={error} />
+                {choosesServer && (
+                  <Field
+                    label="오이 서버 주소"
+                    value={server}
+                    onChangeText={setServer}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    keyboardType="url"
+                    placeholder="예: http://192.168.0.10:8080"
+                  />
+                )}
                 <Field
                   label="작업 공간 접근 키"
                   value={accessKey}
                   onChangeText={setAccessKey}
                   secureTextEntry
-                  placeholder="실제 작업 공간에 들어갈 때 필요해요"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  placeholder="서버 .env의 OI_ACCESS_KEY"
                 />
-                <Button primary onPress={() => void connect(accessKey || undefined)}>
+                <Button
+                  primary
+                  onPress={() =>
+                    void connect(accessKey || undefined, choosesServer ? server : undefined)
+                  }
+                >
                   작업 공간 열기
                 </Button>
                 <Text style={[s.small, { marginTop: 15 }]}>
-                  로컬 작업 공간은 키 없이 열려요. 오이 서버가 {API_URL}에서 실행 중인지 확인해
-                  주세요.
+                  {choosesServer
+                    ? "주소와 키는 이 휴대폰에만 저장돼요. 집 밖에서 쓰려면 HTTPS 도메인이나 VPN(Tailscale 등) 주소를 넣으세요."
+                    : `로컬 작업 공간은 키 없이 열려요. 오이 서버가 ${apiUrl()}에서 실행 중인지 확인해 주세요.`}
                 </Text>
               </Card>
             )}
@@ -145,6 +208,7 @@ export default function App() {
 }
 function WorkspaceApp({ token }: { token: string }) {
   const api = useMemo(() => new FuseApi(token), [token]);
+  const connection = useContext(ConnectionContext);
   const [workspace, setWorkspace] = useState<Workspace>();
   const [section, setSection] = useState<Section>("chat");
   const [detail, setDetail] = useState<Detail>();
@@ -200,6 +264,9 @@ function WorkspaceApp({ token }: { token: string }) {
             <Button onPress={() => void refresh().catch((e) => setError(String(e)))}>
               다시 시도
             </Button>
+            {choosesServer && connection && (
+              <Button onPress={connection.signOut}>다른 서버로 연결</Button>
+            )}
           </>
         ) : (
           <>

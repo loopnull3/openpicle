@@ -32,6 +32,9 @@ services:
     image: oi-api:local
     init: true
     restart: unless-stopped
+    # 같은 PC에서 따로 돌리는 llama.cpp·LM Studio 서버를 http://host.docker.internal:포트 로 부를 수 있게.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     env_file:
       - ../.env
     environment:

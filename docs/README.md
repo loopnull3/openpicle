@@ -4,6 +4,7 @@
 
 - [소개와 빠른 시작](../README.md)
 - [자체 호스팅 (docker compose)](SELF-HOSTING.md)
+- [로컬 모델 (llama.cpp · Gemma 4)](LOCAL-MODEL.md)
 - [에이전트의 컴퓨터: 우분투 데스크톱, 터미널, 파일](COMPUTER.md)
 - [MCP 연결](MCP.md)
 - [한국 서비스 연결: 정부24, 공공데이터, 네이버, 카카오, 전자공시 …](KOREA.md)

@@ -58,13 +58,33 @@ docker compose --env-file .env -f infra/compose.yaml logs -f api
 
 주소를 바꾸면 `.env`를 고치고 `up -d`로 다시 띄우세요. 웹 앱은 자기가 열린 주소를 API 주소로 쓰므로 다시 빌드할 필요가 없어요.
 
-### 모바일 앱(iOS·Android)에서
+### 안드로이드 앱
+
+웹 앱과 같은 화면의 안드로이드 앱(`apps/mobile`)이 있어요. 대화, 활동, MCP 연결, 우분투 데스크톱(앱 안에서 실시간 화면)까지 그대로 됩니다.
+
+1. **APK 받기**: GitHub 저장소의 **Actions → Android APK** 에서 최신 실행을 열고 맨 아래 **Artifacts**의 `oi-android-apk`를 받아 압축을 풀면 `oi-…apk`가 나와요.
+   - `apps/mobile`이 바뀌어 푸시될 때마다 자동으로 빌드돼요. **Run workflow**로 직접 돌릴 수도 있고, 이때 서버 주소를 미리 넣어 둘 수 있어요.
+2. **설치**: 휴대폰에서 APK를 열고 "출처를 알 수 없는 앱 설치"를 허용하세요. (Play 스토어 앱이 아니라 경고가 떠요.)
+3. **첫 실행**: **오이 서버 주소**와 **접근 키**(`.env`의 `OI_ACCESS_KEY`)를 넣으세요. 휴대폰에만 저장되고, 앱 → **서버 연결 → 연결 해제**로 바꿀 수 있어요.
+
+| 상황 | 서버 주소 | 서버 `.env` |
+| --- | --- | --- |
+| 같은 와이파이 | `http://192.168.0.10:8080` (서버 PC의 내부 IP) | `PUBLIC_API_URL=http://192.168.0.10:8080`, `OI_HTTP_BIND=0.0.0.0` |
+| 밖에서 (권장) | `https://oi.example.kr` 또는 Tailscale 주소 | `PUBLIC_API_URL`을 그 주소로 |
+
+- `PUBLIC_API_URL`은 **휴대폰에서 넣은 주소와 같아야** 데스크톱 화면이 열려요(화면 주소가 이 값으로 만들어져요).
+- 집 안 와이파이에서 쓰도록 앱은 `http://` 주소도 허용해요. 인터넷에 공개하는 서버는 꼭 HTTPS나 VPN을 쓰세요.
+- 직접 빌드하려면(Android SDK 필요): `cd apps/mobile && npx expo prebuild --platform android && cd android && ./gradlew assembleRelease`
+
+### 개발용 (Expo)
 
 ```sh
 EXPO_PUBLIC_API_URL=https://oi.example.kr pnpm --dir apps/mobile start
 ```
 
 ## 로컬 모델 (Ollama)
+
+> llama.cpp로 GGUF 모델(예: Gemma 4 26B A4B)을 따로 띄워 쓰려면 [로컬 모델 문서](LOCAL-MODEL.md)를 보세요. 스크린샷을 이미지로 보는 데스크톱 조작까지 됩니다.
 
 ```sh
 docker compose --env-file .env -f infra/compose.yaml --profile ollama up -d

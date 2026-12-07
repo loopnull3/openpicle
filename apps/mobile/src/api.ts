@@ -1,5 +1,6 @@
 import { Platform } from "react-native";
 import { readApiPayload } from "./api-response";
+import { normalizeServerUrl } from "./server-url";
 
 /**
  * EXPO_PUBLIC_API_URL=origin (the self-hosted web build) means "the address this page was
@@ -7,7 +8,7 @@ import { readApiPayload } from "./api-response";
  * any domain or LAN address.
  */
 const configuredApiUrl = process.env.EXPO_PUBLIC_API_URL;
-export const API_URL = (
+export const defaultApiUrl = (
   configuredApiUrl === "origin" && Platform.OS === "web" && typeof window !== "undefined"
     ? window.location.origin
     : configuredApiUrl && configuredApiUrl !== "origin"
@@ -17,10 +18,19 @@ export const API_URL = (
         : "http://localhost:8787"
 ).replace(/\/$/, "");
 
+let currentApiUrl = defaultApiUrl;
+/** The server every request goes to; the phone app may change it before signing in. */
+export function apiUrl() {
+  return currentApiUrl;
+}
+export function setApiUrl(url: string) {
+  currentApiUrl = normalizeServerUrl(url) || defaultApiUrl;
+}
+
 export class FuseApi {
   constructor(readonly token: string) {}
   async request<T>(path: string, body?: unknown, method?: string): Promise<T> {
-    const response = await fetch(`${API_URL}${path}`, {
+    const response = await fetch(`${apiUrl()}${path}`, {
       method: method ?? (body === undefined ? "GET" : "POST"),
       headers: {
         Authorization: `Bearer ${this.token}`,
@@ -34,14 +44,14 @@ export class FuseApi {
     return payload;
   }
   url(path: string) {
-    return path.startsWith("http") ? path : `${API_URL}${path}`;
+    return path.startsWith("http") ? path : `${apiUrl()}${path}`;
   }
 }
 
 export async function createSession(
   accessKey?: string,
 ): Promise<{ token: string; mode: "sample" | "live" }> {
-  const response = await fetch(`${API_URL}/api/session`, {
+  const response = await fetch(`${apiUrl()}/api/session`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ accessKey }),
