@@ -11,7 +11,7 @@ import {
 } from "lucide-react-native";
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
-import { Button, colors, ErrorNotice, Field, LinkRow, Sheet, s } from "./ui";
+import { Button, colors, ErrorNotice, Field, LinkRow, SideSheet, s } from "./ui";
 import { useWorkspace } from "./workspace";
 
 function newThreadId() {
@@ -131,7 +131,7 @@ export function ThreadsSheet({ onClose }: { onClose: () => void }) {
     navigate(section);
   }
   return (
-    <Sheet
+    <SideSheet
       title="오이"
       subtitle={workspace.mode === "sample" ? "내 작업 공간" : workspace.profile.name}
       onClose={onClose}
@@ -275,17 +275,15 @@ export function ThreadsSheet({ onClose }: { onClose: () => void }) {
             )}
           </>
         ) : (
-          <>
-            <LinkRow
-              icon={MessageCircle}
-              title="기본 대화"
-              detail="이 서버에 저장돼요"
-              onPress={() => {
-                navigate("chat");
-                onClose();
-              }}
-            />
-          </>
+          <LinkRow
+            icon={MessageCircle}
+            title="기본 대화"
+            detail="이 서버에 저장돼요"
+            onPress={() => {
+              navigate("chat");
+              onClose();
+            }}
+          />
         )}
         <View style={s.divider} />
         <LinkRow
@@ -313,6 +311,6 @@ export function ThreadsSheet({ onClose }: { onClose: () => void }) {
           새로고침
         </Button>
       </View>
-    </Sheet>
+    </SideSheet>
   );
 }

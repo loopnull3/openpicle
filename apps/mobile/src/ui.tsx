@@ -1,9 +1,12 @@
 import { ArrowUpRight, Check, ChevronRight, type LucideIcon, X } from "lucide-react-native";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import {
   ActivityIndicator,
+  Animated,
+  Easing,
   Image,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -307,6 +310,99 @@ export function Sheet({
           </ScrollView>
         </View>
       </View>
+    </Modal>
+  );
+}
+// 왼쪽에서 밀려 나오는 메뉴. 바깥 어두운 곳을 누르거나 뒤로 가기를 누르면 닫혀요.
+export function SideSheet({
+  title,
+  subtitle,
+  children,
+  onClose,
+}: {
+  title: string;
+  subtitle?: string;
+  children: ReactNode;
+  onClose: () => void;
+}) {
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const panel = Math.min(360, Math.round(width * 0.86));
+  const shift = useRef(new Animated.Value(-panel)).current;
+  const shade = useRef(new Animated.Value(0)).current;
+  const closing = useRef(false);
+  const native = Platform.OS !== "web";
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(shift, {
+        toValue: 0,
+        duration: 230,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: native,
+      }),
+      Animated.timing(shade, { toValue: 1, duration: 230, useNativeDriver: native }),
+    ]).start();
+  }, [shift, shade, native]);
+  const close = () => {
+    if (closing.current) return;
+    closing.current = true;
+    Animated.parallel([
+      Animated.timing(shift, {
+        toValue: -panel,
+        duration: 180,
+        easing: Easing.in(Easing.cubic),
+        useNativeDriver: native,
+      }),
+      Animated.timing(shade, { toValue: 0, duration: 180, useNativeDriver: native }),
+    ]).start(() => onClose());
+  };
+  return (
+    <Modal transparent animationType="none" visible onRequestClose={close} statusBarTranslucent>
+      <Animated.View
+        style={[
+          StyleSheet.absoluteFill,
+          { backgroundColor: "rgba(35,48,44,0.25)", opacity: shade },
+        ]}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="메뉴 닫기"
+          onPress={close}
+          style={StyleSheet.absoluteFill}
+        />
+      </Animated.View>
+      <Animated.View
+        accessibilityViewIsModal
+        style={{
+          position: "absolute",
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: panel,
+          backgroundColor: colors.canvas,
+          borderTopRightRadius: 26,
+          borderBottomRightRadius: 26,
+          borderRightWidth: 1,
+          borderColor: colors.line,
+          overflow: "hidden",
+          paddingTop: insets.top,
+          paddingBottom: Math.max(insets.bottom, 12),
+          transform: [{ translateX: shift }],
+        }}
+      >
+        <View
+          style={[s.between, { padding: 20, borderBottomWidth: 1, borderBottomColor: colors.line }]}
+        >
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={s.title}>{title}</Text>
+            {!!subtitle && <Text style={s.muted}>{subtitle}</Text>}
+          </View>
+          <IconButton icon={X} label="닫기" onPress={close} />
+        </View>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20 }}>
+          {children}
+        </ScrollView>
+      </Animated.View>
     </Modal>
   );
 }
