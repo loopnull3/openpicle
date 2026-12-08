@@ -40,6 +40,7 @@ import { DesktopToolCard } from "./desktop-tool-card";
 import { confirmedJevSelection, displayJevUserMessage, latestJevPanelId } from "./jev-actions";
 import { JevInteractionContext, JevToolCard } from "./jev-tool-card";
 import { greeting } from "./korean";
+import { FeedbackRow } from "./learning";
 import { MailToolCard } from "./mail-tool-card";
 import { FadeIn, TypingDots } from "./motion";
 import { SearchToolCard } from "./search-tool-card";
@@ -494,6 +495,15 @@ export function ChatScreen({
     .filter((call) => call.function.name === "use_desktop")
     .at(-1)?.id;
   const replying = busy || agent.isRunning;
+  // 마지막 답 아래에만 👍·👎를 달아요.
+  const lastReply = [...visible]
+    .reverse()
+    .find((m) => m.role === "assistant" && typeof m.content === "string" && m.content.trim());
+  const lastReplyIndex = lastReply ? messages.indexOf(lastReply) : -1;
+  const askedFor = messages
+    .slice(0, Math.max(lastReplyIndex, 0))
+    .reverse()
+    .find((m) => m.role === "user" && typeof m.content === "string");
   const agentName = agentWorkspace?.identity.name || "오이";
   const agentAvatar = agentWorkspace?.identity.avatar;
   return (
@@ -619,6 +629,14 @@ export function ChatScreen({
                       <AssistantResponse content={text} />
                     )}
                   </View>
+                )}
+                {message === lastReply && !replying && w.mode === "live" && (
+                  <FeedbackRow
+                    threadId={threadId}
+                    messageId={message.id}
+                    user={typeof askedFor?.content === "string" ? askedFor.content : ""}
+                    assistant={text}
+                  />
                 )}
                 <JevInteractionContext.Provider
                   value={{

@@ -10,7 +10,11 @@ export function BackgroundUpdates() {
   const { open } = useWorkspace();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const updates = data?.notifications.filter((item) => !item.read && item.taskId) || [];
+  // 작업 결과와 Claude Code 작업 알림은 대화에도 보여 줘요.
+  const updates =
+    data?.notifications.filter(
+      (item) => !item.read && (item.taskId || item.kind === "claude-code"),
+    ) || [];
   const update = updates[0];
   if (!update || data?.identity.showChatUpdates === false) return null;
   async function dismiss() {
@@ -46,13 +50,15 @@ export function BackgroundUpdates() {
       <Text style={s.heading}>{update.title}</Text>
       <Text style={s.text}>{resultSummary(update.body)}</Text>
       <View style={[s.row, { gap: 8, flexWrap: "wrap" }]}>
-        <Button
-          small
-          icon={ArrowRight}
-          onPress={() => update.taskId && open({ type: "task", taskId: update.taskId })}
-        >
-          작업 보기
-        </Button>
+        {!!update.taskId && (
+          <Button
+            small
+            icon={ArrowRight}
+            onPress={() => update.taskId && open({ type: "task", taskId: update.taskId })}
+          >
+            작업 보기
+          </Button>
+        )}
         {updates.length > 1 && (
           <Button small onPress={() => open({ type: "notifications" })}>
             알림 {updates.length - 1}개 더 보기

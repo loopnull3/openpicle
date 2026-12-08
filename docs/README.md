@@ -9,6 +9,8 @@
 - [로컬 모델 (llama.cpp · Gemma 4)](LOCAL-MODEL.md)
 - [에이전트의 컴퓨터: 우분투 데스크톱, 터미널, 파일](COMPUTER.md)
 - [MCP 연결](MCP.md)
+- [계속 학습: 기억, 피드백, 미세조정용 데이터](LEARNING.md)
+- [Claude 연결(선택): Claude API, Claude Code](CLAUDE.md)
 - [한국 서비스 연결: 정부24, 공공데이터, 네이버, 카카오, 전자공시 …](KOREA.md)
 - [기능 목록](FEATURES.md)
 - [앱 문구 원칙](WRITING.md)

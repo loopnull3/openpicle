@@ -159,6 +159,51 @@ export function agentRoutes(service: AgentService): Hono<{ Variables: { owner: s
     if (!notification) throw new AppError("알림을 찾을 수 없어요", 404);
     return c.json(notification);
   });
+  // 계속 학습: 통계, 자동 학습 켜고 끄기, 👍·👎, 학습 데이터 내보내기
+  app.get("/learning", async (c) => c.json(await service.learning.stats(c.get("owner"))));
+  app.post("/learning/settings", async (c) => {
+    const { auto } = z.object({ auto: z.boolean() }).parse(await c.req.json());
+    return c.json(await service.learning.setAuto(c.get("owner"), auto));
+  });
+  app.post("/learning/feedback", async (c) => {
+    const body = z
+      .object({
+        threadId: z.string().max(200).optional(),
+        messageId: z.string().max(200).optional(),
+        user: z.string().max(40000),
+        assistant: z.string().min(1).max(40000),
+        rating: z.enum(["good", "bad"]),
+        correction: z.string().max(4000).optional(),
+      })
+      .parse(await c.req.json());
+    return c.json(await service.learning.feedback(c.get("owner"), body));
+  });
+  app.get("/learning/export", async (c) => {
+    const all = c.req.query("all") === "1";
+    const body = await service.learning.exportJsonl(c.get("owner"), all);
+    const name = `oi-learning-${new Date().toISOString().slice(0, 10)}${all ? "-all" : ""}.jsonl`;
+    return c.body(body ? `${body}\n` : "", 200, {
+      "Content-Type": "application/jsonl; charset=utf-8",
+      "Content-Disposition": `attachment; filename="${name}"`,
+      "Cache-Control": "no-store",
+    });
+  });
+  // Claude 연결(선택)
+  app.get("/claude", async (c) => c.json(await service.claude.status(c.get("owner"))));
+  app.post("/claude", async (c) => {
+    const body = z
+      .object({
+        apiKey: z.string().max(400).optional(),
+        codeToken: z.string().max(400).optional(),
+        model: z.enum(["opus", "sonnet"]).optional(),
+        mode: z.enum(["auto", "ask"]).optional(),
+      })
+      .parse(await c.req.json());
+    return c.json(await service.claude.save(c.get("owner"), body));
+  });
+  app.get("/claude/jobs/:id", async (c) =>
+    c.json((await service.claude.jobs(c.get("owner"), c.req.param("id")))[0]),
+  );
   app.post("/sample-page", async (c) => {
     if (service.config.mode !== "sample") throw new AppError("찾을 수 없어요", 404);
     const body = z.object({ text: z.string().max(100000) }).parse(await c.req.json());

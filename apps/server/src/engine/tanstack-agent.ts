@@ -67,6 +67,22 @@ function adapter(spec: string) {
   }
 }
 
+/** One reply without tools, e.g. for background learning. Returns the whole text. */
+export function generateText(
+  model: string,
+  system: string,
+  user: string,
+  abortController?: AbortController,
+): Promise<string> {
+  return chat({
+    adapter: adapter(model),
+    messages: [{ role: "user", content: user }],
+    systemPrompts: [system],
+    stream: false,
+    abortController,
+  });
+}
+
 /** With OPENAI_BASE_URL set, a gateway model ID most likely needs the openai/ prefix. */
 export function unknownProvider(
   provider: string,

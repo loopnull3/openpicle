@@ -96,6 +96,8 @@ export interface AgentMemory {
   id: string;
   text: string;
   source: string;
+  /** fact: 사용자에 관한 사실(기본). lesson: 피드백에서 배운, 답하는 방식에 대한 바람. */
+  kind?: "fact" | "lesson";
   createdAt: string;
 }
 export interface AgentArtifact {
@@ -110,6 +112,8 @@ export interface AgentArtifact {
 export interface AgentNotification {
   id: string;
   taskId?: string;
+  /** claude-code: 오이의 컴퓨터에서 돌던 Claude Code 작업이 끝났다는 알림. */
+  kind?: "claude-code";
   title: string;
   body: string;
   createdAt: string;

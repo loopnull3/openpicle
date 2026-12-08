@@ -20,6 +20,8 @@ OpenFuse를 바탕으로 한 오이(Oi) 첫 버전.
 - 대화 첫 화면: "무엇을 도와드릴까요?" 대신 비서가 시간대에 맞춰 이름을 부르며 먼저 인사하고, 자주 하는 부탁은 빠른 답장으로. 비서 말풍선 위에 비서 이름과 얼굴을 붙이고, 답 안의 제목은 본문 크기로.
 - 앱에 움직임 추가(`apps/mobile/src/motion.tsx`): 버튼을 누르면 통통 튀고, 아래 탭의 선택 표시가 미끄러지며, 화면·메시지·안내가 아래에서 올라오며 나타남. 시트는 아래에서 밀려 올라오고 닫힐 때도 내려가며, 답변 작성 중 점 세 개가 차례로 튐. 작업 중에는 카피바라가 둥실 떠 있음. 휴대폰의 '동작 줄이기' 설정을 따름. ☰ 메뉴는 왼쪽에서 나오는 서랍으로.
 - 서버에 AI 모델이 설정되지 않았을 때 영어 "Runtime info request failed with status 503" 대신 "AI 모델이 연결되지 않았어요"와 고칠 곳을 보여 줌. 서버 시작 로그와 `oi-init.sh`도 같은 경고.
+- 계속 학습(`engine/learning.ts`, `docs/LEARNING.md`): 대화가 끝날 때마다 로컬 모델이 나에 대한 사실과 바라는 점을 뽑아 기억하고(중복 제외), 다음 대화 지시문에 넣음. 이전에는 대화에 기억이 들어가지 않았음. 답 아래 좋아요·아쉬워요, 아쉬워요에 적은 고칠 점은 규칙 한 문장으로 바꿔 기억. 대화·평가·Claude 답을 학습 데이터로 쌓아 JSONL로 내보내기(`/api/agent/learning/export`). 설정의 학습 카드에서 끄고 켜고 통계를 봄.
+- Claude 연결(선택, `src/claude.ts`, `docs/CLAUDE.md`): `ask_claude`는 Claude API(`claude-opus-5-5` 기본, `claude-sonnet-5-5` 선택, 스트리밍·effort high·`fallbacks: "default"`)로 어려운 일을 묻고, `claude_code`는 우분투 컴퓨터 안에서 Claude Code를 `setsid`로 띄워 백그라운드로 돌리고 1분마다 확인해 끝나면 알림. API 키 또는 구독 토큰(`claude setup-token`), 앱에서 넣으면 암호화 저장, `.env`의 `ANTHROPIC_API_KEY`·`CLAUDE_CODE_OAUTH_TOKEN`도 읽음. 우분투 이미지에 Claude Code 설치(`INSTALL_CLAUDE_CODE`).
 - 라즈베리파이(ARM64) 서버 + PC 모델 구성 안내(`docs/RASPBERRY-PI.md`)와 ARM64 러너에서 모든 서버 이미지를 빌드·실행해 보는 CI(`ARM64 images`).
 
 ## 0.1.0-alpha — 2026-09-15

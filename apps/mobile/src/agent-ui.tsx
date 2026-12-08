@@ -35,6 +35,7 @@ import type {
 } from "../../../packages/domain/src/agent";
 import { useAgentWorkspace } from "./agent-workspace";
 import { ConnectionCard } from "./connection";
+import { ClaudeCard, LearningCard } from "./learning";
 import { McpSection } from "./mcp";
 import { ActivityScreen, ConnectionsScreen } from "./screens";
 import {
@@ -1807,7 +1808,7 @@ export function AppsScreen() {
           ))}
       </Card>
       <Button onPress={() => setSettings(!settings)}>
-        {settings ? "설정 닫기" : "비서와 기억"}
+        {settings ? "설정 닫기" : "비서·학습·Claude 설정"}
       </Button>
       {settings && (
         <>
@@ -1874,6 +1875,7 @@ export function AppsScreen() {
               저장
             </Button>
           </Card>
+          <LearningCard />
           <Card style={{ gap: 12 }}>
             <SectionHeading title="기억" />
             {data?.memories.map((item) => (
@@ -1895,6 +1897,7 @@ export function AppsScreen() {
               기억하기
             </Button>
           </Card>
+          <ClaudeCard />
         </>
       )}
       <ErrorNotice error={error} />

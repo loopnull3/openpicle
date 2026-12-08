@@ -61,6 +61,15 @@ USER user
 RUN cd /home/user && dbus-run-session -- sh -c 'for f in Desktop/*.desktop; do \
       gio set -t string "$f" metadata::xfce-exe-checksum "$(sha256sum "$f" | cut -d" " -f1)"; done' 2>/dev/null \
     && test -s /home/user/.local/share/gvfs-metadata/home
+
+# Claude Code(선택): 앱에서 Claude를 연결하면 큰 코딩 작업을 이 컴퓨터 안에서 Claude Code가 맡아요.
+# 공식 설치 스크립트로 ~/.local/bin/claude에 깔아 둡니다. 빌드할 때 claude.ai에 닿지 않으면 건너뛰고,
+# 처음 쓸 때 컴퓨터 안에서 설치해요. 아예 빼려면 --build-arg INSTALL_CLAUDE_CODE=false.
+ARG INSTALL_CLAUDE_CODE=true
+RUN [ "$INSTALL_CLAUDE_CODE" != "true" ] \
+    || (cd /tmp && curl -fsSL https://claude.ai/install.sh | bash) \
+    || echo "Claude Code 설치를 건너뜀: 처음 쓸 때 설치해요"
+ENV PATH=/home/user/.local/bin:$PATH
 USER root
 
 # 파일 API 스크립트(/opt/oi/files.py)는 서버가 컴퓨터를 시작할 때마다 써 넣습니다.

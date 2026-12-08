@@ -25,6 +25,7 @@ import type {
 } from "../../../../packages/domain/src/index.ts";
 import type { ActionService } from "../actions.ts";
 import type { BrowserService } from "../browser.ts";
+import { ClaudeService } from "../claude.ts";
 import { ComputerService } from "../computer.ts";
 import type { Config } from "../config.ts";
 import type { Store } from "../db.ts";
@@ -35,6 +36,7 @@ import { McpHub } from "../mcp/hub.ts";
 import { SearchService } from "../search.ts";
 import type { WorkspaceService } from "../workspace.ts";
 import { analyzeSpending } from "./finance.ts";
+import { LearningService } from "./learning.ts";
 import { executeModelTask, taskAnswers } from "./model.ts";
 import {
   countPageDiff,
@@ -43,6 +45,7 @@ import {
   pageLines,
   withoutRelativeTimes,
 } from "./page-diff.ts";
+import { generateText } from "./tanstack-agent.ts";
 import { LostLeaseError, type TaskContext, TaskWorker } from "./worker.ts";
 
 const hash = (text: string) => createHash("sha256").update(text).digest("hex");
@@ -75,6 +78,8 @@ const conditionLabels: Record<string, string> = {
 export class AgentService {
   readonly worker: TaskWorker;
   readonly search: SearchService;
+  readonly learning: LearningService;
+  readonly claude: ClaudeService;
   private maintenance?: ReturnType<typeof setInterval>;
   private refreshing = false;
   constructor(
@@ -88,6 +93,24 @@ export class AgentService {
     readonly mcp: McpHub = new McpHub(db, config),
   ) {
     this.search = new SearchService(db);
+    const model = config.agentBackend === "model" ? config.model : undefined;
+    this.learning = new LearningService(
+      db,
+      model
+        ? (system, user) => {
+            // 뒤에서 도는 학습이 멈춰 버리지 않게 2분이면 그만둬요.
+            const abort = new AbortController();
+            const timer = setTimeout(() => abort.abort(), 120000);
+            return generateText(model, system, user, abort).finally(() => clearTimeout(timer));
+          }
+        : undefined,
+    );
+    this.claude = new ClaudeService(db, config, mcp.secrets, computer, {
+      notify: (owner, title, body, key) =>
+        this.notify(owner, title, body, undefined, key, "claude-code"),
+      teacher: (owner, question, answer, model) =>
+        this.learning.teacher(owner, question, answer, model),
+    });
     this.worker = new TaskWorker(db, (owner, task, context) => this.execute(owner, task, context), {
       settled: (owner, task) => this.publishOutcome(owner, task),
     });
@@ -115,6 +138,7 @@ export class AgentService {
         await this.publishOutcome(owner, value);
       for (const { owner, value } of await this.db.scan<Monitor>("monitors"))
         await this.activateMonitor(owner, value);
+      await this.claude.poll().catch((error) => backgroundFailure("claude jobs", error));
       for (const { owner, value } of await this.db.scan<Idea>("ideas"))
         if (
           value.status === "accepted" &&
@@ -741,10 +765,18 @@ export class AgentService {
     );
     return this.db.get<Idea>(owner, "ideas", id);
   }
-  async notify(owner: string, title: string, body: string, taskId?: string, key?: string) {
+  async notify(
+    owner: string,
+    title: string,
+    body: string,
+    taskId?: string,
+    key?: string,
+    kind?: AgentNotification["kind"],
+  ) {
     const value: AgentNotification = {
       id: key ? hash(key) : randomUUID(),
       taskId,
+      ...(kind ? { kind } : {}),
       title,
       body,
       createdAt: date(),

@@ -13,6 +13,7 @@ minimumReleaseAgeExclude:
   - '@tanstack/ai-openai@0.23.2'
   - '@tanstack/ai@0.59.0'
   - '@tanstack/openai-base@0.10.16'
+  - '@anthropic-ai/sdk@1.18.0'
 
 overrides:
   'image-size': '2.0.4'
