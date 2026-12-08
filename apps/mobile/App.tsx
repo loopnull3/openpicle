@@ -33,7 +33,15 @@ import {
   IdeasScreen,
 } from "./src/agent-ui";
 import { AgentWorkspaceProvider, useAgentWorkspace } from "./src/agent-workspace";
-import { apiUrl, createSession, FuseApi, setApiUrl } from "./src/api";
+import {
+  accountStatus,
+  apiUrl,
+  createSession,
+  FuseApi,
+  type Session,
+  setApiUrl,
+  signUp,
+} from "./src/api";
 import { ChatScreen, WorkspaceTools } from "./src/chat";
 import { ComputerEntry } from "./src/computer";
 import { ComputerDraftProvider } from "./src/computer-drafts";
@@ -52,7 +60,8 @@ import {
 import { BrowserScreen, CalendarScreen, FilesScreen, MailScreen } from "./src/screens";
 import { normalizeServerUrl } from "./src/server-url";
 import { ThreadsProvider, ThreadsSheet, useFuseThread } from "./src/threads";
-import { Button, Card, colors, ErrorNotice, Field, IconButton, Mascot, s } from "./src/ui";
+import { Button, colors, ErrorNotice, IconButton, Mascot, s } from "./src/ui";
+import { LoginScreen, OfflineScreen, ServerScreen, SignupScreen } from "./src/welcome";
 import { type Detail, useWorkspace, WorkspaceContext } from "./src/workspace";
 
 const nav: { id: Section; label: string; icon: LucideIcon }[] = [
@@ -73,35 +82,51 @@ const titles: Partial<Record<Section, { title: string }>> = {
   browser: { title: "브라우저" },
   files: { title: "파일" },
 };
+type Phase = "loading" | "server" | "signup" | "login" | "offline";
 export default function App() {
   const [token, setToken] = useState("");
-  const [accessKey, setAccessKey] = useState("");
+  const [phase, setPhase] = useState<Phase>("loading");
+  const [sample, setSample] = useState(false);
   const [server, setServer] = useState("");
-  const [busy, setBusy] = useState(true);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const connect = useCallback(async (key?: string, address?: string) => {
+  // 서버에 가입한 계정이 있는지 보고 가입이나 로그인 화면을 고르고, 저장된 비밀번호가 있으면 바로 들어가요.
+  const open = useCallback(async (saved?: string, onFail: Phase = "offline") => {
+    setPhase("loading");
+    setError("");
+    try {
+      const account = await accountStatus();
+      setSample(account.mode === "sample");
+      if (choosesServer)
+        await saveConnection({ server: apiUrl(), accessKey: saved }).catch(() => undefined);
+      if (!account.exists) return setPhase("signup");
+      if (saved) {
+        try {
+          setToken((await createSession(saved)).token);
+          return;
+        } catch (e) {
+          if (e instanceof TypeError) throw e;
+        }
+      }
+      setPhase("login");
+    } catch (e) {
+      setError(friendly(e));
+      setPhase(onFail);
+    }
+  }, []);
+  // 받은 비밀번호는 휴대폰에만 저장해 두고, 다음에 앱을 열면 바로 들어가요.
+  const enter = useCallback(async (request: Promise<Session>, password?: string) => {
     setBusy(true);
     setError("");
     try {
-      if (choosesServer && address !== undefined) {
-        const url = normalizeServerUrl(address);
-        if (!url) throw new Error("서버 주소를 다시 확인해 주세요. 예: http://192.168.0.10:8080");
-        setApiUrl(url);
-        setServer(url);
-      }
-      const session = await createSession(key).catch((e: unknown) => {
-        // fetch rejects with a TypeError when the server cannot be reached at all.
-        if (e instanceof TypeError)
-          throw new Error(
-            `${apiUrl()}에 연결할 수 없어요. 서버가 켜져 있는지, 같은 와이파이에 있는지 확인해 주세요.`,
-          );
-        throw e;
-      });
+      const session = await request;
       if (choosesServer)
-        await saveConnection({ server: apiUrl(), accessKey: key }).catch(() => undefined);
+        await saveConnection({ server: apiUrl(), accessKey: password }).catch(() => undefined);
       setToken(session.token);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      const message = friendly(e);
+      setError(message);
+      if (message.startsWith("이미 가입된 서버")) setPhase("login");
     } finally {
       setBusy(false);
     }
@@ -110,27 +135,42 @@ export default function App() {
     let alive = true;
     void loadConnection().then((saved) => {
       if (!alive) return;
-      if (saved.accessKey) setAccessKey(saved.accessKey);
       // A phone build without a built-in server address asks for one on first launch.
       const address =
         saved.server ?? (choosesServer && !process.env.EXPO_PUBLIC_API_URL ? "" : apiUrl());
       setServer(address);
-      if (!address) {
-        setBusy(false);
-        return;
-      }
-      void connect(saved.accessKey, choosesServer ? address : undefined);
+      if (!address) return setPhase("server");
+      if (choosesServer) setApiUrl(address);
+      void open(saved.accessKey);
     });
     return () => {
       alive = false;
     };
-  }, [connect]);
+  }, [open]);
+  const chooseServer = useCallback(
+    (address: string) => {
+      const url = normalizeServerUrl(address);
+      if (!url) {
+        setError("서버 주소를 다시 확인해 주세요. 예: http://192.168.0.10:8080");
+        return;
+      }
+      setApiUrl(url);
+      setServer(url);
+      void open(undefined, "server");
+    },
+    [open],
+  );
+  const changeServer = choosesServer
+    ? () => {
+        setError("");
+        setPhase("server");
+      }
+    : undefined;
   const signOut = useCallback(() => {
     setToken("");
-    setAccessKey("");
-    setError("");
     void saveConnection({ server: apiUrl() }).catch(() => undefined);
-  }, []);
+    void open();
+  }, [open]);
   const connection = useMemo(() => ({ signOut }), [signOut]);
   return (
     <SafeAreaProvider>
@@ -144,6 +184,26 @@ export default function App() {
             <WorkspaceApp token={token} />
           </CopilotKitProvider>
         </ConnectionContext.Provider>
+      ) : phase === "server" ? (
+        <ServerScreen initial={server} busy={busy} error={error} onSubmit={chooseServer} />
+      ) : phase === "signup" ? (
+        <SignupScreen
+          busy={busy}
+          error={error}
+          sample={sample}
+          onDone={(input) => void enter(signUp(input), input.password)}
+          onSkip={() => void enter(createSession())}
+          onChangeServer={changeServer}
+        />
+      ) : phase === "login" ? (
+        <LoginScreen
+          busy={busy}
+          error={error}
+          onSubmit={(password) => void enter(createSession(password), password)}
+          onChangeServer={changeServer}
+        />
+      ) : phase === "offline" ? (
+        <OfflineScreen error={error} onRetry={() => void open()} onChangeServer={changeServer} />
       ) : (
         <SafeAreaView
           style={{
@@ -151,69 +211,23 @@ export default function App() {
             backgroundColor: colors.canvas,
             justifyContent: "center",
             alignItems: "center",
-            padding: 24,
+            gap: 22,
           }}
         >
-          <View style={{ width: "100%", maxWidth: 420, gap: 22, alignItems: "center" }}>
-            <FadeIn from={14} scale={0.8} duration={420}>
-              <Float active={busy}>
-                <Mascot size={72} />
-              </Float>
-            </FadeIn>
-            <FadeIn delay={90}>
-              <Text
-                style={{ fontSize: 32, color: colors.text, letterSpacing: -1, fontWeight: "500" }}
-              >
-                오이
-              </Text>
-            </FadeIn>
-            {busy ? (
-              <ActivityIndicator color={colors.blueDark} />
-            ) : (
-              <FadeIn delay={170} from={18} style={{ width: "100%" }}>
-                <Card style={{ width: "100%" }}>
-                  <ErrorNotice error={error} />
-                  {choosesServer && (
-                    <Field
-                      label="오이 서버 주소"
-                      value={server}
-                      onChangeText={setServer}
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      keyboardType="url"
-                      placeholder="예: http://192.168.0.10:8080"
-                    />
-                  )}
-                  <Field
-                    label="접속 비밀번호"
-                    value={accessKey}
-                    onChangeText={setAccessKey}
-                    secureTextEntry
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    placeholder="설치할 때 나온 비밀번호"
-                  />
-                  <Button
-                    primary
-                    onPress={() =>
-                      void connect(accessKey || undefined, choosesServer ? server : undefined)
-                    }
-                  >
-                    시작하기
-                  </Button>
-                  <Text style={[s.small, { marginTop: 15 }]}>
-                    {choosesServer
-                      ? "주소와 비밀번호는 이 휴대폰에만 저장돼요."
-                      : "체험용 서버는 비워 둬도 돼요."}
-                  </Text>
-                </Card>
-              </FadeIn>
-            )}
-          </View>
+          <Float active>
+            <Mascot size={72} />
+          </Float>
+          <ActivityIndicator color={colors.blueDark} />
         </SafeAreaView>
       )}
     </SafeAreaProvider>
   );
+}
+/** fetch rejects with a TypeError when the server cannot be reached at all. */
+function friendly(error: unknown) {
+  if (error instanceof TypeError)
+    return `${apiUrl()}에 연결할 수 없어요. 서버가 켜져 있는지, 같은 와이파이에 있는지 확인해 주세요.`;
+  return error instanceof Error ? error.message : String(error);
 }
 function WorkspaceApp({ token }: { token: string }) {
   const api = useMemo(() => new FuseApi(token), [token]);

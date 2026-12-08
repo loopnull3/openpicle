@@ -71,7 +71,7 @@ git checkout ccr-1020f238-v29810                # main에 합치기 전까지
 sh infra/oi-init.sh http://192.168.0.30:8080    # ← 파이 IP
 ```
 
-마지막에 나오는 **접속 비밀번호**를 적어 두세요. 그다음 `nano .env` 로 아래를 넣어요.
+마지막에 나오는 **복구용 키**를 적어 두세요(비밀번호를 잊었을 때 써요). 그다음 `nano .env` 로 아래를 넣어요.
 
 ```dotenv
 MODEL=openai/gemma-4
@@ -100,7 +100,7 @@ docker compose --env-file .env -f infra/compose.yaml up --build -d
 
 - 파이에서는 처음 빌드가 **30분~1시간** 걸려요(웹 앱과 우분투 데스크톱 이미지를 만드느라). 다음부터는 금방 켜져요.
 - 진행 상황: `docker compose --env-file .env -f infra/compose.yaml logs -f api`
-- 다 되면 같은 와이파이의 PC나 휴대폰 브라우저에서 `http://192.168.0.30:8080` → 비밀번호 → 대화 화면.
+- 다 되면 같은 와이파이의 PC나 휴대폰 브라우저에서 `http://192.168.0.30:8080` → 가입(비밀번호 → 내 이름 → 비서 이름) → 대화 화면.
 - 파이를 재부팅해도 오이는 자동으로 다시 켜져요.
 
 ## 5. 휴대폰 앱

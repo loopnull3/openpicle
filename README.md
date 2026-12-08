@@ -50,7 +50,7 @@ sh infra/oi-init.sh http://localhost:8080     # .env 생성 + 비밀 값 자동 
 docker compose --env-file .env -f infra/compose.yaml up --build -d
 ```
 
-`http://localhost:8080`을 열고 접속 비밀번호(`.env`의 `OI_ACCESS_KEY`)로 들어가세요. **앱 → 오이의 컴퓨터 → 컴퓨터 켜기**를 누르면 우분투 데스크톱이 켜집니다.
+`http://localhost:8080`을 열고 가입하세요(비밀번호 → 내 이름 → 비서 이름). 처음 가입한 사람만 쓸 수 있어요. 비밀번호를 잊으면 `.env`의 `OI_ACCESS_KEY`로 로그인할 수 있어요. **앱 → 오이의 컴퓨터 → 컴퓨터 켜기**를 누르면 우분투 데스크톱이 켜집니다.
 
 ## 개발용으로 실행
 
@@ -70,7 +70,7 @@ docker build -t oi-ubuntu:local apps/ubuntu
 COMPUTER_ENABLED=true pnpm dev
 ```
 
-**안드로이드 앱**: 휴대폰에서 **Releases → android-latest → `oi.apk`** 를 받아 설치하고, 첫 실행 때 서버 주소와 접속 비밀번호를 넣으면 돼요(GitHub Actions **Android APK** 워크플로가 자동으로 빌드). [설치 안내](docs/SELF-HOSTING.md#안드로이드-앱)
+**안드로이드 앱**: 휴대폰에서 **Releases → android-latest → `oi.apk`** 를 받아 설치하고, 첫 실행 때 서버 주소를 넣고 가입하면 돼요(GitHub Actions **Android APK** 워크플로가 자동으로 빌드). [설치 안내](docs/SELF-HOSTING.md#안드로이드-앱)
 
 개발 빌드: iOS·Android는 `pnpm --dir apps/mobile ios` / `android` (Xcode·Android 도구 필요, PDF 뷰어는 Expo 개발 빌드 필요). [모바일 안내](apps/mobile/README.md)
 

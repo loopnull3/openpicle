@@ -48,17 +48,33 @@ export class FuseApi {
   }
 }
 
-export async function createSession(
-  accessKey?: string,
-): Promise<{ token: string; mode: "sample" | "live" }> {
+export type Session = { token: string; mode: "sample" | "live" };
+/** Signs in with the account password, or with the server's access key (OI_ACCESS_KEY). */
+export async function createSession(password?: string): Promise<Session> {
   const response = await fetch(`${apiUrl()}/api/session`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ accessKey }),
+    // accessKey too, for servers from before sign-up existed.
+    body: JSON.stringify({ password, accessKey: password }),
   });
-  const payload = await readApiPayload<{ token: string; mode: "sample" | "live" }>(
-    response,
-    "Could not open your workspace.",
-  );
-  return payload;
+  return readApiPayload<Session>(response, "로그인하지 못했어요.");
+}
+/** Whether this server already has its account; older servers without sign-up say 404. */
+export async function accountStatus(): Promise<{ exists: boolean; mode?: "sample" | "live" }> {
+  const response = await fetch(`${apiUrl()}/api/account`);
+  if (response.status === 404) return { exists: true };
+  return readApiPayload(response, "서버 상태를 확인하지 못했어요.");
+}
+export async function signUp(body: {
+  password: string;
+  name: string;
+  assistantName: string;
+  avatar: "sky" | "sand" | "lilac";
+}): Promise<Session> {
+  const response = await fetch(`${apiUrl()}/api/signup`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return readApiPayload<Session>(response, "가입하지 못했어요.");
 }

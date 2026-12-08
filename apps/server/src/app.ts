@@ -115,18 +115,62 @@ export async function createApp(
   desktopRoutes(app, computer);
   let loginWindow = 0,
     loginAttempts = 0;
-  app.post("/api/session", async (c) => {
+  const limitLogins = () => {
     if (Date.now() - loginWindow > 60000) {
       loginWindow = Date.now();
       loginAttempts = 0;
     }
     if (++loginAttempts > 30)
       throw new AppError("로그인 시도가 너무 많아요. 1분 뒤에 다시 시도해 주세요.", 429);
-    const body = z.object({ accessKey: z.string().optional() }).parse(await c.req.json());
-    const session = await auth.session(body.accessKey);
+  };
+  const openWorkspace = async () => {
     await workspace.ensureSample("local-user", actions);
     await agent.ensure("local-user");
     if (config.mode === "sample") await agent.refreshIdeas("local-user");
+  };
+  // 앱 첫 화면이 가입 화면을 보여 줄지, 로그인 화면을 보여 줄지 정해요.
+  app.get("/api/account", async (c) =>
+    c.json({ exists: await auth.hasAccount(), mode: config.mode }),
+  );
+  app.post("/api/signup", async (c) => {
+    limitLogins();
+    const body = z
+      .object({
+        password: z
+          .string()
+          .min(6, "비밀번호는 6자 이상으로 정해 주세요")
+          .max(200, "비밀번호가 너무 길어요"),
+        name: z.string().trim().min(1, "이름을 알려 주세요").max(40, "이름이 너무 길어요"),
+        assistantName: z
+          .string()
+          .trim()
+          .min(1, "비서 이름을 정해 주세요")
+          .max(40, "비서 이름이 너무 길어요"),
+        avatar: z.enum(["sky", "sand", "lilac"]).optional(),
+      })
+      .parse(await c.req.json());
+    const session = await auth.signup(body.password);
+    await openWorkspace();
+    await db.put("local-user", "profile", { id: "me", name: body.name });
+    await db.compareAndSwap(
+      "local-user",
+      "agent-settings",
+      "identity",
+      {},
+      {
+        name: body.assistantName,
+        ...(body.avatar ? { avatar: body.avatar } : {}),
+      },
+    );
+    return c.json(session);
+  });
+  app.post("/api/session", async (c) => {
+    limitLogins();
+    const body = z
+      .object({ password: z.string().optional(), accessKey: z.string().optional() })
+      .parse(await c.req.json());
+    const session = await auth.session(body.password, body.accessKey);
+    await openWorkspace();
     return c.json(session);
   });
   // Fixed text only: nothing from the request is written into these pages.
@@ -186,6 +230,15 @@ export async function createApp(
   app.delete("/api/session", async (c) => {
     await auth.revoke(c.req.header("authorization"));
     return c.json({ ok: true });
+  });
+  app.put("/api/profile", async (c) => {
+    const { name } = z
+      .object({
+        name: z.string().trim().min(1, "이름을 알려 주세요").max(40, "이름이 너무 길어요"),
+      })
+      .parse(await c.req.json());
+    await db.put(c.get("owner"), "profile", { id: "me", name });
+    return c.json({ name });
   });
   app.get("/api/workspace", async (c) => {
     const [snapshot, reachable] = await Promise.all([

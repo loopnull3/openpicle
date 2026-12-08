@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { link, mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Config } from "./config.ts";
@@ -6,20 +6,58 @@ import type { Store } from "./db.ts";
 import { AppError } from "./errors.ts";
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
+const stretch = (password: string, salt: Buffer) =>
+  new Promise<Buffer>((resolve, reject) =>
+    scrypt(password.normalize("NFC"), salt, 32, (error, key) =>
+      error ? reject(error) : resolve(key),
+    ),
+  );
+/** The server's one account: whoever signs up first owns this Oi server. */
+type Account = { id: "owner"; salt: string; hash: string; createdAt: string };
 export class Auth {
   constructor(
     private readonly db: Store,
     private readonly config: Config,
     private readonly signingKey: string,
   ) {}
-  async session(accessKey?: string) {
-    if (
-      this.config.mode === "live" &&
-      (!accessKey ||
-        !this.config.accessKey ||
-        !timingSafeEqual(digest(accessKey), digest(this.config.accessKey)))
-    )
+  async hasAccount() {
+    return Boolean(await this.db.get<Account>("system", "account", "owner"));
+  }
+  /** Creates the account; only the first sign-up on a server succeeds. */
+  async signup(password: string) {
+    const salt = randomBytes(16);
+    const hash = await stretch(password, salt);
+    const created = await this.db.insertIfAbsent<Account>("system", "account", {
+      id: "owner",
+      salt: salt.toString("base64"),
+      hash: hash.toString("base64"),
+      createdAt: new Date().toISOString(),
+    });
+    if (!created) throw new AppError("이미 가입된 서버예요. 로그인해 주세요.", 409);
+    return this.issue();
+  }
+  /**
+   * With an account, its password or the server's access key (OI_ACCESS_KEY, the way back in
+   * when the password is forgotten) opens a session. Without one, live mode needs the access key.
+   */
+  async session(...secrets: (string | undefined)[]) {
+    const given = [...new Set(secrets.filter((s): s is string => !!s))];
+    const key = this.config.accessKey;
+    const isKey = (s: string) => !!key && timingSafeEqual(digest(s), digest(key));
+    const account = await this.db.get<Account>("system", "account", "owner");
+    if (account) {
+      let valid = given.some(isKey);
+      for (const secret of given) {
+        if (valid) break;
+        const hash = await stretch(secret, Buffer.from(account.salt, "base64"));
+        valid = timingSafeEqual(hash, Buffer.from(account.hash, "base64"));
+      }
+      if (!valid) throw new AppError("비밀번호가 맞지 않아요", 401);
+    } else if (this.config.mode === "live" && !given.some(isKey))
       throw new AppError("접근 키가 맞지 않아요", 401);
+    return this.issue();
+  }
+  private async issue() {
     const token = randomBytes(32).toString("base64url");
     await this.db.put("system", "sessions", {
       id: digest(token).toString("hex"),

@@ -133,7 +133,7 @@ export function ThreadsSheet({ onClose }: { onClose: () => void }) {
   return (
     <SideSheet
       title="오이"
-      subtitle={workspace.mode === "sample" ? "내 작업 공간" : workspace.profile.name}
+      subtitle={workspace.profile.name ? `${workspace.profile.name}님` : undefined}
       onClose={onClose}
     >
       <View style={{ gap: 14 }}>

@@ -1,7 +1,7 @@
 name: Android APK
 # 오이 안드로이드 앱(apps/mobile)을 설치용 APK로 빌드해 Actions 아티팩트로 올리고,
 # 휴대폰에서 바로 받을 수 있게 "android-latest" 릴리스에 oi.apk로도 올립니다.
-# 앱은 첫 실행 때 오이 서버 주소와 접속 비밀번호를 물어보고 휴대폰에 저장해요.
+# 앱은 첫 실행 때 오이 서버 주소를 묻고, 가입(처음) 또는 로그인한 뒤 휴대폰에 저장해요.
 on:
   push:
     branches: [main, ccr-1020f238-v29810]

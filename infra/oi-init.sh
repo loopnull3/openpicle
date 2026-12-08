@@ -90,7 +90,9 @@ cat <<MSG
   2. 한국 서비스 키(DATA_GO_KR_API_KEY 등)는 .env 또는 앱의 '앱 > 다른 서비스 연결 > 한국 서비스'에서 넣을 수 있어요.
   3. 실행: docker compose --env-file .env -f infra/compose.yaml up --build -d
   4. 접속: ${public_url}
-     접속 비밀번호: $(sed -n 's/^OI_ACCESS_KEY=//p' .env | head -n 1)
-     (앱 첫 화면에 넣어요. 나중에 다시 보려면 .env의 OI_ACCESS_KEY 줄을 보면 돼요.)
+     처음 연 앱에서 가입하세요(비밀번호 → 내 이름 → 비서 이름). 처음 가입한 사람만 쓸 수 있으니
+     서버를 켜면 바로 가입해 두세요.
+     복구용 키: $(sed -n 's/^OI_ACCESS_KEY=//p' .env | head -n 1)
+     (비밀번호를 잊었을 때 로그인 칸에 넣으면 들어가져요. .env의 OI_ACCESS_KEY 줄에 있어요.)
   CopilotKit 계정·키는 필요 없어요.
 MSG

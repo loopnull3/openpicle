@@ -321,10 +321,12 @@ export class WorkspaceService {
   async snapshot(owner: string, query?: string): Promise<Workspace> {
     const { mail, events, connected } = await this.sourceSections(owner, true, true, query);
     const tokens = this.config.mode === "live" ? await this.googleAuth.tokens(owner) : null;
+    // 가입할 때 알려 준 이름. 가입 전이면 체험용은 "지우", 실제 서버는 비워 둬요.
+    const me = await this.db.get<{ name?: string }>(owner, "profile", "me");
     return {
       mode: this.config.mode,
       profile: {
-        name: this.config.mode === "sample" ? "지우" : "나",
+        name: me?.name || (this.config.mode === "sample" ? "지우" : ""),
         email: tokens?.account ?? (this.config.mode === "sample" ? "jiwoo@example.com" : ""),
       },
       mail: mail.sort((a, b) => b.date.localeCompare(a.date)),

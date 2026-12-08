@@ -1717,10 +1717,12 @@ export function NotificationsSheet() {
   );
 }
 export function AppsScreen() {
-  const { navigate, open } = useWorkspace();
+  const { navigate, open, workspace, api, refresh } = useWorkspace();
   const { data, mutate } = useAgentWorkspace();
   const [query, setQuery] = useState("");
   const [settings, setSettings] = useState(false);
+  const [myName, setMyName] = useState(workspace.profile.name);
+  useEffect(() => setMyName(workspace.profile.name), [workspace.profile.name]);
   const [name, setName] = useState(data?.identity.name || "오이");
   const [tone, setTone] = useState(data?.identity.tone || "warm");
   const [avatar, setAvatar] = useState(data?.identity.avatar || "sky");
@@ -1805,12 +1807,31 @@ export function AppsScreen() {
           ))}
       </Card>
       <Button onPress={() => setSettings(!settings)}>
-        {settings ? "설정 닫기" : "오이 성격과 기억"}
+        {settings ? "설정 닫기" : "비서와 기억"}
       </Button>
       {settings && (
         <>
           <Card style={{ gap: 10 }}>
-            <SectionHeading title="오이 꾸미기" />
+            <SectionHeading title="내 정보" />
+            <Field label="내 이름" value={myName} onChangeText={setMyName} maxLength={40} />
+            <Button
+              busy={busy}
+              disabled={!myName.trim() || myName.trim() === workspace.profile.name}
+              onPress={() => {
+                setBusy(true);
+                setError("");
+                void api
+                  .request("/api/profile", { name: myName.trim() }, "PUT")
+                  .then(refresh)
+                  .catch((e) => setError(errorText(e)))
+                  .finally(() => setBusy(false));
+              }}
+            >
+              저장
+            </Button>
+          </Card>
+          <Card style={{ gap: 10 }}>
+            <SectionHeading title="비서" />
             <View style={[s.row, { gap: 16, justifyContent: "center", marginBottom: 12 }]}>
               {(["sky", "sand", "lilac"] as const).map((item) => (
                 <Pressable
@@ -1829,7 +1850,7 @@ export function AppsScreen() {
                 </Pressable>
               ))}
             </View>
-            <Field label="이름" value={name} onChangeText={setName} />
+            <Field label="비서 이름" value={name} onChangeText={setName} />
             <View style={[s.row, { gap: 8 }]}>
               {(["warm", "concise", "thoughtful"] as const).map((item) => (
                 <Button key={item} small primary={tone === item} onPress={() => setTone(item)}>

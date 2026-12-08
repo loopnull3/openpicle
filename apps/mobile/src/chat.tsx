@@ -39,12 +39,13 @@ import {
 import { DesktopToolCard } from "./desktop-tool-card";
 import { confirmedJevSelection, displayJevUserMessage, latestJevPanelId } from "./jev-actions";
 import { JevInteractionContext, JevToolCard } from "./jev-tool-card";
+import { greeting } from "./korean";
 import { MailToolCard } from "./mail-tool-card";
 import { FadeIn, TypingDots } from "./motion";
 import { SearchToolCard } from "./search-tool-card";
 import { FileThreadCard, TaskThreadCard } from "./thread-artifacts";
 import { type Selection, useFuseThread } from "./threads";
-import { Button, Card, CheckRow, colors, ErrorNotice, s } from "./ui";
+import { Button, Card, CheckRow, colors, ErrorNotice, Mascot, s } from "./ui";
 import { useWorkspace } from "./workspace";
 
 const displayParameters = z.record(z.string(), z.unknown());
@@ -218,7 +219,7 @@ export function ChatScreen({
   thread?: Selection;
   active?: boolean;
 }) {
-  const { api, workspace: w, refresh, navigate } = useWorkspace();
+  const { api, workspace: w, refresh } = useWorkspace();
   const { data: agentWorkspace, refresh: refreshAgent } = useAgentWorkspace();
   const { enabled: richThreads, mainId, claimPrompt } = useFuseThread();
   const selection = thread || { id: "local", existing: false };
@@ -493,6 +494,8 @@ export function ChatScreen({
     .filter((call) => call.function.name === "use_desktop")
     .at(-1)?.id;
   const replying = busy || agent.isRunning;
+  const agentName = agentWorkspace?.identity.name || "오이";
+  const agentAvatar = agentWorkspace?.identity.avatar;
   return (
     <View style={{ flex: 1 }}>
       <ScrollView
@@ -520,51 +523,55 @@ export function ChatScreen({
           </>
         )}
         {!visible.length ? (
-          <View
-            style={{
-              flexGrow: 1,
-              flexShrink: 0,
-              justifyContent: "center",
-              alignItems: "center",
-              paddingVertical: 34,
-              gap: 15,
-            }}
-          >
-            <FadeIn from={12} duration={360}>
-              <Text
-                style={{
-                  fontSize: 28,
-                  letterSpacing: -1,
-                  color: colors.text,
-                  textAlign: "center",
-                  maxWidth: 350,
-                }}
-              >
-                무엇을 도와드릴까요?
-              </Text>
+          // 메신저처럼 비서가 먼저 말을 걸고, 자주 쓰는 부탁을 빠른 답장으로 보여 줘요.
+          <View style={{ flexGrow: 1, flexShrink: 0, paddingTop: 6, gap: 8 }}>
+            <FadeIn from={8}>
+              <AssistantName name={agentName} avatar={agentAvatar} />
             </FadeIn>
+            {greeting(w.profile.name).map((line, index) => (
+              <FadeIn
+                key={line}
+                delay={140 + index * 420}
+                from={12}
+                scale={0.97}
+                style={{ alignSelf: "flex-start", maxWidth: "85%" }}
+              >
+                <View style={assistantBubble}>
+                  <Text style={[s.text, { fontSize: 16, lineHeight: 24 }]}>{line}</Text>
+                </View>
+              </FadeIn>
+            ))}
             {!w.runtime.configured && !error && <ErrorNotice error={modelMissingMessage} />}
-            <View style={{ width: "100%", maxWidth: 360, marginTop: 14, gap: 8 }}>
+            <View
+              style={[
+                s.row,
+                { flexWrap: "wrap", justifyContent: "flex-end", gap: 8, marginTop: 18 },
+              ]}
+            >
               {[
                 {
-                  text: "받을 수 있는 정부 지원금 찾기",
-                  action: () => enqueue("정부24에서 내가 받을 수 있는 지원금을 찾아 줘"),
+                  text: "받을 수 있는 지원금 찾아 줘",
+                  prompt: "정부24에서 내가 받을 수 있는 지원금을 찾아 줘",
                 },
+                { text: "오늘 일정 알려 줘", prompt: "오늘 일정 알려 줘" },
                 {
-                  text: "우분투에서 정부24 열기",
-                  action: () => enqueue("우분투 데스크톱에서 Firefox로 정부24를 열어 줘"),
+                  text: "정부24 열어 줘",
+                  prompt: "우분투 데스크톱에서 Firefox로 정부24를 열어 줘",
                 },
-                { text: "웹페이지 변경 알림 받기", action: () => navigate("goals") },
               ].map((item, index) => (
-                <FadeIn key={item.text} delay={120 + index * 70} from={14}>
-                  <Button onPress={item.action}>{item.text}</Button>
+                <FadeIn key={item.text} delay={900 + index * 80} from={10}>
+                  <Button small onPress={() => enqueue(item.prompt)}>
+                    {item.text}
+                  </Button>
                 </FadeIn>
               ))}
             </View>
           </View>
         ) : (
-          visible.map((message) => {
+          visible.map((message, index) => {
             const user = message.role === "user";
+            // 비서가 이어서 말하기 시작할 때만 이름과 얼굴을 붙여요.
+            const opensTurn = !user && (index === 0 || visible[index - 1].role === "user");
             const text =
               typeof message.content === "string"
                 ? user
@@ -587,16 +594,22 @@ export function ChatScreen({
                   gap: 8,
                 }}
               >
+                {opensTurn && (!!text || toolCalls.length > 0) && (
+                  <AssistantName name={agentName} avatar={agentAvatar} />
+                )}
                 {!!text && (
                   <View
-                    style={{
-                      paddingHorizontal: 16,
-                      paddingVertical: 13,
-                      borderRadius: 22,
-                      borderBottomRightRadius: user ? 7 : 22,
-                      borderBottomLeftRadius: user ? 22 : 7,
-                      backgroundColor: user ? colors.blue : "#EEEEF0",
-                    }}
+                    style={
+                      user
+                        ? {
+                            paddingHorizontal: 16,
+                            paddingVertical: 13,
+                            borderRadius: 22,
+                            borderBottomRightRadius: 7,
+                            backgroundColor: colors.blue,
+                          }
+                        : assistantBubble
+                    }
                   >
                     {user ? (
                       <Text selectable style={[s.text, { fontSize: 16, lineHeight: 24 }]}>
@@ -997,6 +1010,21 @@ export function ChatScreen({
           </View>
         </View>
       </KeyboardAvoidingView>
+    </View>
+  );
+}
+const assistantBubble = {
+  paddingHorizontal: 16,
+  paddingVertical: 13,
+  borderRadius: 22,
+  borderBottomLeftRadius: 7,
+  backgroundColor: "#EEEEF0",
+} as const;
+function AssistantName({ name, avatar }: { name: string; avatar?: "sky" | "sand" | "lilac" }) {
+  return (
+    <View style={[s.row, { gap: 7 }]}>
+      <Mascot size={28} variant={avatar} />
+      <Text style={{ fontSize: 13, fontWeight: "600", color: colors.text }}>{name}</Text>
     </View>
   );
 }
