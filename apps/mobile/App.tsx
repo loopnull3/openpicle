@@ -12,9 +12,10 @@ import {
   SquareCheck,
   X,
 } from "lucide-react-native";
-import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Animated,
   AppState,
   Pressable,
   ScrollView,
@@ -39,6 +40,15 @@ import { ComputerDraftProvider } from "./src/computer-drafts";
 import { ConnectionContext } from "./src/connection";
 import { choosesServer, loadConnection, saveConnection } from "./src/connection-store";
 import { Details } from "./src/details";
+import {
+  AnimatedPressable,
+  FadeIn,
+  Float,
+  native,
+  reduceMotion,
+  usePresence,
+  usePressScale,
+} from "./src/motion";
 import { BrowserScreen, CalendarScreen, FilesScreen, MailScreen } from "./src/screens";
 import { normalizeServerUrl } from "./src/server-url";
 import { ThreadsProvider, ThreadsSheet, useFuseThread } from "./src/threads";
@@ -145,51 +155,59 @@ export default function App() {
           }}
         >
           <View style={{ width: "100%", maxWidth: 420, gap: 22, alignItems: "center" }}>
-            <Mascot size={72} />
-            <Text
-              style={{ fontSize: 32, color: colors.text, letterSpacing: -1, fontWeight: "500" }}
-            >
-              오이
-            </Text>
+            <FadeIn from={14} scale={0.8} duration={420}>
+              <Float active={busy}>
+                <Mascot size={72} />
+              </Float>
+            </FadeIn>
+            <FadeIn delay={90}>
+              <Text
+                style={{ fontSize: 32, color: colors.text, letterSpacing: -1, fontWeight: "500" }}
+              >
+                오이
+              </Text>
+            </FadeIn>
             {busy ? (
               <ActivityIndicator color={colors.blueDark} />
             ) : (
-              <Card style={{ width: "100%" }}>
-                <ErrorNotice error={error} />
-                {choosesServer && (
+              <FadeIn delay={170} from={18} style={{ width: "100%" }}>
+                <Card style={{ width: "100%" }}>
+                  <ErrorNotice error={error} />
+                  {choosesServer && (
+                    <Field
+                      label="오이 서버 주소"
+                      value={server}
+                      onChangeText={setServer}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      keyboardType="url"
+                      placeholder="예: http://192.168.0.10:8080"
+                    />
+                  )}
                   <Field
-                    label="오이 서버 주소"
-                    value={server}
-                    onChangeText={setServer}
+                    label="접속 비밀번호"
+                    value={accessKey}
+                    onChangeText={setAccessKey}
+                    secureTextEntry
                     autoCapitalize="none"
                     autoCorrect={false}
-                    keyboardType="url"
-                    placeholder="예: http://192.168.0.10:8080"
+                    placeholder="설치할 때 나온 비밀번호"
                   />
-                )}
-                <Field
-                  label="접속 비밀번호"
-                  value={accessKey}
-                  onChangeText={setAccessKey}
-                  secureTextEntry
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  placeholder="설치할 때 나온 비밀번호"
-                />
-                <Button
-                  primary
-                  onPress={() =>
-                    void connect(accessKey || undefined, choosesServer ? server : undefined)
-                  }
-                >
-                  시작하기
-                </Button>
-                <Text style={[s.small, { marginTop: 15 }]}>
-                  {choosesServer
-                    ? "주소와 비밀번호는 이 휴대폰에만 저장돼요."
-                    : "체험용 서버는 비워 둬도 돼요."}
-                </Text>
-              </Card>
+                  <Button
+                    primary
+                    onPress={() =>
+                      void connect(accessKey || undefined, choosesServer ? server : undefined)
+                    }
+                  >
+                    시작하기
+                  </Button>
+                  <Text style={[s.small, { marginTop: 15 }]}>
+                    {choosesServer
+                      ? "주소와 비밀번호는 이 휴대폰에만 저장돼요."
+                      : "체험용 서버는 비워 둬도 돼요."}
+                  </Text>
+                </Card>
+              </FadeIn>
             )}
           </View>
         </SafeAreaView>
@@ -248,7 +266,9 @@ function WorkspaceApp({ token }: { token: string }) {
           gap: 18,
         }}
       >
-        <Mascot size={56} />
+        <Float active={!error}>
+          <Mascot size={56} />
+        </Float>
         {error ? (
           <>
             <ErrorNotice error={error} />
@@ -379,7 +399,9 @@ function WorkspaceShell({
                   opacity: pressed ? 0.65 : 1,
                 })}
               >
-                <Mascot size={desktop ? 58 : 49} variant={data?.identity.avatar} />
+                <Float active={activeTask?.status === "running"}>
+                  <Mascot size={desktop ? 58 : 49} variant={data?.identity.avatar} />
+                </Float>
                 <Text
                   style={{
                     fontSize: 16,
@@ -390,12 +412,14 @@ function WorkspaceShell({
                 >
                   {agentName}
                 </Text>
-                <Text
-                  numberOfLines={1}
-                  style={{ fontSize: 11, color: colors.muted, marginBottom: 6 }}
-                >
-                  {status}
-                </Text>
+                <FadeIn key={status} from={4} duration={240}>
+                  <Text
+                    numberOfLines={1}
+                    style={{ fontSize: 11, color: colors.muted, marginBottom: 6 }}
+                  >
+                    {status}
+                  </Text>
+                </FadeIn>
               </Pressable>
               {section === "chat" && <ComputerEntry />}
             </View>
@@ -406,7 +430,9 @@ function WorkspaceShell({
                 onPress={() => open({ type: "notifications" })}
               />
               {pending > 0 && (
-                <View
+                <FadeIn
+                  from={0}
+                  scale={0.2}
                   pointerEvents="none"
                   style={{
                     width: 6,
@@ -423,27 +449,33 @@ function WorkspaceShell({
           </View>
           <View style={{ flex: 1, minHeight: 0 }}>
             {section !== "chat" && (
-              <ScrollView
-                key={section}
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={{ paddingHorizontal: desktop ? 42 : 22, paddingBottom: 28 }}
-                keyboardShouldPersistTaps="handled"
-              >
-                {utility && (
-                  <Button
-                    small
-                    style={{ alignSelf: "flex-start", marginBottom: 18 }}
-                    onPress={() => navigate("apps")}
-                  >
-                    앱으로 돌아가기
-                  </Button>
-                )}
-                <Text style={[s.title, { fontSize: 25, marginBottom: 22 }]}>{title?.title}</Text>
-                <ErrorNotice error={error} />
-                <Screen />
-              </ScrollView>
+              <FadeIn key={section} from={12} style={{ flex: 1 }}>
+                <ScrollView
+                  showsVerticalScrollIndicator={false}
+                  contentContainerStyle={{
+                    paddingHorizontal: desktop ? 42 : 22,
+                    paddingBottom: 28,
+                  }}
+                  keyboardShouldPersistTaps="handled"
+                >
+                  {utility && (
+                    <Button
+                      small
+                      style={{ alignSelf: "flex-start", marginBottom: 18 }}
+                      onPress={() => navigate("apps")}
+                    >
+                      앱으로 돌아가기
+                    </Button>
+                  )}
+                  <Text style={[s.title, { fontSize: 25, marginBottom: 22 }]}>{title?.title}</Text>
+                  <ErrorNotice error={error} />
+                  <Screen />
+                </ScrollView>
+              </FadeIn>
             )}
-            <View
+            <FadeIn
+              replay={section === "chat"}
+              from={8}
               style={{
                 display: section === "chat" ? "flex" : "none",
                 flex: 1,
@@ -480,7 +512,7 @@ function WorkspaceShell({
               ) : (
                 <ChatScreen prompt={prompt} active={section === "chat"} />
               )}
-            </View>
+            </FadeIn>
           </View>
           <View
             style={{
@@ -490,77 +522,15 @@ function WorkspaceShell({
               alignItems: "center",
             }}
           >
-            <View
-              style={{
-                flexDirection: "row",
-                width: "100%",
-                maxWidth: 370,
-                padding: 5,
-                backgroundColor: "#FFF",
-                borderRadius: 40,
-                shadowColor: "#132631",
-                shadowOffset: { width: 0, height: 2 },
-                shadowOpacity: 0.07,
-                shadowRadius: 18,
-                elevation: 3,
-                borderWidth: 1,
-                borderColor: "#F8F8F8",
-              }}
-            >
-              {nav.map((item) => {
-                const active = section === item.id || (item.id === "apps" && utility);
-                return (
-                  <Pressable
-                    key={item.id}
-                    accessibilityRole="tab"
-                    accessibilityLabel={item.label}
-                    accessibilityState={{ selected: active }}
-                    onPress={() => navigate(item.id)}
-                    style={{
-                      flex: 1,
-                      height: 47,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      backgroundColor: active ? "#F0F1F2" : "transparent",
-                      borderRadius: 28,
-                    }}
-                  >
-                    <item.icon size={23} strokeWidth={1.8} color={colors.text} />
-                  </Pressable>
-                );
-              })}
-            </View>
+            <NavBar
+              active={nav.findIndex(
+                (item) => section === item.id || (item.id === "apps" && utility),
+              )}
+              onSelect={(id) => navigate(id)}
+            />
           </View>
         </View>
-        {!!toast && (
-          <View
-            pointerEvents="box-none"
-            style={{ position: "absolute", bottom: 94, left: 20, right: 20, alignItems: "center" }}
-          >
-            <View
-              style={[
-                s.row,
-                {
-                  gap: 10,
-                  padding: 14,
-                  backgroundColor: colors.text,
-                  borderRadius: 20,
-                  maxWidth: 560,
-                },
-              ]}
-            >
-              <Check size={16} color={colors.blue} />
-              <Text style={{ color: "#FFF", fontSize: 13, flexShrink: 1 }}>{toast}</Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="알림 닫기"
-                onPress={clearToast}
-              >
-                <X size={16} color="#FFF" />
-              </Pressable>
-            </View>
-          </View>
-        )}
+        <Toast text={toast} onClose={clearToast} />
         {threadsOpen && <ThreadsSheet onClose={() => setThreadsOpen(false)} />}
         {detail && (
           <Details
@@ -586,5 +556,140 @@ function WorkspaceShell({
         )}
       </SafeAreaView>
     </>
+  );
+}
+
+// 아래 탭 막대. 선택 표시가 누른 탭으로 미끄러지듯 옮겨 가요.
+function NavBar({ active, onSelect }: { active: number; onSelect: (id: Section) => void }) {
+  const [width, setWidth] = useState(0);
+  const position = useRef(new Animated.Value(Math.max(active, 0))).current;
+  useEffect(() => {
+    if (active < 0) return;
+    if (reduceMotion()) position.setValue(active);
+    else
+      Animated.spring(position, {
+        toValue: active,
+        speed: 16,
+        bounciness: 5,
+        useNativeDriver: native,
+      }).start();
+  }, [active, position]);
+  const tab = (width - 12) / nav.length; // 테두리 1px×2 + 안쪽 여백 5px×2
+  return (
+    <View
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+      style={{
+        flexDirection: "row",
+        width: "100%",
+        maxWidth: 370,
+        padding: 5,
+        backgroundColor: "#FFF",
+        borderRadius: 40,
+        shadowColor: "#132631",
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.07,
+        shadowRadius: 18,
+        elevation: 3,
+        borderWidth: 1,
+        borderColor: "#F8F8F8",
+      }}
+    >
+      {width > 0 && active >= 0 && (
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            top: 5,
+            left: 5,
+            width: tab,
+            height: 47,
+            borderRadius: 28,
+            backgroundColor: "#F0F1F2",
+            transform: [{ translateX: Animated.multiply(position, tab) }],
+          }}
+        />
+      )}
+      {nav.map((item, index) => (
+        <NavTab
+          key={item.id}
+          item={item}
+          selected={index === active}
+          onPress={() => onSelect(item.id)}
+        />
+      ))}
+    </View>
+  );
+}
+function NavTab({
+  item,
+  selected,
+  onPress,
+}: {
+  item: (typeof nav)[number];
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const press = usePressScale(0.86);
+  return (
+    <AnimatedPressable
+      accessibilityRole="tab"
+      accessibilityLabel={item.label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      onPressIn={press.pressIn}
+      onPressOut={press.pressOut}
+      style={{
+        flex: 1,
+        height: 47,
+        alignItems: "center",
+        justifyContent: "center",
+        transform: [{ scale: press.scale }],
+      }}
+    >
+      <item.icon size={23} strokeWidth={selected ? 2.1 : 1.8} color={colors.text} />
+    </AnimatedPressable>
+  );
+}
+// 아래에서 올라왔다가, 닫히거나 시간이 지나면 내려가며 사라져요.
+function Toast({ text, onClose }: { text: string; onClose: () => void }) {
+  const { mounted, progress } = usePresence(!!text);
+  const last = useRef(text);
+  if (text) last.current = text;
+  if (!mounted) return null;
+  return (
+    <Animated.View
+      pointerEvents="box-none"
+      style={{
+        position: "absolute",
+        bottom: 94,
+        left: 20,
+        right: 20,
+        alignItems: "center",
+        opacity: progress,
+        transform: [
+          { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) },
+          { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) },
+        ],
+      }}
+    >
+      <View
+        style={[
+          s.row,
+          {
+            gap: 10,
+            padding: 14,
+            backgroundColor: colors.text,
+            borderRadius: 20,
+            maxWidth: 560,
+          },
+        ]}
+      >
+        <Check size={16} color={colors.blue} />
+        <Text style={{ color: "#FFF", fontSize: 13, flexShrink: 1 }}>{last.current}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="알림 닫기" onPress={onClose}>
+          <X size={16} color="#FFF" />
+        </Pressable>
+      </View>
+    </Animated.View>
   );
 }

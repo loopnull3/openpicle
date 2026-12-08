@@ -1,12 +1,11 @@
 import { ArrowUpRight, Check, ChevronRight, type LucideIcon, X } from "lucide-react-native";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
   Easing,
   Image,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,6 +17,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AnimatedPressable, easeOut, FadeIn, native, reduceMotion, usePressScale } from "./motion";
 export const colors = {
   canvas: "#FCFCFC",
   card: "#FFFFFF",
@@ -137,19 +137,22 @@ export function Button({
   style?: ViewStyle;
 }) {
   const color = danger ? colors.danger : colors.text;
+  const press = usePressScale(0.96);
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       disabled={disabled || busy}
       accessibilityState={{ disabled: !!(disabled || busy), busy: !!busy }}
       onPress={onPress}
-      style={({ pressed }) => [
+      onPressIn={press.pressIn}
+      onPressOut={press.pressOut}
+      style={[
         s.button,
         primary ? s.primary : s.secondary,
         small && { minHeight: 38, paddingVertical: 7, paddingHorizontal: 13 },
         (disabled || busy) && { opacity: 0.5 },
-        pressed && { transform: [{ scale: 0.98 }] },
         style,
+        { transform: [{ scale: press.scale }] },
       ]}
     >
       {busy ? (
@@ -158,7 +161,7 @@ export function Button({
         <Icon size={15} color={color} />
       ) : null}
       <Text style={[s.buttonText, { color }]}>{children}</Text>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 export function IconButton({
@@ -170,24 +173,33 @@ export function IconButton({
   label: string;
   onPress: () => void;
 }) {
+  const press = usePressScale(0.88);
+  const [pressed, setPressed] = useState(false);
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={({ pressed }) => [
-        {
-          width: 44,
-          height: 44,
-          alignItems: "center",
-          justifyContent: "center",
-          borderRadius: 22,
-          backgroundColor: pressed ? colors.line : "#FFFFFF",
-        },
-      ]}
+      onPressIn={() => {
+        setPressed(true);
+        press.pressIn();
+      }}
+      onPressOut={() => {
+        setPressed(false);
+        press.pressOut();
+      }}
+      style={{
+        width: 44,
+        height: 44,
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: 22,
+        backgroundColor: pressed ? colors.line : "#FFFFFF",
+        transform: [{ scale: press.scale }],
+      }}
     >
       <Icon size={20} strokeWidth={1.8} color={colors.text} />
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
@@ -230,20 +242,26 @@ export function Empty({
 }) {
   return (
     <View style={{ alignItems: "center", padding: 40, gap: 13 }}>
-      <View style={[s.iconBox, { width: 55, height: 55, borderRadius: 18 }]}>
-        <Icon size={24} color={colors.blueDark} />
-      </View>
-      <Text style={s.heading}>{title}</Text>
-      {!!detail && <Text style={[s.muted, { textAlign: "center", maxWidth: 360 }]}>{detail}</Text>}
-      {children}
+      <FadeIn from={6} scale={0.7}>
+        <View style={[s.iconBox, { width: 55, height: 55, borderRadius: 18 }]}>
+          <Icon size={24} color={colors.blueDark} />
+        </View>
+      </FadeIn>
+      <FadeIn delay={70} style={{ alignItems: "center", gap: 13 }}>
+        <Text style={s.heading}>{title}</Text>
+        {!!detail && (
+          <Text style={[s.muted, { textAlign: "center", maxWidth: 360 }]}>{detail}</Text>
+        )}
+        {children}
+      </FadeIn>
     </View>
   );
 }
 export function ErrorNotice({ error }: { error?: string }) {
   return error ? (
-    <View accessibilityRole="alert" style={s.error}>
+    <FadeIn accessibilityRole="alert" from={-6} replay={error} style={s.error}>
       <Text style={[s.text, { color: colors.danger }]}>{error}</Text>
-    </View>
+    </FadeIn>
   ) : null;
 }
 export function Sheet({
@@ -259,13 +277,47 @@ export function Sheet({
   onClose: () => void;
   wide?: boolean;
 }) {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const compact = width < 600;
+  // 휴대폰에서는 아래에서 밀려 올라오고, 넓은 화면에서는 살짝 커지며 나타나요.
+  const progress = useRef(new Animated.Value(0)).current;
+  const closing = useRef(false);
+  useEffect(() => {
+    Animated.timing(progress, {
+      toValue: 1,
+      duration: reduceMotion() ? 0 : 320,
+      easing: easeOut,
+      useNativeDriver: native,
+    }).start();
+  }, [progress]);
+  const close = () => {
+    if (closing.current) return;
+    closing.current = true;
+    Animated.timing(progress, {
+      toValue: 0,
+      duration: reduceMotion() ? 0 : 200,
+      easing: Easing.in(Easing.cubic),
+      useNativeDriver: native,
+    }).start(() => onClose());
+  };
   return (
-    <Modal transparent animationType={compact ? "slide" : "fade"} visible onRequestClose={onClose}>
-      <View style={[s.modalShade, compact && { padding: 0, justifyContent: "flex-end" }]}>
-        <View
+    <Modal transparent animationType="none" visible onRequestClose={close}>
+      <View
+        style={[
+          s.modalShade,
+          { backgroundColor: "transparent" },
+          compact && { padding: 0, justifyContent: "flex-end" },
+        ]}
+      >
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: s.modalShade.backgroundColor, opacity: progress },
+          ]}
+        />
+        <Animated.View
           accessibilityViewIsModal
           style={[
             s.sheet,
@@ -276,6 +328,25 @@ export function Sheet({
               paddingBottom: Math.max(insets.bottom, 12),
               maxHeight: "94%",
             },
+            compact
+              ? {
+                  transform: [
+                    {
+                      translateY: progress.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [height, 0],
+                      }),
+                    },
+                  ],
+                }
+              : {
+                  opacity: progress,
+                  transform: [
+                    {
+                      scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }),
+                    },
+                  ],
+                },
           ]}
         >
           {compact && (
@@ -300,7 +371,7 @@ export function Sheet({
               <Text style={s.title}>{title}</Text>
               {!!subtitle && <Text style={s.muted}>{subtitle}</Text>}
             </View>
-            <IconButton icon={X} label="닫기" onPress={onClose} />
+            <IconButton icon={X} label="닫기" onPress={close} />
           </View>
           <ScrollView
             keyboardShouldPersistTaps="handled"
@@ -308,7 +379,7 @@ export function Sheet({
           >
             {children}
           </ScrollView>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );
@@ -331,18 +402,17 @@ export function SideSheet({
   const shift = useRef(new Animated.Value(-panel)).current;
   const shade = useRef(new Animated.Value(0)).current;
   const closing = useRef(false);
-  const native = Platform.OS !== "web";
   useEffect(() => {
     Animated.parallel([
       Animated.timing(shift, {
         toValue: 0,
-        duration: 230,
+        duration: reduceMotion() ? 0 : 230,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: native,
       }),
       Animated.timing(shade, { toValue: 1, duration: 230, useNativeDriver: native }),
     ]).start();
-  }, [shift, shade, native]);
+  }, [shift, shade]);
   const close = () => {
     if (closing.current) return;
     closing.current = true;
@@ -474,14 +544,25 @@ export function LinkRow({
   icon: LucideIcon;
   tint?: string;
 }) {
+  const press = usePressScale(0.97);
+  const [pressed, setPressed] = useState(false);
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [
+      onPressIn={() => {
+        setPressed(true);
+        press.pressIn();
+      }}
+      onPressOut={() => {
+        setPressed(false);
+        press.pressOut();
+      }}
+      style={[
         s.row,
         { paddingVertical: 13, gap: 14, borderRadius: 10 },
         pressed && { backgroundColor: colors.canvas },
+        { transform: [{ scale: press.scale }] },
       ]}
     >
       <View style={[s.iconBox, { backgroundColor: tint || colors.sky }]}>
@@ -492,7 +573,7 @@ export function LinkRow({
         {!!detail && <Text style={s.small}>{detail}</Text>}
       </View>
       <ChevronRight size={15} color={colors.muted} />
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 /** The original 오이 (Oi) capybara, shared by every assistant surface. */

@@ -40,6 +40,7 @@ import { DesktopToolCard } from "./desktop-tool-card";
 import { confirmedJevSelection, displayJevUserMessage, latestJevPanelId } from "./jev-actions";
 import { JevInteractionContext, JevToolCard } from "./jev-tool-card";
 import { MailToolCard } from "./mail-tool-card";
+import { FadeIn, TypingDots } from "./motion";
 import { SearchToolCard } from "./search-tool-card";
 import { FileThreadCard, TaskThreadCard } from "./thread-artifacts";
 import { type Selection, useFuseThread } from "./threads";
@@ -529,17 +530,19 @@ export function ChatScreen({
               gap: 15,
             }}
           >
-            <Text
-              style={{
-                fontSize: 28,
-                letterSpacing: -1,
-                color: colors.text,
-                textAlign: "center",
-                maxWidth: 350,
-              }}
-            >
-              무엇을 도와드릴까요?
-            </Text>
+            <FadeIn from={12} duration={360}>
+              <Text
+                style={{
+                  fontSize: 28,
+                  letterSpacing: -1,
+                  color: colors.text,
+                  textAlign: "center",
+                  maxWidth: 350,
+                }}
+              >
+                무엇을 도와드릴까요?
+              </Text>
+            </FadeIn>
             {!w.runtime.configured && !error && <ErrorNotice error={modelMissingMessage} />}
             <View style={{ width: "100%", maxWidth: 360, marginTop: 14, gap: 8 }}>
               {[
@@ -552,10 +555,10 @@ export function ChatScreen({
                   action: () => enqueue("우분투 데스크톱에서 Firefox로 정부24를 열어 줘"),
                 },
                 { text: "웹페이지 변경 알림 받기", action: () => navigate("goals") },
-              ].map((item) => (
-                <Button key={item.text} onPress={item.action}>
-                  {item.text}
-                </Button>
+              ].map((item, index) => (
+                <FadeIn key={item.text} delay={120 + index * 70} from={14}>
+                  <Button onPress={item.action}>{item.text}</Button>
+                </FadeIn>
               ))}
             </View>
           </View>
@@ -573,8 +576,10 @@ export function ChatScreen({
                 : "";
             const toolCalls = "toolCalls" in message ? message.toolCalls || [] : [];
             return (
-              <View
+              <FadeIn
                 key={message.id}
+                from={14}
+                scale={0.97}
                 style={{
                   alignSelf: user ? "flex-end" : "flex-start",
                   maxWidth: user ? "85%" : "95%",
@@ -646,7 +651,7 @@ export function ChatScreen({
                     })}
                   </BrowserRunContext>
                 </JevInteractionContext.Provider>
-              </View>
+              </FadeIn>
             );
           })
         )}
@@ -708,7 +713,9 @@ export function ChatScreen({
         )}
         {(!richThreads || selection.id === mainId) && <BackgroundUpdates />}
         {(busy || agent.isRunning) && (
-          <View
+          <FadeIn
+            from={8}
+            scale={0.9}
             accessibilityLabel="답변 작성 중"
             style={[
               s.row,
@@ -722,19 +729,8 @@ export function ChatScreen({
               },
             ]}
           >
-            {[0.4, 0.75, 0.5].map((opacity) => (
-              <View
-                key={opacity}
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: 4,
-                  backgroundColor: colors.muted,
-                  opacity,
-                }}
-              />
-            ))}
-          </View>
+            <TypingDots color={colors.muted} />
+          </FadeIn>
         )}
         <ErrorNotice error={friendlyChatError(error, w.runtime.configured)} />
         {!!error && (
@@ -755,18 +751,20 @@ export function ChatScreen({
         )}
       </ScrollView>
       {awayFromLatest && (
-        <Button
-          small
-          icon={ArrowDown}
-          style={{ alignSelf: "center", marginBottom: 10 }}
-          onPress={() => {
-            followLatest.current = true;
-            setAwayFromLatest(false);
-            list.current?.scrollToEnd({ animated: true });
-          }}
-        >
-          최신 메시지 보기
-        </Button>
+        <FadeIn from={10} style={{ alignSelf: "center" }}>
+          <Button
+            small
+            icon={ArrowDown}
+            style={{ alignSelf: "center", marginBottom: 10 }}
+            onPress={() => {
+              followLatest.current = true;
+              setAwayFromLatest(false);
+              list.current?.scrollToEnd({ animated: true });
+            }}
+          >
+            최신 메시지 보기
+          </Button>
+        </FadeIn>
       )}
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
